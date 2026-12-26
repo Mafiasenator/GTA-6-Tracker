@@ -5,6 +5,7 @@ async function prepareGuest(page: Page, theme: 'dark' | 'light' = 'dark', url = 
   await page.emulateMedia({ colorScheme: theme });
   await page.goto(url);
   await page.evaluate((t) => {
+    localStorage.setItem('gta6-tour-seen-v1', '1');
     for (const k of Object.keys(localStorage)) {
       if (k.includes('guest') || k.includes('gta6')) {
         try {
@@ -77,7 +78,7 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
   test('County Sweep: next stop ticks and syncs', async ({ page }) => {
     await prepareGuest(page, 'dark', '/?tab=sweep');
     await expect(page.getByText(/South → North sweep/i)).toBeVisible();
-    await expect(page.getByLabel('Next stop')).toBeVisible();
+    await expect(page.getByLabel('Next stop', { exact: true })).toBeVisible();
     await expect(page.getByText(/Leonida Keys/).first()).toBeVisible();
     const before = await page.getByText(/remaining/).first().textContent();
     await page.getByRole('button', { name: /Mark done — next/i }).click();
@@ -141,12 +142,12 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
     await page.goto('/');
-    await expect(page.getByLabel('Platinum focus')).toContainText(/trophies left/);
+    await expect(page.getByLabel('Platinum focus', { exact: true })).toContainText(/trophies left/);
     await page.goto('/?tab=fast');
     await expect(page.getByText(/Platinum focus ·/i)).toBeVisible();
     await expect(page.getByText(/Feeds a locked trophy/i)).toBeVisible();
     await page.goto('/?tab=trophies');
-    await expect(page.getByLabel('Platinum roadmap')).toContainText(/Story → Missables/);
+    await expect(page.getByRole('button', { name: 'Explain Platinum roadmap' })).toContainText(/Story → Missables/);
     await page.goto('/?tab=sweep');
     await expect(page.getByRole('button', { name: 'Platinum only' })).toHaveAttribute('aria-pressed', 'true');
     await page.goto('/?tab=map');
@@ -158,13 +159,13 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await expect(page.getByRole('switch', { name: 'Platinum Trophy focus' })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('switch', { name: 'Platinum Trophy focus' }).click();
     await page.goto('/');
-    await expect(page.getByLabel('Platinum focus')).toHaveCount(0);
+    await expect(page.getByLabel('Platinum focus', { exact: true })).toHaveCount(0);
   });
 
   test('Coach engine: card on Home/Fast, toggle in Settings', async ({ page }) => {
     await prepareGuest(page, 'dark');
     await expect(page.getByLabel('Coach', { exact: true })).toContainText(/ETA 100%/);
-    await expect(page.getByLabel('Coach', { exact: true })).toContainText(/Fatigue/);
+    await expect(page.getByLabel('Coach', { exact: true })).toContainText(/Burnout risk/);
     await page.goto('/?tab=fast');
     await expect(page.getByLabel('Coach', { exact: true })).toContainText(/ETA Platinum/);
     await page.goto('/?tab=sweep');
@@ -175,6 +176,55 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await toggle.click();
     await page.goto('/');
     await expect(page.getByLabel('Coach', { exact: true })).toHaveCount(0);
+  });
+
+  test('Tap-to-explain, What do I do now, daily goal, undo toast', async ({ page }) => {
+    await prepareGuest(page, 'dark');
+    await expect(page.getByRole('button', { name: /What do I do now/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Explain Daily goal/i })).toBeVisible();
+    await page.getByRole('button', { name: /What do I do now/i }).click();
+    await expect(page.getByText(/DO THIS NEXT/i)).toBeVisible();
+    // Plain labels
+    await expect(page.getByText('After this session')).toBeVisible();
+    await expect(page.getByText('Burnout risk')).toBeVisible();
+    // Tap Session card -> explanation sheet
+    await page.getByRole('button', { name: /Explain This session/i }).click();
+    const sheet = page.getByRole('dialog', { name: /Explain: This session/i });
+    await expect(sheet).toContainText(/What it means/);
+    await expect(sheet).toContainText(/What to do/);
+    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await expect(sheet).toHaveCount(0);
+    // Explain a control without breaking it
+    await page.getByRole('button', { name: /Explain Wake/i }).click();
+    await expect(page.getByRole('dialog', { name: /Explain: Wake/i })).toContainText(/screen stays on/);
+    await page.getByRole('button', { name: 'Close explanation' }).click();
+    // Done tick -> undo toast
+    await page.getByRole('button', { name: /Done — next task/i }).click();
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(page.getByText(/Action undone/i)).toBeVisible();
+  });
+
+  test('First-time tour walks Home Fast Sweep Map and can be replayed', async ({ page }) => {
+    await prepareGuest(page, 'dark');
+    await page.evaluate(() => localStorage.removeItem('gta6-tour-seen-v1'));
+    await page.reload();
+    const tour = page.getByRole('dialog', { name: 'App tour' });
+    await expect(tour).toContainText(/Home — where you stand/);
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await expect(tour).toContainText(/Fast — one task/);
+    await expect(page.getByText(/DO THIS NEXT/i)).toBeVisible();
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await expect(tour).toContainText(/Sweep — clear county/);
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await expect(tour).toContainText(/Map — find anything/);
+    await tour.getByRole('button', { name: 'Start playing' }).click();
+    await expect(tour).toHaveCount(0);
+    // Replay from Settings
+    await page.goto('/?tab=settings');
+    await page.getByRole('button', { name: 'Replay app tour' }).click();
+    await expect(page.getByRole('dialog', { name: 'App tour' })).toContainText(/Home — where you stand/);
+    await page.getByRole('button', { name: 'Skip tour' }).click();
   });
 
   test('PWA manifest & service worker endpoints serve valid assets', async ({ page, request }) => {

@@ -37,6 +37,8 @@ import { ScrollReveal, useScrollMetrics } from '../common/ScrollReveal';
 import { LiquidProgressRing, triggerHaptic } from '../ui/LiquidGlass';
 import { JournalView } from '../journal/JournalView';
 import { CoachCard } from '../coach/CoachCard';
+import { Explainable, ExplainInfoButton } from '../common/Explain';
+import { dailyGoalState, loadDailyActivity } from '../../utils/dailyGoal';
 
 interface DashboardViewProps {
   state: TrackerState;
@@ -53,6 +55,7 @@ interface DashboardViewProps {
   onAddJournal: (entry: Omit<JournalEntry, 'id' | 'createdAt'>) => void;
   onDeleteJournal: (id: string) => void;
   onJumpToGuide: (guideId: string, track: 'story_100' | 'platinum') => void;
+  isLocalOnly?: boolean;
 }
 
 export function DashboardView({
@@ -70,12 +73,26 @@ export function DashboardView({
   onAddJournal,
   onDeleteJournal,
   onJumpToGuide,
+  isLocalOnly = false,
 }: DashboardViewProps) {
   const currentChapter = CHAPTER_MAP[state.settings.currentChapter];
   const recentHistory = state.history.slice(0, 6);
   const { scrollY } = useScrollMetrics();
   const [nbtIndex, setNbtIndex] = useState(0);
   const [sharingCard, setSharingCard] = useState(false);
+  const daily = dailyGoalState(loadDailyActivity());
+  const [backupDismissed, setBackupDismissed] = useState(() => {
+    try {
+      const at = Number(window.localStorage.getItem('gta6-backup-reminder-dismissed') ?? 0);
+      return Date.now() - at < 7 * 24 * 60 * 60 * 1000;
+    } catch { return false; }
+  });
+  const exportAgeDays = state.settings.lastExportedAt
+    ? (Date.now() - new Date(state.settings.lastExportedAt).getTime()) / 86400000
+    : Infinity;
+  const showBackupReminder = isLocalOnly && !backupDismissed
+    && (analytics.story100ItemsCompleted > 0 || analytics.trophiesUnlocked > 0)
+    && exportAgeDays > 7;
 
   const nextBestOptions = useMemo(() => {
     return CHECKLIST_ITEMS.filter((item) => !state.checklist[item.id]?.completed)
@@ -265,19 +282,69 @@ export function DashboardView({
         </div>
       </section>
 
+      <button
+        type="button"
+        onClick={() => onNavigate('fast')}
+        className="glass-primary flex min-h-[56px] w-full items-center justify-center gap-2 px-5 text-base font-bold active:scale-[0.99] transition"
+      >
+        <Zap className="h-5 w-5" /> What do I do now?
+      </button>
+
+      <div className="grid grid-cols-1 gap-4">
+        <Explainable className="glass-card flex w-full items-center gap-4 p-4" explanation={{
+          title: 'Daily goal & streak',
+          meaning: `A gentle goal: tick ${daily.goal} things a day. Today: ${daily.todayTicks}/${daily.goal}. Streak: ${daily.streak} day${daily.streak === 1 ? '' : 's'} in a row hitting the goal. Missing a day only resets the streak — no progress is ever lost.`,
+          action: daily.doneToday ? 'Goal done today. Play more if you want, or stop guilt-free.' : 'Tap “What do I do now?” and finish a chunk or two.',
+        }}>
+          <LiquidProgressRing percent={daily.percent} size={64} strokeWidth={7} label={`${daily.todayTicks}/${daily.goal}`} sublabel="today" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold text-[var(--accent-primary-ink)]">Daily goal</span>
+            <span className="block text-base font-bold tracking-tight">
+              {daily.doneToday ? 'Done today — nice' : `${daily.goal - daily.todayTicks} tick${daily.goal - daily.todayTicks === 1 ? '' : 's'} to go today`}
+            </span>
+            <span className="block text-xs text-[var(--text-muted)]">
+              {daily.streak > 0 ? `${daily.streak}-day streak · gentle, no punishment for missing a day` : 'Tick 3 things to start a streak'}
+            </span>
+          </span>
+        </Explainable>
+
+        {showBackupReminder && (
+          <div className="glass-card flex items-center gap-3 p-4" role="note" aria-label="Backup reminder">
+            <Save className="h-5 w-5 shrink-0 text-[var(--accent-secondary-ink)]" />
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold">Progress is only on this device</div>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                {state.settings.lastExportedAt ? 'Your last backup export is over a week old.' : 'You have not exported a backup yet.'} Sign in to sync, or export a backup file in Settings.
+              </p>
+            </div>
+            <button type="button" onClick={() => onNavigate('settings')} className="glass-pill min-h-11 shrink-0 px-3.5 text-xs font-bold">Back up</button>
+            <button type="button" aria-label="Dismiss backup reminder for a week"
+              onClick={() => {
+                try { window.localStorage.setItem('gta6-backup-reminder-dismissed', String(Date.now())); } catch { /* ignore */ }
+                setBackupDismissed(true);
+              }}
+              className="glass-pill min-h-11 shrink-0 px-3 text-xs font-bold">Later</button>
+          </div>
+        )}
+      </div>
+
       {isPlatinumFocus(state) && (() => {
         const ps = platinumStats(state);
         return (
           <section className="glass-card p-5 space-y-3" aria-label="Platinum focus">
             <div className="flex items-center justify-between gap-3">
-              <div>
+              <Explainable className="min-w-0" explanation={{
+                title: 'Platinum focus',
+                meaning: `The whole app is prioritising trophies: ${ps.percent.toFixed(1)}% there, ${ps.remaining} trophies left, about ${formatMinutesCompact(ps.etaMinutes)} at your pace. Progress is shared with 100% mode.`,
+                action: 'Tap “Next trophy chunk” and do that one task. Turn Platinum focus off anytime in Settings.',
+              }}>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-secondary-ink)]">Platinum focus</div>
                 <div className="text-2xl font-bold tabular-nums">{ps.percent.toFixed(1)}% <span className="text-sm font-medium text-[var(--text-muted)]">· {ps.remaining} trophies left</span></div>
                 <div className="text-xs text-[var(--text-muted)] tabular-nums">
                   ~{formatMinutesCompact(ps.etaMinutes)} estimated to Platinum
                   {ps.missableRemaining > 0 ? ` · ⚠ ${ps.missableRemaining} missable-risk trophies remaining` : ''}
                 </div>
-              </div>
+              </Explainable>
               <Trophy className="h-8 w-8 shrink-0 text-[var(--accent-secondary-ink)]" />
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10">
@@ -322,6 +389,11 @@ export function DashboardView({
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-[var(--text-muted)]">
+                <ExplainInfoButton className="-my-2" explanation={{
+                  title: 'Up Next · Best Value',
+                  meaning: `This task gives +${activeNbt.pctLeft.toFixed(1)}% completion for about ${activeNbt.estMin} minutes — good value for time. “Weight” is how much of the 100% this requirement counts for.`,
+                  action: 'Prefer one-task-at-a-time? Use Fast instead — it chunks this down and mixes task types.',
+                }} />
                 <GlassBadge tone="platinum">+{activeNbt.pctLeft.toFixed(1)}% weight</GlassBadge>
                 <span>~{activeNbt.estMin}m left</span>
                 <span>·</span>
@@ -365,8 +437,13 @@ export function DashboardView({
             </div>
 
             <div className="glass-card p-5 space-y-3">
-              <div className="text-xs font-semibold text-[var(--accent-secondary-ink)]">
-                Almost There
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-semibold text-[var(--accent-secondary-ink)]">Almost There</div>
+                <ExplainInfoButton className="-my-2" explanation={{
+                  title: 'Almost There',
+                  meaning: 'Trophies you have started and are close to unlocking, fewest steps left first.',
+                  action: 'Tap one to open it and see exactly what is left.',
+                }} />
               </div>
               {almostThereTrophies.length > 0 && (
                 <div className="space-y-1.5 pt-1">
@@ -451,7 +528,11 @@ export function DashboardView({
             </div>
           </button>
 
-          <div className="glass-card bento-interactive p-5 flex items-center gap-4">
+          <Explainable className="glass-card bento-interactive flex w-full items-center gap-4 p-5" explanation={{
+            title: 'Overall Index',
+            meaning: `A simple combined count: ${analytics.personalTrackerCompleted} of ${analytics.personalTrackerTotal} checklist and trophy entries done (${analytics.personalTrackerPercent}%). It is not the official game percentage.`,
+            action: 'Use Story 100% for the game percentage and Trophies for Platinum. This is just a quick overall feel.',
+          }}>
             <LiquidProgressRing
               percent={analytics.personalTrackerPercent}
               size={84}
@@ -474,7 +555,7 @@ export function DashboardView({
                 Updated {formatRelativeTime(state.lastSavedAt)}
               </div>
             </div>
-          </div>
+          </Explainable>
         </section>
       </ScrollReveal>
 
@@ -510,7 +591,11 @@ export function DashboardView({
 
             <div className="mt-4 grid grid-cols-1 gap-2.5">
               {analytics.story100GroupStats.map((g) => (
-                <div key={g.group} className="glass-well rounded-2xl p-3.5">
+                <Explainable key={g.group} className="glass-well block w-full rounded-2xl p-3.5" explanation={{
+                  title: g.group,
+                  meaning: `${g.completed} of ${g.total} goals done in this group (${g.percent}%). Groups have different weights in the official 100%: Story counts most.`,
+                  action: 'Open the 100% tab to tick goals in this group, or let Fast choose for you.',
+                }}>
                   <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
                     <span className="truncate">{g.group}</span>
                     <span className="tabular-nums font-bold text-[var(--text-primary)]">{g.percent}%</span>
@@ -524,7 +609,7 @@ export function DashboardView({
                   <div className="mt-1.5 text-[11px] text-[var(--text-muted)] tabular-nums">
                     {g.completed} / {g.total} done
                   </div>
-                </div>
+                </Explainable>
               ))}
             </div>
           </div>

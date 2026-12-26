@@ -18,6 +18,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MergeConflictModal } from './components/common/MergeConflictModal';
 import { CelebrationModal, ToastStack } from './components/common/OverlayFeedback';
+import { OnboardingTour, TOUR_SEEN_KEY } from './components/common/OnboardingTour';
 import { AppShell } from './components/layout/AppShell';
 import { useTrackerState } from './hooks/useTrackerState';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -169,6 +170,14 @@ export function App() {
   const [focusedCategory, setFocusedCategory] = useState<MapPinCategory | null>(null);
   const [guideTrack, setGuideTrack] = useState<'story_100' | 'platinum'>('story_100');
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  // First-time 30s tour once setup is done (skip/replay in Settings).
+  useEffect(() => {
+    if (!tracker.state.settings.onboardingCompleted) return;
+    try {
+      if (!window.localStorage.getItem(TOUR_SEEN_KEY)) setTourOpen(true);
+    } catch { /* private mode */ }
+  }, [tracker.state.settings.onboardingCompleted]);
   const scrollPositionsRef = useRef<Record<string, number>>({});
   const sectionRef = useRef<NavSection>('dashboard');
   sectionRef.current = section;
@@ -406,6 +415,7 @@ export function App() {
               onAddJournal={tracker.addJournalEntry}
               onDeleteJournal={tracker.deleteJournalEntry}
               onJumpToGuide={jumpToGuide}
+              isLocalOnly={cloud.authReady && !cloud.user}
             />
           )}
 
@@ -539,6 +549,7 @@ export function App() {
               onCloudSyncNow={cloud.syncNow}
               onCloudDeleteCopy={cloud.deleteCloudCopy}
               onNavigate={navigate}
+              onReplayTour={() => setTourOpen(true)}
             />
           )}
           </Suspense>
@@ -561,6 +572,7 @@ export function App() {
       )}
 
       <ToastStack toasts={tracker.toasts} onDismiss={tracker.dismissToast} />
+      <OnboardingTour open={tourOpen} onClose={() => setTourOpen(false)} onNavigate={navigateToSection} />
       <CelebrationModal celebration={tracker.celebration} onClose={tracker.dismissCelebration} />
       {cloud.mergeConflict && (
         <MergeConflictModal
