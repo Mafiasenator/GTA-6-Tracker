@@ -53,6 +53,7 @@ import {
 } from '../../data/mapPins';
 import type { MapPin as MapPinType, MapPinCategory, TrackerState } from '../../types';
 import { buildGtadbTileUrl, MAP_TILE_BOUNDS } from '../../utils/mapPipeline';
+import { feedbackIssueUrl } from '../../utils/feedback';
 import { exportStateAsJson } from '../../utils/storage';
 import { CategoryIcon, drawCategoryGlyph, resolveIconCategory } from './categoryIcons';
 import { isPinFound } from '../../utils/countySweep';
@@ -1817,6 +1818,13 @@ export function MapView(props: MapViewProps) {
               </>
             )}
           </div>
+          {!selectedPin.isCustom && (
+            <a href={feedbackIssueUrl('wrong-pin', { id: selectedPin.id, title: selectedMasked ? 'Hidden pin' : selectedPin.title, category: PIN_CATEGORY_META[selectedPin.category].label, county: selectedCounty ? (COUNTY_MAP[selectedCounty]?.name ?? selectedCounty) : null, approximate: selectedPin.isApprox })}
+              target="_blank" rel="noopener noreferrer"
+              className="mt-2 flex min-h-11 items-center justify-center rounded-full border border-white/15 px-3 text-xs font-semibold text-white/70">
+              Report wrong pin
+            </a>
+          )}
           {(selectedPin.checklistId || selectedPin.trophyId || selectedPin.isCustom) && (
             <div className="mt-2 flex items-center gap-2">
               {selectedPin.checklistId && (

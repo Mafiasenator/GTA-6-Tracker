@@ -25,3 +25,11 @@ If it persists: Cloudflare dashboard → Workers → gta-6-tracker → Settings 
 Builds: confirm build command `npm run build`, deploy `npx wrangler deploy`,
 root `/`, Node 22 (`.nvmrc` now pins it). Open a failed build's log and
 share the error line with Muse.
+
+## 4. Before promotion (owner, ~10 min)
+- [ ] Firebase API-key restriction + App Check (sections 1–2) — do before traffic.
+- [ ] Real-iPhone smoke test: Home Screen PWA, map pinch, tour, share card.
+- [ ] Optional analytics: Cloudflare Web Analytics (free, cookieless) in
+      dashboard; if enabled, tell Muse to update Legal privacy text —
+      app currently claims zero analytics.
+- [ ] Reddit: send r/GTA6 modmail and wait for approval before posting.

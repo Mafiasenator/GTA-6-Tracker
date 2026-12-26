@@ -3,7 +3,9 @@
  * FILE: src/components/legal/LegalView.tsx — Liquid Glass Legal & Privacy
  * ============================================================================
  */
-import { FileText, ShieldCheck, Trash2, Accessibility, Scale, HeartHandshake } from 'lucide-react';
+import { FileText, ShieldCheck, Trash2, Accessibility, Scale, HeartHandshake, HelpCircle, MessageSquareWarning, History } from 'lucide-react';
+import { APP_VERSION } from '../../constants/version';
+import { feedbackIssueUrl, CHANGELOG_URL } from '../../utils/feedback';
 import { GlassCard } from '../ui/LiquidGlass';
 import { ExplainInfoButton, type Explanation } from '../common/Explain';
 
@@ -17,7 +19,7 @@ function SectionHead({ explanation, children }: { explanation: Explanation; chil
   );
 }
 
-const LEGAL_VERSION = '2026-12-25 (v1.0)';
+const LEGAL_VERSION = '2026-12-26 (v1.1)';
 
 export function LegalView() {
   return (
@@ -36,8 +38,8 @@ export function LegalView() {
         </div>
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold tracking-tight">Policies, Disclaimers &amp; Attributions</h2>
-            <p className="text-xs text-[var(--text-muted)]">Last updated December 25, 2026</p>
+            <h2 className="text-lg font-bold tracking-tight">About, FAQ, Policies &amp; Attributions</h2>
+            <p className="text-xs text-[var(--text-muted)]">Last updated December 26, 2026 · App v{APP_VERSION}</p>
           </div>
           <ExplainInfoButton className="-mr-2 -mt-2 shrink-0" explanation={{
             title: 'Policies, Disclaimers & Attributions',
@@ -73,6 +75,9 @@ export function LegalView() {
             — licensed under CC BY 4.0.
           </li>
           <li>
+            <strong>Pin Data:</strong> GTA6Help places dataset and Open GTA 6 Map community data, both CC BY 4.0 with attribution shown on the map; gtadb.org tiles as above. Pins marked <strong>Exact</strong> are game-files verified; pins marked <strong>Approximate</strong> are area-level estimates — search around the pin, and report wrong ones below.
+          </li>
+          <li>
             <strong>Research Credits:</strong> PowerPyx, PlayStationTrophies, TrueTrophies, GTA Base, IGN, Mobalytics, Eurogamer, Rock Paper Shotgun, RadioTimes, Beebom, and r/GTA6.
           </li>
           <li>
@@ -87,7 +92,7 @@ export function LegalView() {
           Privacy Policy
         </SectionHead>
         <p>
-          When signed out, all progress stays strictly on your device in browser storage. When signed in with Google, we store only your progress data keyed to your Firebase Auth UID, plus basic display name and avatar shown in the UI. We do not sell, rent, or share personal data, and run zero ad trackers.
+          When signed out, all progress stays strictly on your device in browser storage. When signed in with Google, we store only your progress data keyed to your Firebase Auth UID, plus basic display name and avatar shown in the UI. We do not sell, rent, or share personal data, and run zero ad or analytics trackers and no analytics trackers — we do not collect page-view or behaviour analytics.
         </p>
       </GlassCard>
 
@@ -117,6 +122,26 @@ export function LegalView() {
           export a backup regularly. Liability is limited to the maximum extent
           permitted by law. Last updated: 25 December 2026.
         </p>
+      </GlassCard>
+
+      <GlassCard className="p-5 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+        <SectionHead explanation={{ title: 'About & FAQ', meaning: 'What this free fan tracker does, whether you need an account (no), and why some pins say Approximate.', action: 'Read the answers below. Try everything without signing in; sign in only for cloud sync.' }}>
+          <HelpCircle className="h-4 w-4 text-[var(--accent-primary-ink)]" />
+          About &amp; FAQ
+        </SectionHead>
+        <ul className="space-y-2">
+          <li><strong>What is this?</strong> A free fan-made GTA VI companion: weighted 100% checklist, 55 trophies, Fast one-task coach, County Sweep, and a Leonida map with 14,159 pins. No ads, no paywall.</li>
+          <li><strong>Do I need to sign in?</strong> No. Everything works signed out and saves on this device. Google sign-in only adds cloud backup/sync.</li>
+          <li><strong>Exact vs Approximate pins?</strong> Exact = game-files verified spot. Approximate = nearby area estimate from community data; search around the pin.</li>
+          <li><strong>Offline?</strong> After first load the app and visited map tiles work offline. Cloud sync resumes when you reconnect; export a JSON backup in Settings for extra safety.</li>
+          <li><strong>Wrong pin or bug?</strong> Use the report buttons below — they open a prefilled GitHub issue, no account with us needed.</li>
+        </ul>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <a href={feedbackIssueUrl('bug')} target="_blank" rel="noopener noreferrer" className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 font-semibold"><MessageSquareWarning className="h-4 w-4" /> Report a bug</a>
+          <a href={feedbackIssueUrl('wrong-pin')} target="_blank" rel="noopener noreferrer" className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 font-semibold">Report a wrong pin</a>
+          <a href={feedbackIssueUrl('feature')} target="_blank" rel="noopener noreferrer" className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 font-semibold">Suggest a feature</a>
+          <a href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer" className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 font-semibold"><History className="h-4 w-4" /> Changelog · v{APP_VERSION}</a>
+        </div>
       </GlassCard>
 
       <GlassCard className="p-5 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">

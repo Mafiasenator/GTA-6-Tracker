@@ -3,7 +3,7 @@
 A phone-first, unofficial fan web app for tracking **GTA VI 100% Story Completion** and **all 55 PlayStation 5 trophies**, with a clean interactive Leonida map, Fast 100% planner, and optional Google/Firebase cloud sync. Guest progress is saved locally; signing in syncs it across devices.
 
 **Live app:** https://gta-6-tracker.nikk22.workers.dev/ *(Cloudflare Workers)*  
-**Version:** 1.2.0  
+**Version:** 1.3.0  
 **Creator:** Nikunj Saraf — [Instagram (@nikunj.saraf.22)](https://www.instagram.com/nikunj.saraf.22/) · [GitHub](https://github.com/nikunjsaraf-oss)
 
 > Unofficial fan-made companion. Not affiliated with Rockstar Games or Take-Two Interactive.

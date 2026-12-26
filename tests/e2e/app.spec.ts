@@ -21,7 +21,7 @@ async function prepareGuest(page: Page, theme: 'dark' | 'light' = 'dark', url = 
       }
     }
   }, theme);
-  const skip = page.getByRole('button', { name: /Skip for now/i });
+  const skip = page.getByRole('button', { name: /Try without signing in/i });
   await skip.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   if (await skip.isVisible().catch(() => false)) {
     await skip.click();
@@ -257,5 +257,20 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await prepareGuest(page, 'dark');
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  });
+
+  test('pre-promotion: About/FAQ, feedback links, version/changelog, OG meta', async ({ page }) => {
+    await prepareGuest(page, 'dark', '/?tab=legal');
+    await expect(page.getByText(/About & FAQ/)).toBeVisible();
+    await expect(page.getByText(/Do I need to sign in/)).toBeVisible();
+    await expect(page.getByText(/Exact vs Approximate pins/)).toBeVisible();
+    const bug = page.getByRole('link', { name: /Report a bug/ }).first();
+    await expect(bug).toHaveAttribute('href', /github\.com\/nikunjsaraf-oss\/GTA-6-Tracker\/issues\/new/);
+    await expect(page.getByRole('link', { name: /Changelog/ })).toBeVisible();
+    const og = await page.locator('meta[property="og:description"]').getAttribute('content');
+    expect(og).toContain('14,159');
+    await page.goto('/?tab=settings');
+    await expect(page.getByText(/What's new/)).toBeVisible();
+    await expect(page.getByText(/v1\.3\.0/).first()).toBeVisible();
   });
 });
