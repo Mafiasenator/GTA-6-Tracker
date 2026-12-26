@@ -47,7 +47,7 @@ export const TROPHIES: TrophyItem[] = [
       'PowerPyx estimates ~200h and 4/10 difficulty; PlayStationTrophies rates difficulty 7/10 because of Shooting Ranges & Drone Trials.',
       'Zero online/multiplayer trophies are required for Platinum.',
     ],
-    sourceIds: ['psnp-site', 'powerpyx-roadmap', 'pstrophies', 'truetrophies', 'gtabase', 'rps'],
+    sourceIds: ['powerpyx-roadmap', 'truetrophies', 'gtabase'],
   },
 
   // ===================== GOLD (2) =====================
@@ -76,7 +76,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 12,
     confidence: 'confirmed',
     tips: ['Unlocks Progress > Stats > 100% Completion afterward.'],
-    sourceIds: ['powerpyx-roadmap', 'truetrophies', 'eurogamer', 'mobalytics'],
+    sourceIds: ['powerpyx-roadmap', 'truetrophies', 'mobalytics'],
   },
   {
     id: 'a-long-road',
@@ -110,7 +110,7 @@ export const TROPHIES: TrophyItem[] = [
       'Scan parked vehicles with WAiNK and study animals with binoculars passively from Chapter 1.',
       'Track every individual requirement inside Section 01: Story 100% Checklist.',
     ],
-    sourceIds: ['powerpyx-100', 'gtabase', 'redbull', 'reddit-gta6'],
+    sourceIds: ['powerpyx-100', 'gtabase', 'reddit-gta6'],
   },
 
   // ===================== SILVER (6) =====================
@@ -172,7 +172,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'gold medals',
     confidence: 'confirmed',
     tips: ['One of the biggest skill checks for Platinum; also unlocks the Hillinger M306 TMR wrap/weapon.'],
-    sourceIds: ['steam-community', 'powerpyx-100', 'pstrophies'],
+    sourceIds: ['powerpyx-100'],
   },
   {
     id: 'strangers-and-freaks',
@@ -203,7 +203,7 @@ export const TROPHIES: TrophyItem[] = [
     confidence: 'confirmed',
     knownBugs: 'If stuck at 7/8 after finishing Pilot Pete or Kyle, Reddit recommends checking the PS5 system trophy tracker and reloading a pre-finale manual save to replay the final mission.',
     tips: ['Standalone trophy characters (Andy/Kenton/Billy/Randy/Tyrone) often do NOT increment this 8-strand counter.'],
-    sourceIds: ['reddit-trophies', 'reddit-gta6', 'mobalytics'],
+    sourceIds: ['reddit-gta6', 'mobalytics'],
   },
   {
     id: 'dont-touch-my-deck',
@@ -231,7 +231,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'sets',
     confidence: 'confirmed',
     tips: ['Trophy = 3 sets; Story 100% = 15 sets (out of 18 available).'],
-    sourceIds: ['powerpyx-100', 'reddit-gta6', 'youtube-guides'],
+    sourceIds: ['powerpyx-100', 'reddit-gta6'],
   },
   {
     id: 'you-wainker',
@@ -260,7 +260,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'locations',
     confidence: 'confirmed',
     tips: ['Matches Story 100% requirement (100/108) with an 8-location buffer.'],
-    sourceIds: ['powerpyx-100', 'youtube-guides'],
+    sourceIds: ['powerpyx-100'],
   },
   {
     id: 'maximum-withdrawal',
@@ -291,7 +291,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'vaults',
     confidence: 'confirmed',
     tips: ['Track via Map → Robberies → Bank Jobs (dark green = unfinished, bright green checkmark = done).'],
-    sourceIds: ['trueachievements', 'mobalytics', 'youtube-guides'],
+    sourceIds: ['trueachievements', 'mobalytics'],
   },
 
   // ===================== BRONZE — STORY (11 HIDDEN) =====================
@@ -342,7 +342,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 3,
     confidence: 'confirmed',
     tips: ['Save in Slot 2 right before the final Chapter 1 mission.'],
-    sourceIds: ['eurogamer', 'powerpyx-roadmap', 'reddit-gta6'],
+    sourceIds: ['powerpyx-roadmap', 'reddit-gta6'],
   },
   {
     id: 'chapter-2-tadm',
@@ -365,7 +365,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 4,
     confidence: 'confirmed',
     tips: ['Note: Home console video games are temporarily unavailable during Ch 2 and return in Ch 3.'],
-    sourceIds: ['pstrophies', 'eurogamer', 'powerpyx-roadmap'],
+    sourceIds: ['powerpyx-roadmap'],
   },
   {
     id: 'vice-city-baby',
@@ -388,7 +388,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 5,
     confidence: 'confirmed',
     tips: ['Watch for the time-sensitive "Race Against Yago" strand during Chapter 3.'],
-    sourceIds: ['eurogamer', 'redbull', 'powerpyx-roadmap'],
+    sourceIds: ['powerpyx-roadmap'],
   },
   {
     id: 'top-of-the-world-ma',
@@ -411,7 +411,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 6,
     confidence: 'confirmed',
     tips: ['Keep Slot 7 before "Power Play" and Slot 8 before "Meet Raul / Raul\'s Plan".'],
-    sourceIds: ['eurogamer', 'powerpyx-roadmap', 'reddit-gta6'],
+    sourceIds: ['powerpyx-roadmap', 'reddit-gta6'],
   },
   {
     id: 'trust',
@@ -507,7 +507,7 @@ export const TROPHIES: TrophyItem[] = [
     confidence: 'confirmed',
     knownBugs: 'Reported on Reddit (r/Trophies) to occasionally fail to pop. Workaround: disconnect internet, check local PS5 trophy list offline, reconnect & sync. If still missing, reload your pre-mission manual save.',
     tips: ['Keep your chapter bookend save intact until you see the trophy pop.'],
-    sourceIds: ['reddit-trophies', 'powerpyx-roadmap', 'truetrophies'],
+    sourceIds: ['powerpyx-roadmap', 'truetrophies'],
   },
   {
     id: 'hi-jacked',
@@ -578,7 +578,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 30,
     confidence: 'confirmed',
     tips: ['Standalone trophy — may NOT count toward the 8-strand "Strangers & Freaks" umbrella trophy.'],
-    sourceIds: ['mobalytics', 'reddit-trophies'],
+    sourceIds: ['mobalytics'],
   },
   {
     id: 'this-was-no-boat-accident',
@@ -604,7 +604,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 31,
     confidence: 'confirmed',
     tips: ['Pair Kenton dives with the 33 Underwater Discoveries to save travel time.'],
-    sourceIds: ['rps', 'mobalytics'],
+    sourceIds: ['mobalytics'],
   },
   {
     id: 'the-lone-rider',
@@ -673,7 +673,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 34,
     confidence: 'confirmed',
     tips: ['Standalone trophy — does not replace main Strangers & Freaks strands.'],
-    sourceIds: ['mobalytics', 'reddit-trophies'],
+    sourceIds: ['mobalytics'],
   },
 
   // ===================== BRONZE — HIDDEN SECRETS & FEATS (11) =====================
@@ -729,7 +729,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 20,
     confidence: 'confirmed',
     tips: ['Approach fast in a sturdy car straight through a gate so you get onto the jet before SWAT boxes you in.'],
-    sourceIds: ['youtube-guides', 'eurogamer'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'challenging-tank',
@@ -757,7 +757,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 21,
     confidence: 'confirmed',
     tips: ['Quick detour from scanning military vehicles with WAiNK at the same base!'],
-    sourceIds: ['youtube-guides', 'pstrophies'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'in-the-beginning',
@@ -783,7 +783,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 22,
     confidence: 'confirmed',
     tips: ['Takes under 1 minute once in Vice Beach.'],
-    sourceIds: ['youtube-guides', 'eurogamer'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'capital-offense',
@@ -810,7 +810,7 @@ export const TROPHIES: TrophyItem[] = [
     confidence: 'disputed',
     disputedNote: 'Trophy title spelled "Capitol Offense" in several guides and "Capital Offense" in others.',
     tips: ['Make sure you smash cleanly out through the showroom glass rather than the side door.'],
-    sourceIds: ['pstrophies', 'youtube-guides'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'lets-go-bowling',
@@ -839,7 +839,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 24,
     confidence: 'confirmed',
     tips: ['Safe combination is 0300 — saves carrying explosives and keeps noise down.'],
-    sourceIds: ['trueachievements', 'mobalytics', 'youtube-guides', 'gtabase'],
+    sourceIds: ['trueachievements', 'mobalytics', 'gtabase'],
   },
   {
     id: 'personal-best',
@@ -898,7 +898,7 @@ export const TROPHIES: TrophyItem[] = [
     confidence: 'confirmed',
     knownBugs: 'Reddit r/Trophies notes the counter can occasionally stall. Fix: make a manual save, trigger active world events/rampage without dying or reloading until the tracker resumes and pops, then reload your clean save.',
     tips: ['Don\'t grind this early — it almost always unlocks naturally before the finale.'],
-    sourceIds: ['mobalytics', 'pstrophies', 'reddit-trophies'],
+    sourceIds: ['mobalytics'],
   },
   {
     id: 'bad-luck-i-guess',
@@ -927,7 +927,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 27,
     confidence: 'confirmed',
     tips: ['Even briefly sitting in a car voids the escape condition — stay on foot until the stars vanish.'],
-    sourceIds: ['trueachievements', 'youtube-guides'],
+    sourceIds: ['trueachievements'],
   },
   {
     id: 'the-truth-is-out-there',
@@ -955,7 +955,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 28,
     confidence: 'confirmed',
     tips: ['Follow-up night terror/dream puzzle unlocks an extra easter egg reward later, though not required for this trophy.'],
-    sourceIds: ['eurogamer', 'mobalytics', 'ign'],
+    sourceIds: ['mobalytics', 'ign'],
   },
   {
     id: 'ten-pin',
@@ -983,7 +983,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'knockdowns',
     confidence: 'confirmed',
     tips: ['Make a quick manual save beforehand if you don\'t want the wanted heat or Criminal Profile shift.'],
-    sourceIds: ['mobalytics', 'youtube-guides'],
+    sourceIds: ['mobalytics'],
   },
 
   // ===================== BRONZE — VISIBLE (19) =====================
@@ -1020,7 +1020,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'activities',
     confidence: 'confirmed',
     tips: ['Track exact status under Pause > Progress > Activities.'],
-    sourceIds: ['mobalytics', 'pstrophies', 'reddit-gta6'],
+    sourceIds: ['mobalytics', 'reddit-gta6'],
   },
   {
     id: 'top-fun',
@@ -1049,7 +1049,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'locations',
     confidence: 'confirmed',
     tips: ['Full list of all 14 vans with course names is embedded inside the Drone Time Trials checklist item!'],
-    sourceIds: ['youtube-guides', 'powerpyx-100', 'pstrophies'],
+    sourceIds: ['powerpyx-100'],
   },
   {
     id: 'earn-cash-not-kudos',
@@ -1105,7 +1105,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 14,
     confidence: 'confirmed',
     tips: ['Rent/borrow a boat from The Rusty Anchor or behind Jason\'s house.'],
-    sourceIds: ['mobalytics', 'pstrophies', 'redbull'],
+    sourceIds: ['mobalytics'],
   },
   {
     id: 'stick-fiddler',
@@ -1132,7 +1132,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 15,
     confidence: 'confirmed',
     tips: ['Story 100% only requires launching all 4 games; beating 1 full game is specifically for this trophy.'],
-    sourceIds: ['youtube-guides', 'powerpyx-100', 'gtabase', 'ign'],
+    sourceIds: ['powerpyx-100', 'gtabase', 'ign'],
   },
   {
     id: 'positive-mental-attitude',
@@ -1163,7 +1163,7 @@ export const TROPHIES: TrophyItem[] = [
     confidence: 'disputed',
     disputedNote: 'Early PlayStationTrophies/launch guides called this missable; later r/Trophies tests confirmed a safety net after Ch 2 "Coffee Break".',
     tips: ['Story 100% only needs 15/18 meditation sessions; this trophy asks for all spots.'],
-    sourceIds: ['pstrophies', 'powerpyx-roadmap', 'reddit-trophies', 'mobalytics'],
+    sourceIds: ['powerpyx-roadmap', 'mobalytics'],
   },
   {
     id: 'the-goodtime-state',
@@ -1188,7 +1188,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 51,
     confidence: 'confirmed',
     tips: ['Will be almost done naturally after WAiNK scans, Stunts, and Underwater Discoveries.'],
-    sourceIds: ['pstrophies', 'youtube-guides'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'hot-together',
@@ -1216,7 +1216,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 17,
     confidence: 'confirmed',
     tips: ['Subway/tunnel routes or coastal boats are the easiest way to break 4-star helicopter sightlines.'],
-    sourceIds: ['pstrophies', 'reddit-gta6'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'retail-therapy',
@@ -1245,7 +1245,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'stores',
     confidence: 'confirmed',
     tips: ['Keep your car aimed toward the exit — if stars clear between stores, the streak resets.'],
-    sourceIds: ['mobalytics', 'pstrophies'],
+    sourceIds: ['mobalytics'],
   },
   {
     id: 'gunslinger',
@@ -1271,7 +1271,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 19,
     confidence: 'confirmed',
     tips: ['Very easy during any unalerted Gang Operation ambush.'],
-    sourceIds: ['pstrophies', 'youtube-guides'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'sneakthief',
@@ -1300,7 +1300,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 38,
     confidence: 'confirmed',
     tips: ['Skipping CCTV footage destruction can retroactively void stealth even if nobody saw you!'],
-    sourceIds: ['pstrophies', 'trueachievements', 'reddit-trophies'],
+    sourceIds: ['trueachievements'],
   },
   {
     id: 'a-classic-blitz-play',
@@ -1326,7 +1326,7 @@ export const TROPHIES: TrophyItem[] = [
     order: 39,
     confidence: 'confirmed',
     tips: ['Looted Marked Bills help toward "Dime on the Dollar" ($250,000 laundered).'],
-    sourceIds: ['pstrophies', 'youtube-guides'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'pest-control',
@@ -1354,7 +1354,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'gangs',
     confidence: 'confirmed',
     tips: ['Remember: only 19 of the 39 operations appear on the map automatically; explore for the rest.'],
-    sourceIds: ['steam-community', 'mobalytics', 'youtube-guides'],
+    sourceIds: ['mobalytics'],
   },
   {
     id: 'dime-on-the-dollar',
@@ -1410,7 +1410,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: '$',
     confidence: 'confirmed',
     tips: ['Spend extra cash near the end of Ch 1 on gear before the plot cash reset!'],
-    sourceIds: ['eurogamer', 'youtube-guides'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'little-boxes',
@@ -1439,7 +1439,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'garages',
     confidence: 'confirmed',
     tips: ['Counts toward "Treat Yo Self" style budgeting — save ~$160k after main story heists.'],
-    sourceIds: ['pstrophies', 'mobalytics'],
+    sourceIds: ['mobalytics'],
   },
   {
     id: 'whip-it-good',
@@ -1467,7 +1467,7 @@ export const TROPHIES: TrophyItem[] = [
     unitLabel: 'vehicles',
     confidence: 'confirmed',
     tips: ['Scanning proactively from Chapter 1 knocks out both this and half of the Story 100% requirement effortlessly.'],
-    sourceIds: ['powerpyx-100', 'pstrophies'],
+    sourceIds: ['powerpyx-100'],
   },
   {
     id: 'on-the-spot',
@@ -1496,7 +1496,7 @@ export const TROPHIES: TrophyItem[] = [
     confidence: 'confirmed',
     knownBugs: 'Reddit r/Trophies warns that FREE, promotional, or gifted vehicles routinely fail to increment this tracker. Always register stolen vehicles you manually pay to save/upgrade.',
     tips: ['Wait until you have cheap cash to register 10 street cars at once.'],
-    sourceIds: ['mobalytics', 'trueachievements', 'reddit-trophies'],
+    sourceIds: ['mobalytics', 'trueachievements'],
   },
   {
     id: 'one-last-thing',
