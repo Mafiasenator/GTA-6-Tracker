@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.3 — 2026-12-27
+- Cloudflare Web Analytics enabled (cookieless snippet before </body>); Legal privacy updated. Firebase App Check client wired (reCAPTCHA Enterprise, localhost debug token, not enforced server-side yet). CSP allows Cloudflare Insights + reCAPTCHA.
+
 ## 1.3.2 — 2026-12-26
 - Removed all external guide/source links: source chips, search source results, checklist companion-map links, and Legal research links. Required CC BY 4.0 gtadb/GTA6Help/Open GTA 6 Map attribution remains as text; feedback GitHub and creator social links unchanged.
 
