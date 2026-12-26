@@ -1,5 +1,7 @@
 # Guide External Link Audit — 2026-12-26
 
+> Superseded in v1.3.2: all external guide/source links were removed from the app. This audit is retained as history only.
+
 Scope: every external link reachable from Guides, Saves (now inside Guides),
 Legal/About, checklist source chips, search source results, and the
 interactive-map companion links. Each URL was fetched/read or corroborated via

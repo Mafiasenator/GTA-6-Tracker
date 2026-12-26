@@ -31,7 +31,7 @@ done circle), search, Filters + badge, quick chips, group headers, card rows
 (title/badges/expand/done, progress bar %, category·weight, count/total
 stepper + Max), filters sheet selects/chips, detail sheet (progress, counter,
 pills, warnings, quick actions, How to Complete, sub-checklist + sub-items,
-Tips, Related Trophies, Priority Tag, Personal Note, Sources), drone matrix,
+Tips, Related Trophies, Priority Tag, Personal Note), drone matrix,
 shooting venues/courses/tiers, WAiNK categories/steppers.
 
 ## Trophy (`TrophiesView`)
@@ -61,9 +61,9 @@ prev-next, checklist/trophy/delete row); custom pin form.
 ## Guides / Saves (`GuidesView`, `MissablesView`)
 Guide tabs, Saved filter, Reference cards, chapter rows (phase/hours/steps/
 bookmark), Community cards (confidence/sources), reader sheet (summary,
-warnings, Steps, Tips, linked pills, Sources); 15-slot save plan + slot rows,
+warnings, Steps, Tips, linked pills); 15-slot save plan + slot rows,
 missable filter chips, entry header, What/When/How wells, dispute box,
-recoverable line, linked pills, Sources.
+recoverable line, linked pills.
 
 ## Settings / Cloud (`SettingsView`, `CloudSyncCard`)
 Section headers; toggles (Platinum focus, Coach, auto-sync, spoiler-free,

@@ -3,7 +3,7 @@
 A phone-first, unofficial fan web app for tracking **GTA VI 100% Story Completion** and **all 55 PlayStation 5 trophies**, with a clean interactive Leonida map, Fast 100% planner, and optional Google/Firebase cloud sync. Guest progress is saved locally; signing in syncs it across devices.
 
 **Live app:** https://gta-6-tracker.nikk22.workers.dev/ *(Cloudflare Workers)*  
-**Version:** 1.3.1  
+**Version:** 1.3.2  
 **Creator:** Nikunj Saraf — [Instagram (@nikunj.saraf.22)](https://www.instagram.com/nikunj.saraf.22/) · [GitHub](https://github.com/nikunjsaraf-oss)
 
 > Unofficial fan-made companion. Not affiliated with Rockstar Games or Take-Two Interactive.
@@ -149,6 +149,6 @@ Production deploys automatically to **Cloudflare Workers** from `main` (`wrangle
 - **Creator & maintainer:** Nikunj Saraf — [Instagram (@nikunj.saraf.22)](https://www.instagram.com/nikunj.saraf.22/) · [GitHub](https://github.com/nikunjsaraf-oss)
 - **Map tiles:** [gtadb.org](https://map.gtadb.org/) & contributors, CC BY 4.0 (licence in `public/map/gtadb/LICENSE-CC-BY-4.0.txt`).
 - **Map pin data:** GTA6Help `places.json` (CC BY 4.0, attribution shown in-app), merged with legacy data derived from the Open GTA 6 Map / GTAVIMap / gtadb datasets (CC BY 4.0). See [`docs/pin-coordinate-diagnosis.md`](docs/pin-coordinate-diagnosis.md).
-- **Guides:** PowerPyx, PlayStationTrophies, TrueTrophies, GTA Base, Eurogamer, Rock Paper Shotgun, Red Bull Gaming, Mobalytics, PSNProfiles, and the r/GTA6 community — linked inside the app.
+- **Guides:** Original in-app walkthroughs only; no external guide/source links are shipped. Required CC BY 4.0 map/data attribution remains as text.
 - Category icons are original artwork for this project.
 - **Disclaimer:** Unofficial fan-made completion companion. Not affiliated with Rockstar Games or Take-Two Interactive. Free, no ads.

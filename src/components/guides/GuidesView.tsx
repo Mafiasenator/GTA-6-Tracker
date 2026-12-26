@@ -24,7 +24,6 @@ import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { MissablesView } from '../missables/MissablesView';
 import { CHEAT_SHEET_CARDS } from '../../data/companion';
 import type { TrackerAnalytics } from '../../utils/progress';
-import { SourceChips } from '../common/SourceChips';
 import { GlassBottomSheet, GlassChip, GlassSegmentedControl, triggerHaptic } from '../ui/LiquidGlass';
 
 interface GuidesViewProps {
@@ -229,9 +228,6 @@ export function GuidesView({
                   <p className="mt-1 text-xs font-medium text-[var(--text-secondary)]">{d.summary}</p>
                   <p className="mt-2 text-xs text-[var(--text-muted)] leading-relaxed">{d.details}</p>
                 </div>
-                <div className="mt-auto pt-2 border-t border-[var(--border-hairline)]">
-                  <SourceChips sourceIds={d.sourceIds} />
-                </div>
               </div>
             );
           })}
@@ -374,14 +370,6 @@ export function GuidesView({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-1">
-              <SourceChips sourceIds={activeGuide.sourceIds} />
-              <ExplainInfoButton className="-my-2" explanation={{
-                title: 'Sources',
-                meaning: 'Where this chapter information came from — guides and community research credited by name.',
-                action: 'Tap a source chip to open the original page in a new tab if you want more detail.',
-              }} />
-            </div>
           </div>
         </GlassBottomSheet>
       )}

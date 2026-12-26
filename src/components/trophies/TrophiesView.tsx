@@ -44,7 +44,6 @@ import { isPlatinumFocus, platinumStats, roadmapStage, ROADMAP_STAGE_LABEL, sort
 import { GlassBadge } from '../common/GlassBadge';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { ScrollReveal } from '../common/ScrollReveal';
-import { SourceChips } from '../common/SourceChips';
 import {
   GlassBottomSheet,
   GlassChip,
@@ -900,17 +899,6 @@ function TrophyDetailSheet({
               />
             </div>
 
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--text-muted)]">Sources</span>
-                <ExplainInfoButton className="-my-2" explanation={{
-                  title: 'Sources',
-                  meaning: 'Where this trophy information came from. Tapping a source opens it outside the tracker.',
-                  action: 'Check a source if a requirement seems wrong or unconfirmed.',
-                }} />
-              </div>
-              <SourceChips sourceIds={trophy.sourceIds} />
-            </div>
           </>
         )}
       </div>
