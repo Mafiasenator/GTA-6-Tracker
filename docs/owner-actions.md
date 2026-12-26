@@ -15,7 +15,7 @@ Full detail: `docs/firebase-api-key-security.md`.
 ## 2. Enable App Check (~3 min)
 1. Firebase Console → project `gta6-tracker-ns26` → App Check → Register web app.
 2. Provider: reCAPTCHA Enterprise (or v3); create site key for `gta-6-tracker.nikk22.workers.dev`.
-3. Add site key to app config (`VITE_FIREBASE_APPCHECK_SITE_KEY`) — ask Muse to wire `initializeAppCheck` once key exists; do not enforce before the client sends tokens.
+3. Done in app v1.3.3: `initializeAppCheck` with ReCaptchaEnterpriseProvider wired (localhost debug token); server enforcement intentionally off.
 4. Monitor App Check metrics 24h, then Enforce for Firestore + Auth.
 
 ## 3. Cloudflare Workers Builds check
@@ -29,7 +29,5 @@ share the error line with Muse.
 ## 4. Before promotion (owner, ~10 min)
 - [ ] Firebase API-key restriction + App Check (sections 1–2) — do before traffic.
 - [ ] Real-iPhone smoke test: Home Screen PWA, map pinch, tour, share card.
-- [ ] Optional analytics: Cloudflare Web Analytics (free, cookieless) in
-      dashboard; if enabled, tell Muse to update Legal privacy text —
-      app currently claims zero analytics.
+- [x] Cloudflare Web Analytics enabled (cookieless); Legal privacy updated v1.3.3.
 - [ ] Reddit: send r/GTA6 modmail and wait for approval before posting.

@@ -19,7 +19,7 @@ function SectionHead({ explanation, children }: { explanation: Explanation; chil
   );
 }
 
-const LEGAL_VERSION = '2026-12-26 (v1.1)';
+const LEGAL_VERSION = '2026-12-27 (v1.2)';
 
 export function LegalView() {
   return (
@@ -82,12 +82,12 @@ export function LegalView() {
       </GlassCard>
 
       <GlassCard className="p-5 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-        <SectionHead explanation={{ title: 'Privacy Policy', meaning: 'Signed out, everything stays in your browser on your device. Signed in, only your tracker progress, name and avatar are stored under your account ID. Nothing is sold and there are no ad trackers.', action: 'Stay signed out for device-only storage, or sign in for backup and multi-device sync. See Data Deletion below to remove it all.' }}>
+        <SectionHead explanation={{ title: 'Privacy Policy', meaning: 'Signed out, progress stays in your browser on your device. Signed in, only tracker progress, name and avatar are stored under your account ID. Cookieless Cloudflare analytics counts visits without cookies or fingerprinting. Nothing is sold and there are no ad trackers.', action: 'Stay signed out for device-only progress storage, or sign in for backup and multi-device sync. See Data Deletion below to remove it all.' }}>
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
           Privacy Policy
         </SectionHead>
         <p>
-          When signed out, all progress stays strictly on your device in browser storage. When signed in with Google, we store only your progress data keyed to your Firebase Auth UID, plus basic display name and avatar shown in the UI. We do not sell, rent, or share personal data, and run zero ad or analytics trackers and no analytics trackers — we do not collect page-view or behaviour analytics.
+          When signed out, all progress stays strictly on your device in browser storage. When signed in with Google, we store only your progress data keyed to your Firebase Auth UID, plus basic display name and avatar shown in the UI. We do not sell, rent, or share personal data and run no ad trackers. Cloudflare Web Analytics is enabled: it is cookieless and privacy-first, counting aggregate page views and performance without cookies, fingerprinting, or tracking you across sites. Firebase App Check (reCAPTCHA Enterprise) helps verify requests come from this app.
         </p>
       </GlassCard>
 

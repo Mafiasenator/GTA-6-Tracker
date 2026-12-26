@@ -14,6 +14,15 @@ import type { TrackerState } from '../types';
 import { computeAnalytics } from '../utils/progress';
 import { SCHEMA_VERSION, validateBackupJson } from '../utils/storage';
 
+declare global {
+  // Firebase App Check debug token flag (localhost only, set before init).
+  var FIREBASE_APPCHECK_DEBUG_TOKEN: boolean | string | undefined;
+}
+
+const APP_CHECK_SITE_KEY =
+  import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY ||
+  '6LeGUlEuAAAAANqMVxdpplc3j5xNwElBU-BGyVLW';
+
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyA2MY5cmy86eZTrEXWkM7p56y4zoMcTWqM',
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'gta6-tracker-ns26.firebaseapp.com',
@@ -40,10 +49,26 @@ async function loadFirebase() {
       import('firebase/app'),
       import('firebase/auth'),
       import('firebase/firestore'),
-    ]).then(([appMod, authMod, fsMod]) => {
+      import('firebase/app-check'),
+    ]).then(([appMod, authMod, fsMod, appCheckMod]) => {
       if (!appInstance) {
         appInstance =
           appMod.getApps().length > 0 ? appMod.getApps()[0] : appMod.initializeApp(firebaseConfig);
+        // App Check (reCAPTCHA Enterprise). Client sends tokens; server
+        // enforcement is intentionally NOT enabled yet — monitor metrics
+        // in Firebase Console first, then enforce Firestore/Auth.
+        try {
+          const host = typeof window !== 'undefined' ? window.location.hostname : '';
+          if (host === 'localhost' || host === '127.0.0.1') {
+            globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+          }
+          appCheckMod.initializeAppCheck(appInstance, {
+            provider: new appCheckMod.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+            isTokenAutoRefreshEnabled: true,
+          });
+        } catch {
+          // App Check must never block auth/sync while unenforced.
+        }
         authInstance = authMod.getAuth(appInstance);
         dbInstance = fsMod.getFirestore(appInstance);
       }
