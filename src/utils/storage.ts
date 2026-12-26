@@ -423,7 +423,16 @@ export function validateBackupJson(rawText: string): {
   error?: string;
 } {
   try {
-    const parsed = JSON.parse(rawText);
+    const parsed = JSON.parse(rawText) as unknown;
+    // Corrupt/wrong-file guard: a real backup is an object carrying tracker
+    // sections. Reject anything else so importing it can never wipe progress.
+    const p = parsed as Record<string, unknown> | null;
+    const sections = ['schemaVersion', 'settings', 'trophies', 'checklist', 'journal', 'history'];
+    const looksLikeBackup = !!p && typeof p === 'object' && !Array.isArray(p)
+      && sections.filter((k) => k in p).length >= 2 && ('checklist' in p || 'trophies' in p);
+    if (!looksLikeBackup) {
+      return { valid: false, error: 'That file is not a GTA VI Tracker backup. Your current progress was not changed.' };
+    }
     const merged = sanitizeAndMergeState(parsed);
     const trophiesDone = Object.entries(merged.trophies).filter(([, v]) => v.unlocked).length;
     const checklistDone = Object.entries(merged.checklist).filter(([, v]) => v.completed).length;

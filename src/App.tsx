@@ -597,7 +597,7 @@ export function App() {
                 </div>
                 <h2 className="text-2xl font-bold tracking-tight">Quick Setup</h2>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Progress saves automatically on this device. Sign in anytime to sync across every device.
+                  Free, no account needed — try everything without signing in. Progress saves automatically on this device; sign in anytime only to sync across devices.
                 </p>
               </div>
               <div className="space-y-2.5">
@@ -627,7 +627,7 @@ export function App() {
                   }}
                   className="w-full text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] pt-1 transition"
                 >
-                  Skip for now
+                  Try without signing in
                 </button>
               </div>
             </div>

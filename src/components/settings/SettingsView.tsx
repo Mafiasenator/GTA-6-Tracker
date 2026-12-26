@@ -34,6 +34,7 @@ import {
   GlassToggle,
 } from '../ui/LiquidGlass';
 import { CloudSyncCard } from './CloudSyncCard';
+import { feedbackIssueUrl, CHANGELOG_URL } from '../../utils/feedback';
 import type { CloudSyncStatus } from '../../hooks/useCloudSync';
 import type { User } from 'firebase/auth';
 
@@ -486,6 +487,20 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               action: 'Tap it if trophies look out of step with your checklist. It never un-earns a trophy.',
             }} />
           </span>
+        </div>
+      </section>
+
+      <section className="glass-card p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-base font-bold tracking-tight">Feedback</h2>
+          <ExplainInfoButton className="-my-2" explanation={{ title: 'Feedback', meaning: 'Opens a prefilled GitHub issue so bugs and wrong pins can be fixed. No tracker account or backend is involved; you review the text before submitting on GitHub.', action: 'Pick bug, wrong pin or feature. For a pin, reporting from the pin card itself pre-fills its exact details.' }} />
+        </div>
+        <p className="text-xs text-[var(--text-muted)]">Found a bug or a wrong pin? Report it — prefilled, takes a minute.</p>
+        <div className="flex flex-wrap gap-2">
+          <a href={feedbackIssueUrl('bug')} target="_blank" rel="noopener noreferrer" className="glass-pill inline-flex min-h-11 items-center px-4 text-xs font-semibold">Report a bug</a>
+          <a href={feedbackIssueUrl('wrong-pin')} target="_blank" rel="noopener noreferrer" className="glass-pill inline-flex min-h-11 items-center px-4 text-xs font-semibold">Report a wrong pin</a>
+          <a href={feedbackIssueUrl('feature')} target="_blank" rel="noopener noreferrer" className="glass-pill inline-flex min-h-11 items-center px-4 text-xs font-semibold">Suggest a feature</a>
+          <a href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer" className="glass-pill inline-flex min-h-11 items-center px-4 text-xs font-semibold">What's new · v{APP_VERSION}</a>
         </div>
       </section>
 

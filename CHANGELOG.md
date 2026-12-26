@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased — 2026-12-26
+## 1.3.0 — 2026-12-26
+- Pre-promotion pack: About/FAQ with data sources, Exact vs Approximate pins, privacy (no analytics), feedback/report-wrong-pin/feature GitHub issue links (pin card pre-fills pin details), visible version + changelog links, try-without-signing-in onboarding, corrupt-backup import guard, refreshed SEO/social preview (14,159 pins) and OG image, stress-test report (docs/pre-promotion-stress-test.md).
+
 - Tap-to-explain everywhere confusing: Fast/Coach stats, controls and next chunk, plus Home/Sweep/Trophy stats open a small plain-language sheet (what it means + what to do); ? buttons on controls that already act. Plain labels (Fatigue → Burnout risk, Projected → After this session). First-time 30s tour Home → Fast → Sweep → Map (skip anytime, replay in Settings → Help), Home “What do I do now?” jumps to next Fast chunk, undo toast after every tick (coalesced for multi-part ticks), gentle daily goal ring + streak (3 ticks/day, no punishment), backup reminder when progress is local-only and export is stale.
 - Redundancy removal/merge: deleted Gallery, Planner, Play tab (wake-lock+undo moved to Fast), Session drawer/Reference modal (cheat-sheet now Guides → Reference), Home analytics charts/Weekly Pace; Guides absorbs Saves, Journal notes/history embedded on Home (data unchanged), Settings simplified to one Light/Dark/System picker (stored visual theme preserved); unused workerPool/stateDiff utils removed. 6 bottom tabs, 9 sections; legacy tab deep-links redirect.
 - On-device Coach engine (no LLM/API/server, offline): live ETA 100%/Platinum from learned pace per category, fatigue/burnout detection forcing chill chunks, alerts (missable, county nearly done, trophy close, inefficient grind), session plan; Coach card Home/Fast, county focus Sweep, Settings toggle.
