@@ -15,6 +15,7 @@ import { TROPHIES } from '../../data/trophies';
 import type { NavSection } from '../../types';
 import { SearchIndex, type SearchDoc } from '../../utils/searchIndex';
 import { GlassBadge } from '../common/GlassBadge';
+import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { useShellScaleEffect } from '../ui/LiquidGlass';
 
 const RECENT_SEARCHES_KEY = 'gta6-recent-searches-v1';
@@ -185,9 +186,14 @@ export function SearchModal({
             placeholder="Search tasks, trophies, map pins, guides…"
             className="w-full bg-transparent text-[15px] outline-none placeholder:text-[var(--text-muted)]"
           />
+          <ExplainInfoButton className="-mx-2" explanation={{
+            title: 'Search everything',
+            meaning: 'One search for trophies, Story 100% tasks, map locations, guides, missable warnings and sources. Results are grouped by type, best matches first. Hidden trophies and secret pins stay masked while Spoiler-Free is on.',
+            action: 'Type a word like “yoga” or “vault”, then tap a result to jump straight to it. Tap ✕ or outside to close.',
+          }} />
           <button
             onClick={onClose}
-            className="rounded-full p-1.5 glass-well text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-well text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             aria-label="Close search"
           >
             <X className="h-4 w-4" />
@@ -202,11 +208,16 @@ export function SearchModal({
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-muted)] mr-1">
                     <Clock className="h-3 w-3" /> Recent
                   </span>
+                  <ExplainInfoButton className="-mx-2" explanation={{
+                    title: 'Recent searches',
+                    meaning: 'Your last few searches, saved only on this device so you can repeat them with one tap.',
+                    action: 'Tap one to search it again, or just type something new above.',
+                  }} />
                   {recent.map((r) => (
                     <button
                       key={r}
                       onClick={() => setQuery(r)}
-                      className="glass-pill px-3 py-1 text-xs font-medium"
+                      className="glass-pill min-h-11 px-3 py-1 text-xs font-medium"
                     >
                       {r}
                     </button>
@@ -215,23 +226,37 @@ export function SearchModal({
               )}
               <p className="text-xs text-[var(--text-muted)]">
                 Try{' '}
-                <button onClick={() => setQuery('yoga')} className="text-[var(--accent-primary-ink)] font-semibold hover:underline">yoga</button>,{' '}
-                <button onClick={() => setQuery('vault')} className="text-[var(--accent-primary-ink)] font-semibold hover:underline">vault</button>,{' '}
-                <button onClick={() => setQuery('waink')} className="text-[var(--accent-primary-ink)] font-semibold hover:underline">waink</button>, or{' '}
-                <button onClick={() => setQuery('drone')} className="text-[var(--accent-primary-ink)] font-semibold hover:underline">drone</button>.
+                <button onClick={() => setQuery('yoga')} className="inline-flex min-h-11 items-center px-1 text-[var(--accent-primary-ink)] font-semibold hover:underline">yoga</button>,{' '}
+                <button onClick={() => setQuery('vault')} className="inline-flex min-h-11 items-center px-1 text-[var(--accent-primary-ink)] font-semibold hover:underline">vault</button>,{' '}
+                <button onClick={() => setQuery('waink')} className="inline-flex min-h-11 items-center px-1 text-[var(--accent-primary-ink)] font-semibold hover:underline">waink</button>, or{' '}
+                <button onClick={() => setQuery('drone')} className="inline-flex min-h-11 items-center px-1 text-[var(--accent-primary-ink)] font-semibold hover:underline">drone</button>.
               </p>
+              <div className="flex justify-center">
+                <ExplainInfoButton explanation={{
+                  title: 'Example searches',
+                  meaning: 'These words show what search can find: a task, a location, a collectible and a map pin type.',
+                  action: 'Tap one to try it, then tap any result to jump to it.',
+                }} />
+              </div>
             </div>
           )}
 
           {results && !hasAny && (
-            <div className="py-10 text-center text-sm text-[var(--text-muted)]">
+            <Explainable className="block w-full py-10 text-center text-sm text-[var(--text-muted)]" explanation={{
+              title: 'No matches',
+              meaning: 'Nothing in trophies, tasks, map pins, guides or sources matches those words. Secret pins are also hidden while Spoiler-Free is on.',
+              action: 'Try a shorter or different word, like “vault”, “yoga” or a county name.',
+            }}>
               No matches found for &ldquo;{query}&rdquo;.
-            </div>
+            </Explainable>
           )}
 
           {results && results.trophies.length > 0 && (
             <div>
-              <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">Trophies</div>
+              <div className="flex items-center justify-between px-2.5 pb-1.5">
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Trophies</span>
+                <ExplainInfoButton className="-my-2" explanation={{ title: 'Trophy results', meaning: 'Matching trophies. The badge is the grade: Platinum, Gold, Silver or Bronze. “Hidden” means PlayStation hides its description until unlocked, so it stays masked in Spoiler-Free mode.', action: 'Tap a trophy to open it in the Trophy tab and see how to unlock it.' }} />
+              </div>
               <div className="space-y-1">
                 {results.trophies.map((t) => (
                   <button
@@ -240,7 +265,7 @@ export function SearchModal({
                       onSelectTrophy(t.id);
                       onClose();
                     }}
-                    className="w-full flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
+                    className="w-full flex items-center justify-between gap-3 min-h-11 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <Trophy className="h-4 w-4 text-amber-500 shrink-0" />
@@ -264,7 +289,10 @@ export function SearchModal({
 
           {results && results.checklist.length > 0 && (
             <div>
-              <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">Story 100%</div>
+              <div className="flex items-center justify-between px-2.5 pb-1.5">
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Story 100%</span>
+                <ExplainInfoButton className="-my-2" explanation={{ title: 'Story 100% results', meaning: 'Matching 100% goals. The number on the right is how many you need in total (or dollars for money goals).', action: 'Tap one to open it in the 100% tab, where you can tick progress.' }} />
+              </div>
               <div className="space-y-1">
                 {results.checklist.map((c) => (
                   <button
@@ -273,7 +301,7 @@ export function SearchModal({
                       onSelectChecklist(c.id);
                       onClose();
                     }}
-                    className="w-full flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
+                    className="w-full flex items-center justify-between gap-3 min-h-11 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <CheckSquare className="h-4 w-4 text-rose-500 shrink-0" />
@@ -293,7 +321,10 @@ export function SearchModal({
 
           {results && results.pins.length > 0 && (
             <div>
-              <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">Map Locations</div>
+              <div className="flex items-center justify-between px-2.5 pb-1.5">
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Map Locations</span>
+                <ExplainInfoButton className="-my-2" explanation={{ title: 'Map location results', meaning: 'Matching map pins, with their type and county. Secret pins are hidden while Spoiler-Free is on.', action: 'Tap one to jump to it on the Map.' }} />
+              </div>
               <div className="space-y-1">
                 {results.pins.map((p) => (
                   <button
@@ -303,7 +334,7 @@ export function SearchModal({
                       else onNavigate('map');
                       onClose();
                     }}
-                    className="w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
+                    className="w-full flex items-center gap-3 min-h-11 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
                   >
                     <CategoryIcon category={p.category} size={28} />
                     <div className="min-w-0">
@@ -321,7 +352,10 @@ export function SearchModal({
 
           {results && results.guides.length > 0 && (
             <div>
-              <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">Guides</div>
+              <div className="flex items-center justify-between px-2.5 pb-1.5">
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Guides</span>
+                <ExplainInfoButton className="-my-2" explanation={{ title: 'Guide results', meaning: 'Matching walkthrough steps. Each says whether it belongs to the Story 100% guide or the Platinum guide, and which phase it is in.', action: 'Tap one to open that guide step.' }} />
+              </div>
               <div className="space-y-1">
                 {results.guides.map((g) => (
                   <button
@@ -330,7 +364,7 @@ export function SearchModal({
                       onSelectGuide(g.id, g.track);
                       onClose();
                     }}
-                    className="w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
+                    className="w-full flex items-center gap-3 min-h-11 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
                   >
                     <BookOpen className="h-4 w-4 text-sky-500 shrink-0" />
                     <div className="min-w-0 flex-1">
@@ -347,7 +381,10 @@ export function SearchModal({
 
           {results && results.missables.length > 0 && (
             <div>
-              <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">Save Strategy</div>
+              <div className="flex items-center justify-between px-2.5 pb-1.5">
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Save Strategy</span>
+                <ExplainInfoButton className="-my-2" explanation={{ title: 'Save Strategy results', meaning: 'Things that can be missed forever if you pass a story point, and how to prevent it with manual saves.', action: 'Tap one to open the Guides tab and read the save plan before advancing the story.' }} />
+              </div>
               <div className="space-y-1">
                 {results.missables.map((m) => (
                   <button
@@ -356,7 +393,7 @@ export function SearchModal({
                       onNavigate('guides');
                       onClose();
                     }}
-                    className="w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
+                    className="w-full flex items-center gap-3 min-h-11 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
                   >
                     <ShieldAlert className="h-4 w-4 text-rose-500 shrink-0" />
                     <div className="min-w-0">
@@ -371,7 +408,10 @@ export function SearchModal({
 
           {results && results.sources.length > 0 && (
             <div>
-              <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">Sources</div>
+              <div className="flex items-center justify-between px-2.5 pb-1.5">
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Sources</span>
+                <ExplainInfoButton className="-my-2" explanation={{ title: 'Source results', meaning: 'Outside references the tracker data came from. The arrow means the link leaves the tracker.', action: 'Tap one to open the source in a new tab.' }} />
+              </div>
               <div className="space-y-1">
                 {results.sources.map((s) => (
                   <a
@@ -379,7 +419,7 @@ export function SearchModal({
                     href={s.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
+                    className="w-full flex items-center justify-between gap-3 min-h-11 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-medium truncate">{s.name}</div>

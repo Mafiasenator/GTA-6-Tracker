@@ -31,6 +31,7 @@ import { TROPHY_MAP } from '../../data/trophies';
 import type { ChecklistCategory, ChecklistItem, RegionTag, TrackerState } from '../../types';
 import { CONFIDENCE_META, formatDuration, formatNumber, MISSABLE_META } from '../../utils/format';
 import { getChecklistItemFraction, type TrackerAnalytics } from '../../utils/progress';
+import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { GlassBadge } from '../common/GlassBadge';
 import { ScrollReveal } from '../common/ScrollReveal';
 import { SourceChips } from '../common/SourceChips';
@@ -219,46 +220,67 @@ export function ChecklistView({
       {/* Frosted Summary Card */}
       <div className="glass-card p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-baseline gap-2.5">
+          <Explainable className="min-w-0 space-y-1" explanation={{
+            title: 'Your 100% completion',
+            meaning: `The big number is your weighted 100% progress: each of the ${analytics.story100ItemsTotal} requirements counts for its own share (its “weight”), so finishing a big one moves this more than a small one. ${analytics.story100ItemsCompleted} of ${analytics.story100ItemsTotal} requirements are fully complete. The split underneath is how the game divides the 100%: Story & Tasks 77%, Exploration 20%, Discovery 3%.`,
+            action: 'Work through the requirements below — every count you raise nudges this number up. The bar underneath shows the same percentage.',
+          }}>
+            <span className="flex items-baseline gap-2.5">
               <span className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums" style={{ color: 'var(--accent-tertiary)' }}>
                 {analytics.story100WeightedPercent.toFixed(1)}%
               </span>
               <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
                 {analytics.story100ItemsCompleted} / {analytics.story100ItemsTotal} complete
               </span>
-            </div>
-            <p className="text-xs text-[var(--text-secondary)]">
+            </span>
+            <span className="block text-xs text-[var(--text-secondary)]">
               Story &amp; Tasks 77% · Exploration 20% · Discovery 3%
-            </p>
+            </span>
+          </Explainable>
+          <div className="flex items-center gap-1">
+            <GlassSegmentedControl
+              ariaLabel="Checklist view mode"
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: 'cards', label: 'Cards', icon: <LayoutList className="h-3.5 w-3.5" /> },
+                { value: 'mirror', label: 'Game Mirror', icon: <Table2 className="h-3.5 w-3.5" /> },
+              ]}
+            />
+            <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: 'Cards or Game Mirror?',
+              meaning: 'Cards is the friendly view: one card per requirement with details, filters and steppers. Game Mirror copies the exact order of the PS5 Stats → 100% Completion screen in the game, so you can copy numbers across line by line.',
+              action: 'Use Cards day to day. Switch to Game Mirror when you want to check your numbers against the game screen.',
+            }} />
           </div>
-          <GlassSegmentedControl
-            ariaLabel="Checklist view mode"
-            value={viewMode}
-            onChange={setViewMode}
-            options={[
-              { value: 'cards', label: 'Cards', icon: <LayoutList className="h-3.5 w-3.5" /> },
-              { value: 'mirror', label: 'Game Mirror', icon: <Table2 className="h-3.5 w-3.5" /> },
-            ]}
-          />
         </div>
-        <div className="h-2 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all duration-500"
-            style={{
-              width: `${Math.min(100, analytics.story100WeightedPercent)}%`,
-              background: 'var(--scroll-gradient)',
-            }}
-          />
-        </div>
+        <Explainable className="flex w-full items-center -mb-3" ariaLabel="Explain overall progress bar" explanation={{
+          title: 'Overall progress bar',
+          meaning: `This bar fills as your weighted 100% rises — it is currently ${analytics.story100WeightedPercent.toFixed(1)}% full. It is the same number as the big percentage above, just drawn as a bar.`,
+          action: 'Nothing to tap here beyond this explanation — raise any requirement count below and watch it grow.',
+        }}>
+          <span className="block h-2 w-full rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+            <span
+              className="block h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${Math.min(100, analytics.story100WeightedPercent)}%`,
+                background: 'var(--scroll-gradient)',
+              }}
+            />
+          </span>
+        </Explainable>
       </div>
 
       {viewMode === 'mirror' ? (
         <div className="glass-card overflow-hidden">
-          <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+          <Explainable className="flex w-full items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border-hairline)] text-xs text-[var(--text-muted)]" explanation={{
+            title: 'Game Mirror order',
+            meaning: `These rows follow the same order as PS5 Stats → 100% Completion in the game, grouped the same way. The percentage on the right is your weighted 100% progress (${analytics.story100WeightedPercent.toFixed(1)}%).`,
+            action: 'Open that screen in the game and copy each number into the matching row here, top to bottom.',
+          }}>
             <span>PS5 Stats → 100% Completion order</span>
             <span className="font-bold tabular-nums text-[var(--text-primary)]">{analytics.story100WeightedPercent.toFixed(1)}%</span>
-          </div>
+          </Explainable>
           <div className="divide-y divide-[var(--border-hairline)]">
             {officialOrderedAll.map((item, idx) => {
               const showGrp = idx === 0 || officialOrderedAll[idx - 1].officialGroup !== item.officialGroup;
@@ -267,11 +289,15 @@ export function ChecklistView({
               return (
                 <div key={item.id}>
                   {showGrp && (
-                    <div className="bg-[var(--glass-well-bg)] px-4 py-2 text-[11px] font-semibold text-[var(--text-muted)]">
+                    <Explainable className="flex w-full items-center bg-[var(--glass-well-bg)] px-4 py-2 text-[11px] font-semibold text-[var(--text-muted)] -my-1" explanation={{
+                      title: `${item.officialGroup} group`,
+                      meaning: `“${item.officialGroup}” is one of the game's own sections on the 100% Completion screen. The rows under this heading belong to that section, in the game's order.`,
+                      action: 'Match this heading to the same heading in the game, then copy the numbers row by row.',
+                    }}>
                       {item.officialGroup}
-                    </div>
+                    </Explainable>
                   )}
-                  <div className={`px-4 py-2.5 flex items-center justify-between gap-3 ${done ? 'bg-emerald-500/6' : ''}`}>
+                  <div className={`px-4 py-2.5 flex items-center justify-between gap-2 ${done ? 'bg-emerald-500/6' : ''}`}>
                     <button
                       onClick={() => setSelectedId(item.id)}
                       className="flex items-center gap-2.5 min-w-0 text-left"
@@ -302,6 +328,11 @@ export function ChecklistView({
                         onClick={() => onToggleComplete(item.id)}
                         ariaLabel={done ? `Mark ${item.name} incomplete` : `Mark ${item.name} complete`}
                       />
+                      <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+                        title: item.name,
+                        meaning: `Row ${item.officialOrder} in the game's order. You have ${formatNumber(cur, item.isCurrency)} of ${formatNumber(item.requiredCount, item.isCurrency)}${done ? ' — done, so the row is tinted green' : ''}. This requirement is worth ${item.weightPercent}% of the total 100%. ${item.oneLiner}`,
+                        action: 'Type your in-game number into the box, tap the circle to mark it fully done or undo that, or tap the name for the full guide.',
+                      }} />
                     </div>
                   </div>
                 </div>
@@ -313,7 +344,7 @@ export function ChecklistView({
         <>
           {/* Compact Glass Search + Filter Sheet Trigger */}
           <div className="flex items-center gap-2">
-            <div className="glass-card flex-1 flex items-center gap-2.5 rounded-full px-4 py-2.5 min-h-[44px]">
+            <div className="glass-card min-w-0 flex-1 flex items-center gap-2.5 rounded-full px-4 py-2.5 min-h-[44px]">
               <Search className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
               <input
                 value={search}
@@ -328,6 +359,11 @@ export function ChecklistView({
                 </button>
               )}
             </div>
+            <ExplainInfoButton className="-mx-2" explanation={{
+              title: 'Search & Filters',
+              meaning: `Search matches requirement names, descriptions and sub-items. Filters narrows the ${CHECKLIST_ITEMS.length} requirements by category, region, chapter and more — the number badge on the Filters button is how many filters are switched on. Filtering only hides rows; it never changes your progress.`,
+              action: 'Type to find one requirement fast, or tap Filters to show only what you need. Tap Reset (in the chip row) to show everything again.',
+            }} />
             <button
               type="button"
               onClick={() => setFiltersOpen(true)}
@@ -374,6 +410,11 @@ export function ChecklistView({
               label="Missable"
               onClick={() => setMissableOnly((v) => !v)}
             />
+            <ExplainInfoButton className="-my-2 -mx-1 shrink-0" explanation={{
+              title: 'Quick filter chips',
+              meaning: 'All shows every requirement. Remaining hides finished ones, Done shows only finished ones, Pinned shows ones you pinned, and Post-Game shows unfinished endgame requirements. Hide Done and Missable stack on top: Missable keeps only things you could permanently lose by advancing the story.',
+              action: 'Tap a chip to filter instantly; tap it again (or Reset) to clear. Check Missable before big story missions.',
+            }} />
             {(activeFilterCount > 0 || statusFilter !== 'all' || search) && (
               <GlassChip
                 icon={<RotateCcw className="h-3.5 w-3.5" />}
@@ -387,9 +428,15 @@ export function ChecklistView({
           <div className="space-y-3">
             {filtered.length === 0 ? (
               <div className="glass-card p-10 text-center space-y-3">
-                <p className="text-sm font-medium text-[var(--text-secondary)]">
-                  No requirements match your filters.
-                </p>
+                <Explainable className="block w-full text-center" explanation={{
+                  title: 'Nothing matches',
+                  meaning: 'Your search and filters together hide every requirement. Nothing is deleted — your progress is untouched, the rows are just filtered out.',
+                  action: 'Tap Reset Filters to clear the search and filters and show all requirements again.',
+                }}>
+                  <span className="text-sm font-medium text-[var(--text-secondary)]">
+                    No requirements match your filters.
+                  </span>
+                </Explainable>
                 <button onClick={clearFilters} className="glass-pill px-4 py-2 text-xs font-semibold">
                   Reset Filters
                 </button>
@@ -406,7 +453,13 @@ export function ChecklistView({
                 return (
                   <div key={item.id} className="space-y-2.5">
                     {showGroupHeader && (
-                      <div className="flex items-center justify-between px-1 pt-2">
+                      <Explainable className="flex w-full items-center justify-between gap-2 px-1 -my-1.5" explanation={{
+                        title: `${item.officialGroup} group`,
+                        meaning: groupStat
+                          ? `“${item.officialGroup}” is one of the game's own 100% sections. ${groupStat.completed} of its ${groupStat.total} requirements are fully complete, and the ${groupStat.percent}% is this group's weighted progress — partial counts on big requirements count for more than small ones.`
+                          : `“${item.officialGroup}” is one of the game's own 100% sections; the cards under this heading belong to it.`,
+                        action: 'Work through the cards under this heading to raise the group percentage. It feeds into your overall 100% at the top.',
+                      }}>
                         <span className="text-xs font-semibold text-[var(--text-muted)]">
                           {item.officialGroup}
                         </span>
@@ -415,7 +468,7 @@ export function ChecklistView({
                             {groupStat.completed}/{groupStat.total} · {groupStat.percent}%
                           </span>
                         )}
-                      </div>
+                      </Explainable>
                     )}
                     <ScrollReveal delayMs={Math.min(idx, 5) * 24}>
                       <ChecklistCardRow
@@ -456,10 +509,18 @@ export function ChecklistView({
       >
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3">
-            <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-[var(--text-muted)]">Category</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-muted)]">Category</span>
+                <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: 'Category filter',
+              meaning: 'Categories group requirements by kind of activity — collectibles, races, robberies and so on. Picking one shows only that kind.',
+              action: 'Pick a category when you want a session of one activity type. Choose All Categories to see everything.',
+            }} />
+              </div>
               <select
                 value={category}
+                aria-label="Category"
                 onChange={(e) => setCategory(e.target.value as 'All' | ChecklistCategory)}
                 className="glass-well w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none"
               >
@@ -469,11 +530,19 @@ export function ChecklistView({
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-[var(--text-muted)]">Region</span>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-muted)]">Region</span>
+                <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: 'Region filter',
+              meaning: 'Shows only requirements tied to one area of Leonida, like Vice City or the Leonida Keys. Statewide ones can be done anywhere.',
+              action: 'Pick the region you are playing in right now to see what is worth doing nearby.',
+            }} />
+              </div>
               <select
                 value={region}
+                aria-label="Region"
                 onChange={(e) => setRegion(e.target.value as 'All' | RegionTag)}
                 className="glass-well w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none"
               >
@@ -483,11 +552,19 @@ export function ChecklistView({
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-[var(--text-muted)]">Chapter</span>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-muted)]">Chapter</span>
+                <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: 'Chapter filter',
+              meaning: 'Shows requirements by the story chapter they belong to. Later chapters unlock as the story opens up; the last chapter is post-game clean-up.',
+              action: 'Pick your current chapter to avoid spoilers and locked content, or All Chapters for the full list.',
+            }} />
+              </div>
               <select
                 value={chapter}
+                aria-label="Chapter"
                 onChange={(e) => setChapter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
                 className="glass-well w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none"
               >
@@ -498,11 +575,19 @@ export function ChecklistView({
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-[var(--text-muted)]">Sort By</span>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-muted)]">Sort By</span>
+                <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: 'Sort order',
+              meaning: 'Game Official Order matches the PS5 100% screen. Recommended Order is a sensible play order. Remaining/Completed First group by status, Priority puts the most important first, Missable Risk puts things you could lose first, and Alphabetical is A–Z.',
+              action: 'Stay on Game Official Order to match the game, or pick Missable Risk before story missions. Sorting never changes progress.',
+            }} />
+              </div>
               <select
                 value={sortMode}
+                aria-label="Sort By"
                 onChange={(e) => setSortMode(e.target.value as SortMode)}
                 className="glass-well w-full rounded-2xl px-3.5 py-2.5 text-sm outline-none"
               >
@@ -514,13 +599,18 @@ export function ChecklistView({
                 <option value="missable" className="bg-white dark:bg-slate-900">Missable Risk</option>
                 <option value="alpha" className="bg-white dark:bg-slate-900">Alphabetical</option>
               </select>
-            </label>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             <GlassChip active={hideCompleted} label="Hide Completed" onClick={() => setHideCompleted((v) => !v)} />
             <GlassChip active={missableOnly} label="Missable Only" onClick={() => setMissableOnly((v) => !v)} />
             <GlassChip active={numericalOnly} label="Numerical Only" onClick={() => setNumericalOnly((v) => !v)} />
+            <ExplainInfoButton className="-my-2 -mx-1" explanation={{
+              title: 'Extra filter switches',
+              meaning: 'Hide Completed removes finished requirements. Missable Only keeps things you could permanently lose. Numerical Only keeps requirements with a count to raise (like 12/50) and hides simple yes/no ones. They combine with the dropdowns above, and apply instantly.',
+              action: 'Tap to switch each on or off, then tap Show Results to close this sheet and see the filtered list.',
+            }} />
           </div>
 
           <button
@@ -605,11 +695,14 @@ function ChecklistCardRow({
           />
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenDetail}
-          className="min-w-0 flex-1 text-left group"
-        >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-1">
+            <button
+              type="button"
+              onClick={onOpenDetail}
+              className="min-w-0 flex-1 text-left group"
+              aria-label={`Open details for ${item.name}`}
+            >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -634,28 +727,43 @@ function ChecklistCardRow({
             <ChevronRight className="h-4 w-4 text-[var(--text-muted)] shrink-0 mt-1 transition-transform group-hover:translate-x-0.5" />
           </div>
 
-          <div className="mt-2.5 flex items-center gap-2.5">
-            <div className="flex-1 h-1.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300"
+            </button>
+            <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: item.name,
+              meaning: `${item.oneLiner}${item.missableRisk !== 'safe_post_game' ? ` The “${riskMeta.shortLabel}” badge means this can be lost or locked out if you advance the story past a certain point — do it before then.` : ' This one is safe to finish after the story.'}${progress?.customStatus === 'pinned' ? ' The Pinned badge means you pinned it, so it shows under the Pinned chip.' : ''} The circle on the left is its done tick${done ? ' — currently ticked, so the title is crossed out' : ''}.`,
+              action: 'Tap the title (or the › arrow) to open the full guide. Tap the circle to mark it complete, or tap again to undo.',
+            }} />
+          </div>
+          <Explainable className="mt-1 flex w-full items-center gap-2.5 -mb-2" ariaLabel={`Explain ${item.name} progress bar`} explanation={{
+            title: `${item.name} progress`,
+            meaning: `The bar and ${pct}% show how far through this one requirement you are: ${formatNumber(current, item.isCurrency)} of ${formatNumber(item.requiredCount, item.isCurrency)}. It turns green at 100%. This requirement is worth ${item.weightPercent}% of the total 100%, so you have earned about ${((item.weightPercent * pct) / 100).toFixed(1)}% of that from it so far.`,
+            action: done ? 'Done — nothing more needed here. Tap the circle if you ticked it by mistake.' : 'Raise the count with the + button below as you do it in the game, and the bar fills up.',
+          }}>
+            <span className="flex-1 h-1.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+              <span
+                className="block h-full rounded-full transition-all duration-300"
                 style={{
                   width: `${pct}%`,
                   background: done ? '#10b981' : 'var(--scroll-gradient)',
                 }}
               />
-            </div>
+            </span>
             <span className="text-[11px] font-semibold tabular-nums text-[var(--text-secondary)] shrink-0">
               {pct}%
             </span>
-          </div>
-        </button>
+          </Explainable>
+        </div>
       </div>
 
       {/* Inline Quick Stepper */}
       <div className="mt-3 pl-9 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-[var(--text-muted)] truncate">
+        <Explainable className="flex min-w-0 flex-1 items-center -my-2 pr-1 text-[11px] font-medium leading-tight text-[var(--text-muted)]" ariaLabel={`Explain ${item.category} and ${item.weightPercent}% weight`} explanation={{
+          title: `${item.weightPercent}% weight`,
+          meaning: `“${item.category}” is the kind of activity this is. The ${item.weightPercent}% is its weight: finishing ${item.name} completely adds ${item.weightPercent}% to your total 100%, and part-finishing adds part of that. Bigger weight = bigger jump.`,
+          action: 'Short on time? Requirements with a bigger weight move your 100% the most.',
+        }}>
           {item.category} · {item.weightPercent}%
-        </span>
+        </Explainable>
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="glass-well inline-flex items-center rounded-full p-0.5">
             <button
@@ -701,6 +809,13 @@ function ChecklistCardRow({
               Max
             </button>
           )}
+          <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+            title: 'Count, stepper & Max',
+            meaning: `The number is your count out of the target: ${formatNumber(current, item.isCurrency)} of ${formatNumber(item.requiredCount, item.isCurrency)}. − and + change it by ${formatNumber(step, item.isCurrency)} at a time.${done ? '' : ` Max jumps straight to ${formatNumber(item.requiredCount, item.isCurrency)} and marks it complete.`}`,
+            action: done
+              ? 'Use − if you counted too many, or tap the circle at the top-left to untick it.'
+              : 'Tap + each time you do one in the game. Only tap Max if you have genuinely finished it — you can undo with − or the circle.',
+          }} />
         </div>
       </div>
     </div>
@@ -771,22 +886,45 @@ function ChecklistDetailSheet({
       }
     >
       <div className="space-y-4 text-xs">
-        <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{item.oneLiner}</p>
+        <Explainable className="block w-full" explanation={{
+          title: item.name,
+          meaning: `${item.oneLiner} It sits in the “${item.officialGroup}” section, is worth ${item.weightPercent}% of the total 100%${est ? `, and takes roughly ${est} in total` : ''}. You are at ${formatNumber(current, item.isCurrency)} of ${formatNumber(item.requiredCount, item.isCurrency)} (${pct}%).`,
+          action: 'Follow “How to Complete” below, and keep the counter updated as you go.',
+        }}>
+          <span className="block text-sm text-[var(--text-secondary)] leading-relaxed">{item.oneLiner}</span>
+        </Explainable>
 
         {/* Big Touch Counter */}
         <div className="glass-well rounded-2xl p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Progress</span>
-            <span className="text-sm font-bold tabular-nums">
-              {pct}%
+          <div className="flex items-center justify-between gap-1">
+            <Explainable className="flex flex-1 items-center justify-between gap-2 -my-2" ariaLabel={`Explain ${item.name} progress percent`} explanation={{
+              title: 'Progress percent',
+              meaning: `${pct}% is how far through ${item.name} you are (${formatNumber(current, item.isCurrency)} of ${formatNumber(item.requiredCount, item.isCurrency)}), not your overall 100%. Finishing it adds its full ${item.weightPercent}% weight to the total.`,
+              action: 'Raise the count below as you do it in the game; at 100% this turns green and counts as complete.',
+            }}>
+              <span className="text-xs font-semibold text-[var(--text-muted)]">Progress</span>
+              <span className="text-sm font-bold tabular-nums">
+                {pct}%
+              </span>
+            </Explainable>
+            <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: 'Counter controls',
+              meaning: `The box shows your count out of ${formatNumber(item.requiredCount, item.isCurrency)}. − lowers it by ${formatNumber(step, item.isCurrency)}, the + button raises it by ${formatNumber(step, item.isCurrency)}, and you can also type a number straight into the box. The circle at the top of this sheet marks the whole requirement done or not done.`,
+              action: 'Update it right after doing each one in the game so you never lose count. Typed too much? Use − to fix it.',
+            }} />
+          </div>
+          <Explainable className="flex w-full items-center -my-2" ariaLabel={`Explain ${item.name} progress bar`} explanation={{
+            title: 'Progress bar',
+            meaning: `The bar fills in step with the ${pct}% above — ${formatNumber(current, item.isCurrency)} of ${formatNumber(item.requiredCount, item.isCurrency)} done${done ? ', so it is green and complete' : ''}.`,
+            action: 'Nothing to set here; it follows the counter below.',
+          }}>
+            <span className="block h-2 w-full rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+              <span
+                className="block h-full rounded-full transition-all duration-300"
+                style={{ width: `${pct}%`, background: done ? '#10b981' : 'var(--scroll-gradient)' }}
+              />
             </span>
-          </div>
-          <div className="h-2 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{ width: `${pct}%`, background: done ? '#10b981' : 'var(--scroll-gradient)' }}
-            />
-          </div>
+          </Explainable>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -825,22 +963,50 @@ function ChecklistDetailSheet({
         </div>
 
         {/* Metadata Pills */}
-        <div className="flex flex-wrap gap-1.5">
-          <GlassBadge tone="neutral">{item.category}</GlassBadge>
-          <GlassBadge tone="info">{item.recommendedStage}</GlassBadge>
-          {item.confidence !== 'confirmed' && <GlassBadge tone={confMeta.tone}>{confMeta.label}</GlassBadge>}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Explainable className="inline-flex items-center rounded-full -my-2" ariaLabel={`Explain category ${item.category}`} explanation={{
+            title: `${item.category} category`,
+            meaning: `This requirement is grouped under “${item.category}” — the kind of activity it is. The Filters sheet can show only one category at a time.`,
+            action: 'Use the Category filter when you want a session of just this kind of activity.',
+          }}>
+            <GlassBadge tone="neutral">{item.category}</GlassBadge>
+          </Explainable>
+          <Explainable className="inline-flex items-center rounded-full -my-2" ariaLabel={`Explain recommended stage ${item.recommendedStage}`} explanation={{
+            title: 'Recommended stage',
+            meaning: `“${item.recommendedStage}” is when we suggest doing this — the point in the game where it is unlocked and makes sense, so you do not waste trips or hit locked areas.`,
+            action: 'If you are earlier than this stage, leave it for later; if you are past it, it is safe to mop up now.',
+          }}>
+            <GlassBadge tone="info">{item.recommendedStage}</GlassBadge>
+          </Explainable>
+          {item.confidence !== 'confirmed' && (
+            <Explainable className="inline-flex items-center rounded-full -my-2" ariaLabel={`Explain confidence ${confMeta.label}`} explanation={{
+              title: `${confMeta.label} info`,
+              meaning: `This badge is about how sure we are of the details: “${confMeta.label}” means it comes from community reports or is still disputed/unconfirmed, rather than verified in the game. The requirement itself still counts toward 100%.`,
+              action: 'Follow the steps, but if something does not match in-game, trust the game and check the Sources at the bottom.',
+            }}>
+              <GlassBadge tone={confMeta.tone}>{confMeta.label}</GlassBadge>
+            </Explainable>
+          )}
         </div>
 
         {item.missableNote && (
-          <div className="rounded-2xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-amber-800 dark:text-amber-200 leading-relaxed">
+          <Explainable className="block w-full rounded-2xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-amber-800 dark:text-amber-200 leading-relaxed" explanation={{
+            title: 'Missable warning',
+            meaning: `${item.missableNote} In plain terms: if you advance the story past the wrong point without doing this, you may not be able to finish it on this save.`,
+            action: 'Do this before the story point mentioned, and keep a spare save before big missions if you can.',
+          }}>
             <strong>Warning:</strong> {item.missableNote}
-          </div>
+          </Explainable>
         )}
 
         {item.disputedNote && (
-          <div className="rounded-2xl border border-orange-500/25 bg-orange-500/10 p-3.5 text-orange-800 dark:text-orange-200 leading-relaxed">
+          <Explainable className="block w-full rounded-2xl border border-orange-500/25 bg-orange-500/10 p-3.5 text-orange-800 dark:text-orange-200 leading-relaxed" explanation={{
+            title: 'Disputed detail',
+            meaning: `${item.disputedNote} Sources disagree on this detail, so treat the exact numbers/steps here as best-known rather than certain.`,
+            action: 'Check the Sources at the bottom if the game does not match, and trust what the game shows you.',
+          }}>
             <strong>Note:</strong> {item.disputedNote}
-          </div>
+          </Explainable>
         )}
 
         {/* Quick Actions */}
@@ -877,11 +1043,23 @@ function ChecklistDetailSheet({
               <ExternalLink className="h-3 w-3 opacity-70" />
             </a>
           ))}
+          <ExplainInfoButton className="-my-2 -mx-1" explanation={{
+            title: 'Quick action buttons',
+            meaning: `“${inSession ? 'In Session' : 'Add to Session'}” ${inSession ? 'means this requirement is in your current play session list; tapping removes it' : 'puts this requirement into your current play session list so you can focus on a few things at once'}.${linkedPinId ? ' “Show on Map” jumps to its pin on the map.' : ''}${mapLinks.length > 0 ? ' The other pills open external guide maps in your browser.' : ''}`,
+            action: 'Add it to your session if you plan to do it next. External links leave the app — your progress here is saved either way.',
+          }} />
         </div>
 
         {/* Instructions */}
         <div>
-          <div className="text-xs font-semibold text-[var(--text-muted)] mb-2">How to Complete</div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">How to Complete</span>
+            <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: 'How to Complete steps',
+              meaning: 'These are the steps to finish this requirement, in order. They describe what to do in the game — reading or tapping them does not tick anything off.',
+              action: 'Work through them top to bottom, then update the counter (or sub-checklist) above as each part gets done.',
+            }} />
+          </div>
           <ul className="space-y-1.5 list-disc list-inside text-[var(--text-secondary)] leading-relaxed">
             {item.instructions.map((stepText, idx) => (
               <li key={idx}>{stepText}</li>
@@ -901,12 +1079,16 @@ function ChecklistDetailSheet({
             )}
             {item.subItems && item.subItems.length > 0 && item.id !== 'waink-locations' && (
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <Explainable className="flex w-full items-center justify-between gap-2 mb-1 -mt-1" ariaLabel="Explain sub-checklist" explanation={{
+                  title: 'Sub-checklist',
+                  meaning: `This requirement breaks into ${item.subItems.length} individual pieces; you have ticked ${progress.subChecked.length}. The fraction is pieces done out of pieces total. Headings inside group related pieces together.`,
+                  action: 'Tick each piece below as you finish it in the game. If the main counter does not move on its own, raise it with the counter above too.',
+                }}>
                   <span className="text-xs font-semibold text-[var(--text-muted)]">Sub-Checklist</span>
                   <span className="text-xs text-[var(--text-muted)] tabular-nums">
                     {progress.subChecked.length} / {item.subItems.length}
                   </span>
-                </div>
+                </Explainable>
                 <div className="grid grid-cols-1 gap-1.5">
                   {item.subItems.map((sub, sIdx) => {
                     const showSubGroup =
@@ -916,16 +1098,22 @@ function ChecklistDetailSheet({
                     return (
                       <div key={sub.id} className="contents">
                         {showSubGroup && (
-                          <div className="sm:col-span-2 pt-2 text-[11px] font-semibold text-[var(--accent-secondary-ink)]">
+                          <Explainable className="sm:col-span-2 block w-full pt-2 -mb-1 text-[11px] font-semibold text-[var(--accent-secondary-ink)]" explanation={{
+                            title: `${sub.group} group`,
+                            meaning: `“${sub.group}” groups the sub-items below it — usually the same area, type or set — so you can clear them together in one trip.`,
+                            action: 'Finish the pieces under this heading together, then move to the next group.',
+                          }}>
                             {sub.group}
-                          </div>
+                          </Explainable>
                         )}
+                        <div className="flex items-center gap-1">
                         <button
                           onClick={() => {
                             triggerHaptic(checked ? 'light' : 'success');
                             onToggleSubItem(sub.id);
                           }}
-                          className={`glass-well rounded-2xl p-2.5 text-left flex items-start gap-2.5 transition ${
+                          aria-label={`${checked ? 'Untick' : 'Tick'} ${sub.label}`}
+                          className={`glass-well min-w-0 flex-1 rounded-2xl p-2.5 text-left flex items-start gap-2.5 transition ${
                             checked ? 'bg-emerald-500/12 border-emerald-500/25' : ''
                           }`}
                         >
@@ -945,6 +1133,14 @@ function ChecklistDetailSheet({
                             )}
                           </span>
                         </button>
+                        <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+                          title: sub.label,
+                          meaning: `One piece of ${item.name}${sub.group ? `, in the “${sub.group}” group` : ''}.${sub.detail ? ` ${sub.detail}` : ''} It is currently ${checked ? 'ticked (green, crossed out)' : 'not ticked yet'}.`,
+                          action: checked
+                            ? 'Tap the row to untick it if you marked it by mistake.'
+                            : 'Do this piece in the game, then tap the row to tick it off.',
+                        }} />
+                        </div>
                       </div>
                     );
                   })}
@@ -955,21 +1151,32 @@ function ChecklistDetailSheet({
         )}
 
         {item.tips.length > 0 && (
-          <div className="glass-well rounded-2xl p-3.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-secondary-ink)] mb-1.5">
+          <Explainable className="glass-well block w-full rounded-2xl p-3.5" explanation={{
+            title: 'Tips',
+            meaning: 'Shortcuts and gotchas for this requirement — faster routes, things that trip people up, and what to watch for. They are advice only; none of them tick anything off by themselves.',
+            action: 'Skim these before starting; they usually save a repeat trip.',
+          }}>
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-secondary-ink)] mb-1.5">
               <Sparkles className="h-3.5 w-3.5" /> Tips
-            </div>
-            <ul className="space-y-1 text-[var(--text-secondary)]">
+            </span>
+            <span className="block space-y-1 text-[var(--text-secondary)]">
               {item.tips.map((tip, i) => (
-                <li key={i}>• {tip}</li>
+                <span key={i} className="block">• {tip}</span>
               ))}
-            </ul>
-          </div>
+            </span>
+          </Explainable>
         )}
 
         {item.relatedTrophyIds.length > 0 && (
           <div>
-            <div className="text-xs font-semibold text-[var(--text-muted)] mb-2">Related Trophies</div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">Related Trophies</span>
+              <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+                title: 'Related trophies',
+                meaning: 'These trophies are linked to this requirement — progressing or finishing it also progresses (or unlocks) them, so you get credit in both places.',
+                action: 'Tap a trophy pill to jump to its page in the Trophy tab and see what else it needs.',
+              }} />
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {item.relatedTrophyIds.map((tid) => {
                 const t = TROPHY_MAP[tid];
@@ -990,7 +1197,14 @@ function ChecklistDetailSheet({
         )}
 
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-[var(--text-muted)]">Priority Tag</div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">Priority Tag</span>
+            <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: 'Priority tag',
+              meaning: `Your own label for this requirement. Pinned keeps it under the Pinned chip so it is easy to find${progress.customStatus === 'pinned' ? ' (currently pinned)' : ''}. Deferred marks it as “leave for later”. Default is no special label. The tag never changes your progress.`,
+              action: 'Pin what you are actively working on; defer what you want to skip for now.',
+            }} />
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {(['default', 'pinned', 'deferred'] as const).map((s) => (
               <GlassChip
@@ -1004,10 +1218,18 @@ function ChecklistDetailSheet({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1.5">
-            Personal Note
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label htmlFor={`chk-note-${item.id}`} className="text-xs font-semibold text-[var(--text-muted)]">
+              Personal Note
+            </label>
+            <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: 'Personal note',
+              meaning: 'A private note just for you on this requirement — for example which areas you have already searched. It is saved with your progress and does not affect any percentage.',
+              action: 'Type anything you want to remember next session; it saves as you type.',
+            }} />
+          </div>
           <textarea
+            id={`chk-note-${item.id}`}
             value={progress.note}
             onChange={(e) => onSetNote(e.target.value)}
             rows={3}
@@ -1017,7 +1239,14 @@ function ChecklistDetailSheet({
         </div>
 
         <div>
-          <div className="text-xs font-semibold text-[var(--text-muted)] mb-2">Sources</div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">Sources</span>
+            <ExplainInfoButton className="-my-2 -mx-2" explanation={{
+              title: 'Source chips',
+              meaning: "Each pill is a guide or reference this requirement's details came from. They are evidence for the numbers and steps above, especially where info is community-reported or disputed.",
+              action: 'Tap a pill to open that source in your browser. Your progress here stays saved while you read.',
+            }} />
+          </div>
           <SourceChips sourceIds={item.sourceIds} />
         </div>
       </div>

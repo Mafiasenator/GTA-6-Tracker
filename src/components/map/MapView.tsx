@@ -18,7 +18,7 @@
  */
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Check,
   ChevronDown,
@@ -57,6 +57,10 @@ import { exportStateAsJson } from '../../utils/storage';
 import { CategoryIcon, drawCategoryGlyph, resolveIconCategory } from './categoryIcons';
 import { isPinFound } from '../../utils/countySweep';
 import { isPlatinumFocus, platinumChecklistIds } from '../../utils/focus';
+import { Explainable, ExplainInfoButton, type Explanation } from '../common/Explain';
+
+/** ExplainInfoButton's muted colour is for light sheets; map panels are dark. */
+const DARK_INFO = 'text-white/60!';
 
 interface MapViewProps {
   state: TrackerState;
@@ -168,15 +172,20 @@ function Seg<T extends string>({
   options,
   value,
   onChange,
+  explanation,
 }: {
   label: string;
   options: [T, string][];
   value: T;
   onChange: (v: T) => void;
+  explanation: Explanation;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2">
-      <span className="text-sm text-white/85">{label}</span>
+    <div className="flex items-center justify-between gap-2 py-2">
+      <span className="flex min-w-0 items-center text-sm text-white/85">
+        {label}
+        <ExplainInfoButton className={`-mx-1.5 -my-2 ${DARK_INFO}`} explanation={explanation} />
+      </span>
       <span className="flex shrink-0 overflow-hidden rounded-full border border-white/25" role="group" aria-label={label}>
         {options.map(([v, text]) => (
           <button
@@ -192,6 +201,33 @@ function Seg<T extends string>({
           </button>
         ))}
       </span>
+    </div>
+  );
+}
+
+/** Acting tool button with its own adjacent ? so explaining never triggers it. */
+function ToolBtn({
+  label,
+  icon,
+  onClick,
+  explanation,
+}: {
+  label: string;
+  icon: ReactNode;
+  onClick: () => void;
+  explanation: Explanation;
+}) {
+  return (
+    <div className="flex items-center">
+      <button
+        type="button"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/20 px-3 text-left text-xs font-bold text-white/90"
+        onClick={onClick}
+      >
+        {icon}
+        <span className="min-w-0">{label}</span>
+      </button>
+      <ExplainInfoButton className={`-mx-1.5 ${DARK_INFO}`} explanation={explanation} />
     </div>
   );
 }
@@ -974,15 +1010,35 @@ export function MapView(props: MapViewProps) {
 
       {/* Surface controls: Filters TL, View TR, zoom+fullscreen right, credit BL */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex items-start justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <button type="button" className={panelBtn} aria-label="Open filters" onClick={() => { setFiltersOpen(true); setViewOpen(false); }}>
-          <Filter className="h-4 w-4" aria-hidden />
-          Filters
-          <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">{activeCategories.length}</span>
-        </button>
-        <button type="button" className={panelBtn} aria-label="Open view options" onClick={() => { setViewOpen(true); setFiltersOpen(false); }}>
-          <Eye className="h-4 w-4" aria-hidden />
-          View
-        </button>
+        <div className="flex items-center gap-1">
+          <button type="button" className={panelBtn} aria-label="Open filters" onClick={() => { setFiltersOpen(true); setViewOpen(false); }}>
+            <Filter className="h-4 w-4" aria-hidden />
+            Filters
+            <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">{activeCategories.length}</span>
+          </button>
+          <ExplainInfoButton
+            className="pointer-events-auto border border-white/20 bg-[#141922] text-white/85! shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
+            explanation={{
+              title: 'Filters',
+              meaning: `Chooses which pins show on the map. The number badge (${activeCategories.length}) is how many pin categories are switched on right now, in ${countyLabel}.`,
+              action: 'Tap Filters to search places, pick a county, or switch categories on and off. Nothing is deleted — hidden pins are just not drawn.',
+            }}
+          />
+        </div>
+        <div className="flex items-center gap-1">
+          <ExplainInfoButton
+            className="pointer-events-auto border border-white/20 bg-[#141922] text-white/85! shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
+            explanation={{
+              title: 'View',
+              meaning: 'How the map looks and its tools: how found pins are shown, grouping, place names, day/night style, routes, your own pins, measuring, import/export and reset.',
+              action: 'Tap View to change display options or use a tool. View never changes your found progress by itself.',
+            }}
+          />
+          <button type="button" className={panelBtn} aria-label="Open view options" onClick={() => { setViewOpen(true); setFiltersOpen(false); }}>
+            <Eye className="h-4 w-4" aria-hidden />
+            View
+          </button>
+        </div>
       </div>
 
       <div className="pointer-events-none absolute right-3 top-1/2 z-[500] flex -translate-y-1/2 flex-col gap-2">
@@ -1000,28 +1056,58 @@ export function MapView(props: MapViewProps) {
         >
           {fullscreen ? <Minimize2 className="h-4.5 w-4.5" aria-hidden /> : <Maximize2 className="h-4.5 w-4.5" aria-hidden />}
         </button>
+        <ExplainInfoButton
+          className="pointer-events-auto border border-white/20 bg-[#141922] text-white/85! shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
+          explanation={{
+            title: 'Zoom, full-screen & tapping pins',
+            meaning: `+ zooms in and − zooms out (you are at zoom ${zoomLevel} of 5); pinch and drag work too. The corners button ${fullscreen ? 'leaves' : 'enters'} full-screen. A numbered circle is many pins grouped together; a single pin is one place.`,
+            action: 'Tap a pin to open its card. Tap a numbered group to zoom into it until the pins separate. Zooming only moves the camera — it never changes progress.',
+          }}
+        />
       </div>
 
       {!selectedPin && (
-      <button
-        type="button"
-        onClick={() => setViewOpen(true)}
-        className="absolute bottom-2 left-2 z-[500] rounded bg-[#141922]/85 px-1.5 py-1 text-[10px] font-medium text-white/85"
-        aria-label="Map data credits"
+      <Explainable
+        ariaLabel="Explain map data credits"
+        className="absolute bottom-2 left-2 z-[500] flex items-center rounded-lg bg-[#141922]/85 px-2.5 text-[10px] font-medium text-white/85"
+        explanation={{
+          title: 'Map data credit',
+          meaning: 'The map tiles and pin locations come from gtadb.org and GTA6Help under a CC BY 4.0 licence, which means they can be reused as long as the source is credited like this.',
+          action: 'Tap View, then read “Map data” at the bottom for the full credit and the total number of locations.',
+        }}
       >
         gtadb.org · GTA6Help · CC BY 4.0
-      </button>
+      </Explainable>
       )}
 
       {dataPins.length === 0 && (
-        <div className="absolute left-1/2 top-16 z-[500] -translate-x-1/2 rounded-full bg-[#141922] px-4 py-2 text-xs font-bold text-white">
+        <Explainable
+          className="absolute left-1/2 top-16 z-[500] flex -translate-x-1/2 items-center rounded-full bg-[#141922] px-4 text-xs font-bold text-white"
+          explanation={{
+            title: 'Loading pins',
+            meaning: 'The pin dataset is still being read, so categories, counts and pins are not ready yet.',
+            action: 'Wait a moment. If this never clears, reload the app.',
+          }}
+        >
           Loading pins…
-        </div>
+        </Explainable>
       )}
 
       {(addMode || measureMode) && (
         <div className="absolute left-1/2 top-16 z-[500] flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#141922] py-1 pl-4 pr-1 text-xs font-bold text-white shadow-lg">
           {addMode ? 'Tap the map to drop your pin' : `Measure: ${measureMiles.toFixed(2)} mi — tap to add points`}
+          <ExplainInfoButton
+            className={`-mx-1.5 -my-1 ${DARK_INFO}`}
+            explanation={addMode ? {
+              title: 'Adding your own pin',
+              meaning: 'You are placing a personal marker. It is yours only — it does not change the shared map data or anyone else’s tracker.',
+              action: 'Tap the exact spot on the map, then give the pin a name and category. Tap Done to cancel without saving.',
+            } : {
+              title: 'Measuring distance',
+              meaning: `The dashed line joins the points you tapped; ${measureMiles.toFixed(2)} mi is its total length in in-game miles.`,
+              action: 'Keep tapping to extend the line. Tap Done to clear it — measuring never changes progress.',
+            }}
+          />
           <button
             type="button"
             className="min-h-11 rounded-full bg-white px-3 text-xs font-bold text-[#141922]"
@@ -1037,69 +1123,158 @@ export function MapView(props: MapViewProps) {
         <div className="absolute inset-0 z-[600]" role="dialog" aria-modal="true" aria-label="Map filters">
           <button type="button" aria-label="Dismiss filters" className="absolute inset-0 h-full w-full bg-black/35" onClick={() => setFiltersOpen(false)} />
           <aside className="map-dark-panel map-drawer-in absolute inset-y-0 left-0 flex w-[88%] max-w-[340px] flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
+            <div className="flex items-center px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
               <h2 className="text-base font-bold">Filters</h2>
-              <button type="button" aria-label="Close filters" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10" onClick={() => setFiltersOpen(false)}>
+              <ExplainInfoButton
+                className={`-my-2 ${DARK_INFO}`}
+                explanation={{
+                  title: 'Filters drawer',
+                  meaning: 'Everything here only controls what is drawn on the map: search, county, and which pin categories are switched on. Found/total numbers are your progress in the selected county.',
+                  action: 'Change anything, then close the drawer — the map updates behind it. Your choices are remembered next visit.',
+                }}
+              />
+              <button type="button" aria-label="Close filters" className="ml-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/10" onClick={() => setFiltersOpen(false)}>
                 <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
             <div className="px-4">
-              <input
-                type="text" inputMode="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search places"
-                aria-label="Search places and categories"
-                className="h-11 w-full rounded-xl border border-white/20 bg-white/10 px-3.5 text-sm text-white outline-none placeholder:text-white/50 focus:border-white/50"
-              />
-              <label className="mt-3 block text-[11px] font-bold uppercase tracking-wider text-white/60">
-                County
+              <div className="flex items-center gap-1">
+                <input
+                  type="text" inputMode="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search places"
+                  aria-label="Search places and categories"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 text-sm text-white outline-none placeholder:text-white/50 focus:border-white/50"
+                />
+                <ExplainInfoButton
+                  className={`-mx-1.5 ${DARK_INFO}`}
+                  explanation={{
+                    title: 'Search places',
+                    meaning: 'Type at least 2 letters to search pin names, categories and regions across the whole map — not just the selected county. Matching categories below are filtered too.',
+                    action: 'Tap a suggested place to fly to it and open its card; its category and county are switched on for you. Clear the text to see every category again.',
+                  }}
+                />
+              </div>
+              <div className="mt-3">
+                <div className="flex items-center text-[11px] font-bold uppercase tracking-wider text-white/60">
+                  County
+                  <ExplainInfoButton
+                    className={`-my-2.5 ${DARK_INFO}`}
+                    explanation={{
+                      title: 'County',
+                      meaning: `Limits pins and every found/total count in this drawer to one county. Right now: ${countyLabel}. A dashed outline on the map shows the selected county’s edge.`,
+                      action: 'Pick a county to work one area at a time, or All Leonida for the whole map. Progress itself is never split or lost.',
+                    }}
+                  />
+                </div>
                 <select
                   aria-label="Select county filter"
                   value={activeCounty}
                   onChange={(e) => setActiveCounty(e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-white/20 bg-[#1e2635] px-3 text-sm font-semibold normal-case tracking-normal text-white outline-none"
+                  className="mt-1 h-11 w-full rounded-xl border border-white/20 bg-[#1e2635] px-3 text-sm font-semibold text-white outline-none"
                 >
                   <option value="all">All Leonida</option>
                   {LEONIDA_COUNTIES.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
-              </label>
-              <p className="mt-2 text-xs text-white/60">
+              </div>
+              <Explainable
+                className="mt-1 flex w-full items-center text-xs text-white/60"
+                explanation={{
+                  title: 'Locations and shown',
+                  meaning: `${countyScoped.length.toLocaleString()} is every known location in ${countyLabel}. ${visiblePins.length.toLocaleString()} shown is what is actually drawn after your category switches, favourites and found-display choices.`,
+                  action: 'If shown is 0, switch a category on below or tap Show all. Zooming in does not change these numbers.',
+                }}
+              >
                 {countyScoped.length.toLocaleString()} locations in {countyLabel} · {visiblePins.length.toLocaleString()} shown
-              </p>
-              <div className="mt-3 flex gap-2">
+              </Explainable>
+              <div className="mt-2 flex gap-1">
+                <div className="flex min-w-0 flex-1 items-center">
+                  <button
+                    type="button"
+                    aria-pressed={prefs.foundMode === 'hide'}
+                    onClick={() => updatePrefs({ foundMode: prefs.foundMode === 'hide' ? 'dim' : 'hide' })}
+                    className={`min-h-11 min-w-0 flex-1 rounded-full border px-1 text-[11px] font-bold ${prefs.foundMode === 'hide' ? 'border-white bg-white text-[#141922]' : 'border-white/25 text-white/85'}`}
+                  >
+                    Hide found
+                  </button>
+                  <ExplainInfoButton
+                    className={`-mx-2 ${DARK_INFO}`}
+                    explanation={{
+                      title: 'Hide found',
+                      meaning: prefs.foundMode === 'hide'
+                        ? 'On: pins you already found are removed from the map, so only what is left shows.'
+                        : 'Off: found pins still show (dimmed). Turning this on removes them from the map so only what is left shows.',
+                      action: 'Tap Hide found to toggle it. The same choice lives in View → Found (Dim / Tick / Hide). Found progress is kept either way.',
+                    }}
+                  />
+                </div>
+                <div className="flex min-w-0 flex-1 items-center">
+                  <button type="button" onClick={() => setActiveCategories(ALL_CATEGORIES)} className="min-h-11 min-w-0 flex-1 rounded-full border border-white/25 px-1 text-[11px] font-bold text-white/85">
+                    Show all
+                  </button>
+                  <ExplainInfoButton
+                    className={`-mx-2 ${DARK_INFO}`}
+                    explanation={{
+                      title: 'Show all',
+                      meaning: `Switches every one of the ${ALL_CATEGORIES.length} pin categories on at once. That is a lot of pins — zoom in or use Group nearby in View if the map looks crowded.`,
+                      action: 'Tap Show all, then switch off categories you do not need, or use Only on one category to isolate it.',
+                    }}
+                  />
+                </div>
+                <div className="flex min-w-0 flex-1 items-center">
+                  <button type="button" onClick={() => setActiveCategories([])} className="min-h-11 min-w-0 flex-1 rounded-full border border-white/25 px-1 text-[11px] font-bold text-white/85">
+                    Hide all
+                  </button>
+                  <ExplainInfoButton
+                    className={`-mx-2 ${DARK_INFO}`}
+                    explanation={{
+                      title: 'Hide all',
+                      meaning: 'Switches every pin category off, leaving a clean map with no pins. Nothing is deleted and no progress is lost.',
+                      action: 'Tap Hide all for a clean map, then switch on just the categories you want — or tap Show all to bring everything back.',
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="mt-2 flex items-center">
                 <button
                   type="button"
-                  aria-pressed={prefs.foundMode === 'hide'}
-                  onClick={() => updatePrefs({ foundMode: prefs.foundMode === 'hide' ? 'dim' : 'hide' })}
-                  className={`min-h-11 flex-1 rounded-full border px-2 text-xs font-bold ${prefs.foundMode === 'hide' ? 'border-white bg-white text-[#141922]' : 'border-white/25 text-white/85'}`}
+                  onClick={() => setActiveCategories(platinumCategories)}
+                  className={`min-h-11 min-w-0 flex-1 rounded-full border px-2 text-xs font-bold ${platinum ? 'border-white bg-white text-[#141922]' : 'border-white/25 text-white/85'}`}
                 >
-                  Hide found
+                  🏆 Platinum preset — trophy-linked categories only ({platinumCategories.length})
                 </button>
-                <button type="button" onClick={() => setActiveCategories(ALL_CATEGORIES)} className="min-h-11 flex-1 rounded-full border border-white/25 px-2 text-xs font-bold text-white/85">
-                  Show all
-                </button>
-                <button type="button" onClick={() => setActiveCategories([])} className="min-h-11 flex-1 rounded-full border border-white/25 px-2 text-xs font-bold text-white/85">
-                  Hide all
-                </button>
+                <ExplainInfoButton
+                  className={`-mx-1.5 ${DARK_INFO}`}
+                  explanation={{
+                    title: 'Platinum preset',
+                    meaning: `Switches on only the ${platinumCategories.length} categories linked to trophies or Platinum checklist items, and everything else off. ${platinum ? 'Your focus is Platinum, so this preset was applied for you.' : 'It is a filter shortcut — it does not change your 100% / Platinum focus setting.'}`,
+                    action: 'Tap it for a trophy-hunting map. Change any switch afterwards freely; tap Show all to undo the preset.',
+                  }}
+                />
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveCategories(platinumCategories)}
-                className={`mt-2 min-h-11 w-full rounded-full border px-2 text-xs font-bold ${platinum ? 'border-white bg-white text-[#141922]' : 'border-white/25 text-white/85'}`}
-              >
-                🏆 Platinum preset — trophy-linked categories only ({platinumCategories.length})
-              </button>
             </div>
 
             <div className="mt-2 flex-1 overflow-y-auto px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {search.trim().length >= 2 && (
                 <div className="px-2 py-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-white/60">
+                  <div className="flex items-center text-[11px] font-bold uppercase tracking-wider text-white/60">
                     {searchResults.length ? 'Places' : 'No places found'}
-                  </p>
+                    <ExplainInfoButton
+                      className={`-my-2.5 ${DARK_INFO}`}
+                      explanation={{
+                        title: 'Suggested places',
+                        meaning: searchResults.length
+                          ? `Up to 30 places matching your search. Each row shows the category icon, the place name, and its category and region; a tick on the icon means you already found it.`
+                          : 'No pin name, category or region matches your search text.',
+                        action: searchResults.length
+                          ? 'Tap a place to fly to it and open its card. If the one you want is missing, type more of its name or search its category instead.'
+                          : 'Check the spelling, or try a shorter word or a category name like “vault”.',
+                      }}
+                    />
+                  </div>
                   {searchResults.map((pin) => (
                     <button
                       key={pin.id}
@@ -1131,18 +1306,32 @@ export function MapView(props: MapViewProps) {
                 const groupTotal = group.categories.reduce((s, c) => s + (categoryCounts.get(c)?.total ?? 0), 0);
                 return (
                   <section key={group.id} className="border-t border-white/10">
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      className="flex min-h-11 w-full items-center justify-between px-2 py-2 text-left"
-                      onClick={() => setExpandedGroups((prev) => (expanded ? prev.filter((g) => g !== group.id) : [...prev, group.id]))}
-                    >
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-white/70">{group.label}</span>
-                      <span className="flex items-center gap-1.5 text-[11px] tabular-nums text-white/50">
-                        {groupFound.toLocaleString()}/{groupTotal.toLocaleString()}
-                        <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
-                      </span>
-                    </button>
+                    <div className="flex items-center">
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        className="flex min-h-11 min-w-0 flex-1 items-center justify-between px-2 py-2 text-left"
+                        onClick={() => setExpandedGroups((prev) => (expanded ? prev.filter((g) => g !== group.id) : [...prev, group.id]))}
+                      >
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-white/70">{group.label}</span>
+                        <span className="flex items-center gap-1.5 text-[11px] tabular-nums text-white/50">
+                          {groupFound.toLocaleString()}/{groupTotal.toLocaleString()}
+                          <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
+                        </span>
+                      </button>
+                      <ExplainInfoButton
+                        className={`-mx-1.5 ${DARK_INFO}`}
+                        explanation={{
+                          title: group.label,
+                          meaning: group.id === 'custom'
+                            ? `Your own personal markers — pins you added yourself. ${groupFound.toLocaleString()} of ${groupTotal.toLocaleString()} marked done in ${countyLabel}.`
+                            : `A group of related categories: ${group.categories.map((c) => PIN_CATEGORY_META[c].label).join(', ')}. ${groupFound.toLocaleString()} of ${groupTotal.toLocaleString()} found in ${countyLabel}.`,
+                          action: group.id === 'custom'
+                            ? 'Tap the heading to expand or collapse. Add markers in View → Add custom pin, then switch Custom Pins on to see them.'
+                            : 'Tap the heading to expand or collapse the group. Collapsing only tidies this list — it does not hide pins on the map.',
+                        }}
+                      />
+                    </div>
                     {expanded && cats.map((cat) => {
                       const meta = PIN_CATEGORY_META[cat];
                       const counts = categoryCounts.get(cat) ?? { found: 0, total: 0 };
@@ -1171,11 +1360,19 @@ export function MapView(props: MapViewProps) {
                           <button
                             type="button"
                             aria-label={`Show only ${meta.label}`}
-                            className="min-h-11 shrink-0 rounded-full border border-white/25 px-3 text-[11px] font-bold text-white/85 active:bg-white active:text-[#141922]"
+                            className="min-h-11 shrink-0 rounded-full border border-white/25 px-2.5 text-[11px] font-bold text-white/85 active:bg-white active:text-[#141922]"
                             onClick={() => setActiveCategories([cat])}
                           >
                             Only
                           </button>
+                          <ExplainInfoButton
+                            className={`-mx-1.5 ${DARK_INFO}`}
+                            explanation={{
+                              title: meta.label,
+                              meaning: `${cat === 'custom' ? 'Pins you placed yourself (personal markers). ' : ''}The coloured icon is how these pins look on the map. ${counts.found.toLocaleString()}/${counts.total.toLocaleString()} found is your progress in ${countyLabel}. The switch is ${on ? 'on, so these pins show' : 'off, so these pins are hidden'}${meta.linkedChecklistId || meta.linkedTrophyId ? '; marking one found also ticks its linked checklist/trophy item' : ''}.`,
+                              action: 'Tap the row or its switch to show/hide this category. Tap Only to show just this category and switch everything else off.',
+                            }}
+                          />
                         </div>
                       );
                     })}
@@ -1183,15 +1380,23 @@ export function MapView(props: MapViewProps) {
                 );
               })}
 
-              <div className="border-t border-white/10 px-2 py-3">
+              <div className="flex items-center border-t border-white/10 px-2 py-3">
                 <button
                   type="button"
                   aria-pressed={favouritesOnly}
                   onClick={() => setFavouritesOnly((v) => !v)}
-                  className={`min-h-11 w-full rounded-full border px-3 text-xs font-bold ${favouritesOnly ? 'border-white bg-white text-[#141922]' : 'border-white/25 text-white/85'}`}
+                  className={`min-h-11 min-w-0 flex-1 rounded-full border px-3 text-xs font-bold ${favouritesOnly ? 'border-white bg-white text-[#141922]' : 'border-white/25 text-white/85'}`}
                 >
                   Favourites only ({favouriteIds.length})
                 </button>
+                <ExplainInfoButton
+                  className={`-mx-1.5 ${DARK_INFO}`}
+                  explanation={{
+                    title: 'Favourites only',
+                    meaning: `Shows only the ${favouriteIds.length} pin${favouriteIds.length === 1 ? '' : 's'} you starred, within the categories and county already selected. ${favouritesOnly ? 'It is on now.' : 'It is off now.'}`,
+                    action: 'Star a pin from its card to favourite it. Tap this to toggle the favourites-only view; tap again to see everything selected.',
+                  }}
+                />
               </div>
             </div>
           </aside>
@@ -1204,9 +1409,17 @@ export function MapView(props: MapViewProps) {
           <button type="button" aria-label="Dismiss view options" className="absolute inset-0 h-full w-full bg-black/35" onClick={() => setViewOpen(false)} />
           <div className="map-dark-panel map-sheet-in absolute inset-x-0 bottom-0 max-h-[84%] overflow-y-auto rounded-t-3xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl">
             <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/30" aria-hidden />
-            <div className="flex items-center justify-between">
+            <div className="flex items-center">
               <h2 className="text-base font-bold">View</h2>
-              <button type="button" aria-label="Close view options" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10" onClick={() => setViewOpen(false)}>
+              <ExplainInfoButton
+                className={`-my-2 ${DARK_INFO}`}
+                explanation={{
+                  title: 'View sheet',
+                  meaning: 'Display choices (found pins, grouping, names, style) plus tools: routes, your own pins, measuring, backup/import/export, map data credit and reset.',
+                  action: 'Tap an option to apply it straight away — there is no Save button. Close the sheet to see the result on the map.',
+                }}
+              />
+              <button type="button" aria-label="Close view options" className="ml-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/10" onClick={() => setViewOpen(false)}>
                 <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
@@ -1217,6 +1430,11 @@ export function MapView(props: MapViewProps) {
                 options={[['dim', 'Dim'], ['check', 'Tick'], ['hide', 'Hide']]}
                 value={prefs.foundMode === 'only' ? 'dim' : prefs.foundMode}
                 onChange={(v) => updatePrefs({ foundMode: v })}
+                explanation={{
+                  title: 'Found pins: Dim / Tick / Hide',
+                  meaning: 'How pins you already found look. Dim fades them, Tick keeps them bright with a small green tick, Hide removes them so only what is left shows.',
+                  action: 'Pick Hide for a clean “what remains” map, Tick if you still want to see finished spots, Dim for a middle ground. Progress is kept in all three.',
+                }}
               />
               <div>
                 <Seg
@@ -1224,6 +1442,11 @@ export function MapView(props: MapViewProps) {
                   options={[['auto', 'Auto'], ['off', 'Off']]}
                   value={prefs.clustering ? 'auto' : 'off'}
                   onChange={(v) => updatePrefs({ clustering: v === 'auto' })}
+                  explanation={{
+                    title: 'Group nearby pins',
+                    meaning: 'Auto merges nearby pins into one numbered circle, but only when 150+ pins are on screen, so zoomed-out views stay readable. Off always draws every pin separately.',
+                    action: 'Leave Auto on for crowded categories. Tap a numbered circle to zoom into it. Choose Off if you want every pin visible even when zoomed out.',
+                  }}
                 />
                 <p className="-mt-1 pb-2 text-[11px] text-white/50">Auto groups pins only when 150+ are on screen.</p>
               </div>
@@ -1232,67 +1455,177 @@ export function MapView(props: MapViewProps) {
                 options={[['on', 'On'], ['off', 'Off']]}
                 value={namesOn ? 'on' : 'off'}
                 onChange={(v) => updatePrefs({ countyLabels: v === 'on', cityLabels: v === 'on' ? 'main' : 'off' })}
+                explanation={{
+                  title: 'County & city name labels',
+                  meaning: 'Place names written on the map itself, like VICE CITY or PORT GELLHORN. Smaller names only appear once you zoom in.',
+                  action: 'Turn Off for a clean map with no text, On when you need to orient yourself. This does not affect pin names or search.',
+                }}
               />
               <Seg
                 label="Map style"
                 options={[['day', 'Day'], ['night', 'Night']]}
                 value={prefs.baseStyle === 'night' ? 'night' : 'day'}
                 onChange={(v) => updatePrefs({ baseStyle: v })}
+                explanation={{
+                  title: 'Map style: Day / Night',
+                  meaning: 'Day is the normal bright map. Night darkens and re-colours the map tiles, which is easier on the eyes in a dark room; pins stay the same.',
+                  action: 'Pick whichever is easier to read. It is only a colour filter — locations and progress do not change.',
+                }}
               />
             </div>
 
-            <h3 className="mt-4 text-[11px] font-bold uppercase tracking-wider text-white/60">Tools</h3>
+            <div className="mt-4 flex items-center text-[11px] font-bold uppercase tracking-wider text-white/60">
+              Tools
+              <ExplainInfoButton
+                className={`-my-2.5 ${DARK_INFO}`}
+                explanation={{
+                  title: 'Map tools',
+                  meaning: 'Ready-made routes, adding your own pins, measuring distance, and moving pin data in or out of the tracker. Each tool has its own ? beside it.',
+                  action: 'Tap a tool to use it. Routes and measuring are temporary overlays; only adding/importing pins changes your saved data.',
+                }}
+              />
+            </div>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90" onClick={() => loadRoute(VAULT_ROUTE_PIN_IDS, 'vault', 'Vault Loop')}>
-                <Route className="h-4 w-4" aria-hidden /> Vault Loop
-              </button>
-              <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90" onClick={() => loadRoute(DRONE_ROUTE_PIN_IDS, 'drone', 'Drone Loop')}>
-                <Route className="h-4 w-4" aria-hidden /> Drone Loop
-              </button>
+              <ToolBtn
+                label="Vault Loop"
+                icon={<Route className="h-4 w-4 shrink-0" aria-hidden />}
+                onClick={() => loadRoute(VAULT_ROUTE_PIN_IDS, 'vault', 'Vault Loop')}
+                explanation={{
+                  title: 'Vault Loop route',
+                  meaning: 'Draws a numbered route through the large bank vaults in a sensible visiting order, joined by a line on the map. The numbers are the stop order.',
+                  action: 'Tap it, then follow the numbers and mark each vault found from its card. Clear the route here in View when you are done.',
+                }}
+              />
+              <ToolBtn
+                label="Drone Loop"
+                icon={<Route className="h-4 w-4 shrink-0" aria-hidden />}
+                onClick={() => loadRoute(DRONE_ROUTE_PIN_IDS, 'drone', 'Drone Loop')}
+                explanation={{
+                  title: 'Drone Loop route',
+                  meaning: 'Draws a numbered route through the Top Fun drone vans in a sensible visiting order, joined by a line on the map. The numbers are the stop order.',
+                  action: 'Tap it, then follow the numbers and mark each van found from its card. Clear the route here in View when you are done.',
+                }}
+              />
               {routeIds.length > 0 && (
-                <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90" onClick={() => setRouteIds([])}>
-                  <X className="h-4 w-4" aria-hidden /> Clear route
-                </button>
+                <ToolBtn
+                  label="Clear route"
+                  icon={<X className="h-4 w-4 shrink-0" aria-hidden />}
+                  onClick={() => setRouteIds([])}
+                  explanation={{
+                    title: 'Clear route',
+                    meaning: `Removes the current ${routeIds.length}-stop route line and its numbers from the map.`,
+                    action: 'Tap it when you finish or want a clean map. Found ticks you made along the way are kept.',
+                  }}
+                />
               )}
-              <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90" onClick={() => { setAddMode(true); setMeasureMode(false); setViewOpen(false); }}>
-                <Plus className="h-4 w-4" aria-hidden /> Add custom pin
-              </button>
-              <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90" onClick={() => { setMeasureMode(true); setAddMode(false); setMeasurePts([]); setViewOpen(false); }}>
-                <Ruler className="h-4 w-4" aria-hidden /> Measure distance
-              </button>
-              <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90" onClick={() => exportStateAsJson(state)}>
-                <Download className="h-4 w-4" aria-hidden /> Export progress backup
-              </button>
-              <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90" onClick={exportPins}>
-                <Download className="h-4 w-4" aria-hidden /> Export pins
-              </button>
-              <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90" onClick={() => importRef.current?.click()}>
-                <Upload className="h-4 w-4" aria-hidden /> Import pins
-              </button>
+              <ToolBtn
+                label="Add custom pin"
+                icon={<Plus className="h-4 w-4 shrink-0" aria-hidden />}
+                onClick={() => { setAddMode(true); setMeasureMode(false); setViewOpen(false); }}
+                explanation={{
+                  title: 'Add custom pin (personal marker)',
+                  meaning: 'Your own marker for anything the map does not include — a spawn, a stash, a spot to revisit. It lives under Filters → Personal Markers → Custom Pins.',
+                  action: 'Tap this, tap the spot on the map, then name it and pick a category. Delete it later from its pin card.',
+                }}
+              />
+              <ToolBtn
+                label="Measure distance"
+                icon={<Ruler className="h-4 w-4 shrink-0" aria-hidden />}
+                onClick={() => { setMeasureMode(true); setAddMode(false); setMeasurePts([]); setViewOpen(false); }}
+                explanation={{
+                  title: 'Measure distance',
+                  meaning: 'Lets you tap points on the map and see the total distance between them in in-game miles, drawn as a dashed line.',
+                  action: 'Tap this, then tap each point of your path. Tap Done in the banner to clear it. Nothing is saved.',
+                }}
+              />
+              <ToolBtn
+                label="Export progress backup"
+                icon={<Download className="h-4 w-4 shrink-0" aria-hidden />}
+                onClick={() => exportStateAsJson(state)}
+                explanation={{
+                  title: 'Export progress backup',
+                  meaning: 'Downloads a JSON file with your whole tracker progress — checklist, trophies and pins — as a safety copy.',
+                  action: 'Tap it before big changes or switching devices, and keep the file somewhere safe. Exporting changes nothing in the app.',
+                }}
+              />
+              <ToolBtn
+                label="Export pins"
+                icon={<Download className="h-4 w-4 shrink-0" aria-hidden />}
+                onClick={exportPins}
+                explanation={{
+                  title: 'Export pins',
+                  meaning: 'Downloads just your pin data as JSON: custom pins, moved pin positions and found-ticks stored on pins.',
+                  action: 'Tap it to back up or share your personal markers. Use Import pins to load the file back in.',
+                }}
+              />
+              <ToolBtn
+                label="Import pins"
+                icon={<Upload className="h-4 w-4 shrink-0" aria-hidden />}
+                onClick={() => importRef.current?.click()}
+                explanation={{
+                  title: 'Import pins',
+                  meaning: 'Loads a pin JSON file (from Export pins) — custom pins and moved positions are merged into your tracker.',
+                  action: 'Tap it and choose the file. Only import files you exported or trust; a bad file is rejected without changing anything.',
+                }}
+              />
               {Object.keys(state.pinOverrides).length > 0 && (
-                <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-xs font-bold text-white/90" onClick={props.onResetPinPositions}>
-                  <Trash2 className="h-4 w-4" aria-hidden /> Reset moved pins
-                </button>
+                <ToolBtn
+                  label="Reset moved pins"
+                  icon={<Trash2 className="h-4 w-4 shrink-0" aria-hidden />}
+                  onClick={props.onResetPinPositions}
+                  explanation={{
+                    title: 'Reset moved pins',
+                    meaning: `Puts the ${Object.keys(state.pinOverrides).length} pin${Object.keys(state.pinOverrides).length === 1 ? '' : 's'} you manually moved back to their original dataset positions.`,
+                    action: 'Tap it if a moved pin ended up in the wrong place. Found ticks and custom pins are not affected.',
+                  }}
+                />
               )}
             </div>
             <input ref={importRef} type="file" accept="application/json" className="hidden" aria-label="Import pins file" onChange={(e) => void importPinsFile(e)} />
 
             <h3 className="mt-5 text-[11px] font-bold uppercase tracking-wider text-white/60">Map data</h3>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-white/60">
+            <Explainable
+              className="mt-1 block w-full text-[11px] leading-relaxed text-white/60"
+              explanation={{
+                title: 'Map data & attribution',
+                meaning: `There are ${allPins.length.toLocaleString()} locations in total, including your own pins. Tiles and pin data come from the credited open sources under CC BY 4.0. Pins marked Exact have verified positions; Approximate pins are area-level hints.`,
+                action: 'Nothing to do here — this is the credit the licence requires. Use Filters to narrow what is drawn.',
+              }}
+            >
               {allPins.length.toLocaleString()} locations. Tiles: gtadb.org (CC BY 4.0).{' '}
               {attribution || 'Map data: GTA6Help (CC BY 4.0), Open GTA 6 Map, GTAVIMap, gtadb.'}
-            </p>
+            </Explainable>
 
             <div className="mt-5 border-t border-white/10 pt-4">
               {!confirmReset ? (
-                <button type="button" className="min-h-11 w-full rounded-full border border-rose-400/50 px-4 text-xs font-bold text-rose-300" onClick={() => setConfirmReset(true)}>
-                  Reset progress
-                </button>
+                <div className="flex items-center">
+                  <button type="button" className="min-h-11 min-w-0 flex-1 rounded-full border border-rose-400/50 px-4 text-xs font-bold text-rose-300" onClick={() => setConfirmReset(true)}>
+                    Reset progress
+                  </button>
+                  <ExplainInfoButton
+                    className={`-mx-1.5 ${DARK_INFO}`}
+                    explanation={{
+                      title: 'Reset progress (map only)',
+                      meaning: 'Despite the name, this only resets the map: filters back to Safehouses, favourites cleared, your custom pins deleted, and the camera back to the full island.',
+                      action: 'Found ticks, checklist and trophy progress are kept. Tap Reset progress, read the warning, and only then confirm — or Cancel to back out.',
+                    }}
+                  />
+                </div>
               ) : (
                 <div>
-                  <p className="text-xs leading-relaxed text-white/70">
-                    Reset filters, favourites, custom pins and camera? Found ticks and checklist progress are kept.
-                  </p>
+                  <div className="flex items-start">
+                    <p className="min-w-0 flex-1 pt-2.5 text-xs leading-relaxed text-white/70">
+                      Reset filters, favourites, custom pins and camera? Found ticks and checklist progress are kept.
+                    </p>
+                    <ExplainInfoButton
+                      className={`-mx-1.5 ${DARK_INFO}`}
+                      explanation={{
+                        title: 'Reset progress (map only)',
+                        meaning: 'Filters go back to Safehouses only, favourites are cleared, your custom pins are deleted, and the camera returns to the full island view.',
+                        action: 'Found ticks, checklist and trophy progress are kept. Tap Confirm reset only if you are sure; Cancel leaves everything as it is.',
+                      }}
+                    />
+                  </div>
                   <div className="mt-2 flex shrink-0 gap-2">
                     <button type="button" className="min-h-11 flex-1 rounded-full bg-rose-600 px-4 text-xs font-bold text-white" onClick={resetProgress}>
                       Confirm reset
@@ -1315,32 +1648,113 @@ export function MapView(props: MapViewProps) {
           role="dialog"
           aria-label={selectedMasked ? 'Hidden pin' : selectedPin.title}
         >
-          <div className="flex min-h-0 items-start gap-3 overflow-y-auto overscroll-contain pr-0.5">
-            <CategoryIcon category={selectedPin.category} size={40} done={selectedFound} selected />
+          <div className="flex min-h-0 items-start gap-2 overflow-y-auto overscroll-contain pr-0.5">
+            <Explainable
+              className="shrink-0 rounded-full"
+              ariaLabel={`Explain ${PIN_CATEGORY_META[selectedPin.category].label} pin icon`}
+              explanation={{
+                title: `${PIN_CATEGORY_META[selectedPin.category].label} icon`,
+                meaning: `This coloured icon is how ${PIN_CATEGORY_META[selectedPin.category].label} pins look on the map, so you can spot them while zoomed out.${selectedFound ? ' The tick means you have already found this one.' : ''} The ring shows this is the pin you selected.`,
+                action: 'Use Filters to show or hide this whole category, or Only there to isolate it.',
+              }}
+            >
+              <CategoryIcon category={selectedPin.category} size={40} done={selectedFound} selected />
+            </Explainable>
             <div className="min-w-0 flex-1">
-              <p className="break-words text-[15px] font-bold leading-tight text-white">
-                {selectedMasked ? 'Hidden pin' : selectedPin.title}
-              </p>
-              <p className="mt-0.5 break-words text-xs leading-relaxed text-white/60">
-                {PIN_CATEGORY_META[selectedPin.category].label}
-                {selectedCounty ? ` · ${COUNTY_MAP[selectedCounty]?.name ?? selectedCounty}` : ''}
-                {selectedPin.region ? ` · ${selectedPin.region}` : ''}
-              </p>
+              <Explainable
+                className="block w-full"
+                ariaLabel={selectedMasked ? 'Explain hidden pin' : `Explain ${selectedPin.title}`}
+                explanation={selectedMasked ? {
+                  title: 'Hidden pin (spoiler-free)',
+                  meaning: 'This is a secret pin, so its name and description are hidden while spoiler-free mode is on. Its category and area are still shown so you can decide whether to look.',
+                  action: 'Tap Reveal pin below only if you want the spoiler. Leaving it hidden changes nothing.',
+                } : {
+                  title: selectedPin.title,
+                  meaning: `A ${PIN_CATEGORY_META[selectedPin.category].label} pin${selectedCounty ? ` in ${COUNTY_MAP[selectedCounty]?.name ?? selectedCounty}` : ''}${selectedPin.region ? `, around ${selectedPin.region}` : ''}. The line under the name is category · county · region.`,
+                  action: 'Go to the pin on the map, do or collect the thing, then tap Mark found. Use the arrows below to step to the next one in this category.',
+                }}
+              >
+                <span className="block break-words text-[15px] font-bold leading-tight text-white">
+                  {selectedMasked ? 'Hidden pin' : selectedPin.title}
+                </span>
+                <span className="mt-0.5 block break-words text-xs leading-relaxed text-white/60">
+                  {PIN_CATEGORY_META[selectedPin.category].label}
+                  {selectedCounty ? ` · ${COUNTY_MAP[selectedCounty]?.name ?? selectedCounty}` : ''}
+                  {selectedPin.region ? ` · ${selectedPin.region}` : ''}
+                </span>
+              </Explainable>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {selectedPin.isApprox && (
-                  <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">Approximate</span>
+                {selectedPin.isCustom ? (
+                  <Explainable
+                    className="inline-flex items-center rounded-full bg-teal-400/20 px-3 text-[11px] font-bold text-teal-300"
+                    explanation={{
+                      title: 'Your pin (personal marker)',
+                      meaning: 'You added this pin yourself, so it only exists in your tracker — it is not part of the shared map data.',
+                      action: 'Mark it found when done, or Delete pin below to remove it. Export pins in View backs it up.',
+                    }}
+                  >
+                    Your pin
+                  </Explainable>
+                ) : selectedPin.isApprox ? (
+                  <Explainable
+                    className="inline-flex items-center rounded-full bg-amber-400/20 px-3 text-[11px] font-bold text-amber-300"
+                    explanation={{
+                      title: 'Approximate position',
+                      meaning: 'This pin’s position is an area-level estimate, not the exact spot. The real location is somewhere nearby, so do not expect it under the pin centre.',
+                      action: 'Zoom in and search the area around the pin. Once you find the real spot, Mark found as usual.',
+                    }}
+                  >
+                    Approximate
+                  </Explainable>
+                ) : (
+                  <Explainable
+                    className="inline-flex items-center rounded-full bg-emerald-400/20 px-3 text-[11px] font-bold text-emerald-300"
+                    explanation={{
+                      title: 'Exact position',
+                      meaning: 'This pin has a verified position — the centre of the pin is the spot, not just the general area.',
+                      action: 'Zoom right in and head for the pin centre. If it still looks off, it may be above or below you (roof, tunnel, underwater).',
+                    }}
+                  >
+                    Exact
+                  </Explainable>
                 )}
                 {selectedPin.isLegacy && (
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/70">Legacy pin</span>
+                  <Explainable
+                    className="inline-flex items-center rounded-full bg-white/10 px-3 text-[11px] font-bold text-white/70"
+                    explanation={{
+                      title: 'Legacy pin',
+                      meaning: 'This pin was kept from the older map dataset so your found progress carried over. Its position is flagged approximate and may be less precise than newer pins.',
+                      action: 'Treat it as an area hint and search around it. Marking it found works exactly like any other pin.',
+                    }}
+                  >
+                    Legacy pin
+                  </Explainable>
                 )}
                 {siblingIndex >= 0 && siblings.length > 1 && (
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold tabular-nums text-white/70">
+                  <Explainable
+                    className="inline-flex items-center rounded-full bg-white/10 px-3 text-[11px] font-bold tabular-nums text-white/70"
+                    explanation={{
+                      title: `${siblingIndex + 1} of ${siblings.length}`,
+                      meaning: `This is number ${siblingIndex + 1} of ${siblings.length} ${PIN_CATEGORY_META[selectedPin.category].label} pins in ${countyLabel}, ordered south to north so you can sweep the map in one direction.`,
+                      action: 'Use the ‹ › arrows below to step to the previous or next pin in this category — the map flies to it for you.',
+                    }}
+                  >
                     {siblingIndex + 1} of {siblings.length}
-                  </span>
+                  </Explainable>
                 )}
               </div>
               {!selectedMasked && selectedPin.notes && (
-                <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-white/65">{selectedPin.notes}</p>
+                <Explainable
+                  className="mt-1 block w-full whitespace-pre-wrap break-words text-xs leading-relaxed text-white/65"
+                  ariaLabel="Explain pin description"
+                  explanation={{
+                    title: 'Pin description',
+                    meaning: 'Extra detail for this spot — what to do, what it pays or unlocks, or where exactly to look. It comes with the pin data and is not something you wrote.',
+                    action: 'Read it before heading there; it often saves a wasted trip. Then Mark found once you are done.',
+                  }}
+                >
+                  {selectedPin.notes}
+                </Explainable>
               )}
             </div>
             <button type="button" aria-label="Close pin details" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10" onClick={() => setSelectedPinId(null)}>
@@ -1369,6 +1783,20 @@ export function MapView(props: MapViewProps) {
                 {selectedFound ? 'Found' : 'Mark found'}
               </button>
             )}
+            <ExplainInfoButton
+              className={`-mx-1.5 ${DARK_INFO}`}
+              explanation={selectedMasked ? {
+                title: 'Reveal, favourite & stepping',
+                meaning: 'Reveal pin shows this secret pin’s name and description. The star favourites the pin so Filters → Favourites only can isolate it. The ‹ › arrows step to the previous/next pin in this category.',
+                action: 'Reveal only if you want the spoiler. Star pins you plan to revisit; use the arrows to work through a category in order.',
+              } : {
+                title: 'Mark found, favourite & stepping',
+                meaning: `${selectedFound ? 'Found means this pin is ticked off — on the map, and in its linked checklist/trophy item if it has one.' : 'Mark found ticks this pin off — on the map, and in its linked checklist/trophy item if it has one.'} The star favourites the pin for Filters → Favourites only. The ‹ › arrows step to the previous/next pin in this category.`,
+                action: selectedFound
+                  ? 'Tap Found again to undo if you tapped it by mistake. Star pins you plan to revisit; arrows move through the category south to north.'
+                  : 'Tap Mark found when you have done or collected it. Star pins you plan to revisit; arrows move through the category south to north.',
+              }}
+            />
             <button
               type="button"
               aria-label={favouriteIds.includes(selectedPin.id) ? 'Remove from favourites' : 'Add to favourites'}
@@ -1390,7 +1818,7 @@ export function MapView(props: MapViewProps) {
             )}
           </div>
           {(selectedPin.checklistId || selectedPin.trophyId || selectedPin.isCustom) && (
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex items-center gap-2">
               {selectedPin.checklistId && (
                 <button type="button" className="min-h-11 flex-1 rounded-full border border-white/20 px-3 text-xs font-bold text-white/85" onClick={() => props.onJumpToChecklist(selectedPin.checklistId as string)}>
                   Open in 100% checklist
@@ -1411,6 +1839,20 @@ export function MapView(props: MapViewProps) {
                   <Trash2 className="h-4 w-4" aria-hidden /> Delete pin
                 </button>
               )}
+              <ExplainInfoButton
+                className={`-mx-1.5 ${DARK_INFO}`}
+                explanation={{
+                  title: selectedPin.isCustom ? 'Delete pin' : 'Open checklist / trophy',
+                  meaning: [
+                    selectedPin.checklistId ? '“Open in 100% checklist” jumps to the 100% item this pin belongs to, so you can see the full requirement and its other sub-items.' : '',
+                    selectedPin.trophyId ? '“Open trophy” jumps to the trophy this pin counts towards.' : '',
+                    selectedPin.isCustom ? '“Delete pin” permanently removes this personal marker you added.' : '',
+                  ].filter(Boolean).join(' '),
+                  action: selectedPin.isCustom
+                    ? 'Delete only if you no longer need the marker — there is no undo. Export pins in View first if you might want it back.'
+                    : 'Use these jumps to check overall progress; marking the pin found here already ticks the linked item.',
+                }}
+              />
             </div>
           )}
         </div>
@@ -1421,31 +1863,69 @@ export function MapView(props: MapViewProps) {
         <div className="absolute inset-0 z-[650]" role="dialog" aria-modal="true" aria-label="Add custom pin">
           <button type="button" aria-label="Dismiss custom pin" className="absolute inset-0 h-full w-full bg-black/35" onClick={() => setPendingCoords(null)} />
           <div className="map-dark-panel map-sheet-in absolute inset-x-0 bottom-0 rounded-t-3xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-2xl">
-            <h2 className="text-base font-bold">Add custom pin</h2>
-            <input
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Pin name"
-              aria-label="Custom pin name"
-              className="mt-3 h-11 w-full rounded-xl border border-white/20 bg-white/10 px-3.5 text-sm text-white outline-none placeholder:text-white/50"
-            />
-            <select
-              aria-label="Custom pin category"
-              value={newCategory}
-              onChange={(e) => setNewCategory(e.target.value as MapPinCategory)}
-              className="mt-2 h-11 w-full rounded-xl border border-white/20 bg-[#1e2635] px-3 text-sm font-semibold text-white outline-none"
-            >
-              {ALL_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>{PIN_CATEGORY_META[cat].label}</option>
-              ))}
-            </select>
-            <div className="mt-3 flex gap-2">
+            <div className="flex items-center">
+              <h2 className="text-base font-bold">Add custom pin</h2>
+              <ExplainInfoButton
+                className={`-my-2 ${DARK_INFO}`}
+                explanation={{
+                  title: 'Add custom pin (personal marker)',
+                  meaning: 'Saves your own marker at the spot you tapped. It appears under Filters → Personal Markers and only exists in your tracker.',
+                  action: 'Name it something you will recognise, pick the closest category for its icon, then Save pin. Cancel discards it.',
+                }}
+              />
+            </div>
+            <div className="mt-3 flex items-center gap-1">
+              <input
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="Pin name"
+                aria-label="Custom pin name"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 text-sm text-white outline-none placeholder:text-white/50"
+              />
+              <ExplainInfoButton
+                className={`-mx-1.5 ${DARK_INFO}`}
+                explanation={{
+                  title: 'Pin name',
+                  meaning: 'The label shown on this pin’s card and in search results. Save pin stays disabled until you type a name.',
+                  action: 'Use a short, recognisable name — you can search for it later in Filters.',
+                }}
+              />
+            </div>
+            <div className="mt-2 flex items-center gap-1">
+              <select
+                aria-label="Custom pin category"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value as MapPinCategory)}
+                className="h-11 min-w-0 flex-1 rounded-xl border border-white/20 bg-[#1e2635] px-3 text-sm font-semibold text-white outline-none"
+              >
+                {ALL_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>{PIN_CATEGORY_META[cat].label}</option>
+                ))}
+              </select>
+              <ExplainInfoButton
+                className={`-mx-1.5 ${DARK_INFO}`}
+                explanation={{
+                  title: 'Pin category',
+                  meaning: `Chooses this marker’s icon and colour on the map (now: ${PIN_CATEGORY_META[newCategory].label}), and which Filters category switch shows or hides it.`,
+                  action: 'Pick the closest match, or Custom Pins for a generic marker. It does not link your pin to any checklist or trophy.',
+                }}
+              />
+            </div>
+            <div className="mt-3 flex items-center gap-2">
               <button type="button" className="min-h-11 flex-1 rounded-full bg-white px-4 text-sm font-bold text-[#141922] disabled:opacity-40" disabled={!newTitle.trim()} onClick={submitNewPin}>
                 Save pin
               </button>
               <button type="button" className="min-h-11 flex-1 rounded-full border border-white/25 px-4 text-sm font-bold text-white/85" onClick={() => setPendingCoords(null)}>
                 Cancel
               </button>
+              <ExplainInfoButton
+                className={`-mx-1.5 ${DARK_INFO}`}
+                explanation={{
+                  title: 'Save pin / Cancel',
+                  meaning: 'Save pin stores this personal marker at the tapped spot and switches its category on so you can see it. Cancel throws the marker away.',
+                  action: 'Save once the name and category look right. You can delete the pin later from its card if you change your mind.',
+                }}
+              />
             </div>
           </div>
         </div>

@@ -167,17 +167,26 @@ export function DashboardView({
 
         <div className="relative z-10 flex flex-col justify-between gap-5">
           <div className="space-y-3 max-w-xl">
-            <div
+            <Explainable
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              style={{
-                background: 'var(--hero-chip-bg)',
-                border: '1px solid var(--hero-chip-border)',
-                color: 'var(--hero-chip-text)',
+              explanation={{
+                title: 'Current chapter',
+                meaning: `You told the tracker you are in ${currentChapter.name} (${currentChapter.location}). It uses this for save advice and to avoid suggesting things you cannot reach yet.`,
+                action: 'Change it in the Current Chapter card further down when you move on in the story.',
               }}
             >
-              <Compass className="h-3.5 w-3.5" />
-              <span>{currentChapter.name} · {currentChapter.location}</span>
-            </div>
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1"
+                style={{
+                  background: 'var(--hero-chip-bg)',
+                  border: '1px solid var(--hero-chip-border)',
+                  color: 'var(--hero-chip-text)',
+                }}
+              >
+                <Compass className="h-3.5 w-3.5" />
+                <span>{currentChapter.name} · {currentChapter.location}</span>
+              </span>
+            </Explainable>
 
             <h2 className="font-display text-[28px] sm:text-[38px] font-bold leading-[1.08] tracking-[-0.03em]">
               Road to <span style={{ color: 'var(--hero-accent)' }}>100% &amp; Platinum</span>
@@ -190,21 +199,21 @@ export function DashboardView({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 onClick={() => onNavigate('checklist')}
-                className="glass-primary inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[42px] text-xs sm:text-sm"
+                className="glass-primary inline-flex items-center gap-1.5 px-5 py-2.5 min-h-11 text-xs sm:text-sm"
               >
                 Continue 100%
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => onNavigate('map')}
-                className="glass-pill inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-xs font-semibold"
+                className="glass-pill inline-flex items-center gap-1.5 px-4 py-2.5 min-h-11 text-xs font-semibold"
               >
                 <MapIcon className="h-3.5 w-3.5 text-[var(--accent-secondary-ink)]" />
                 Open Map
               </button>
               <button
                 onClick={() => onNavigate('fast')}
-                className="glass-pill inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-xs font-semibold"
+                className="glass-pill inline-flex items-center gap-1.5 px-4 py-2.5 min-h-11 text-xs font-semibold"
               >
                 <TrendingUp className="h-3.5 w-3.5" />
                 Fast
@@ -212,19 +221,25 @@ export function DashboardView({
               <button
                 onClick={() => void handleShareCard()}
                 disabled={sharingCard}
-                className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold disabled:opacity-60"
+                className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-11 text-xs font-semibold disabled:opacity-60"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 {sharingCard ? 'Saving…' : 'Share'}
               </button>
+              <ExplainInfoButton explanation={{
+                title: 'Hero shortcuts',
+                meaning: 'Continue 100% opens the checklist, Open Map opens the Leonida map, Fast gives you one small task at a time, and Share makes a progress picture you can post or send.',
+                action: 'Not sure where to start? Use Fast — it picks for you.',
+              }} />
             </div>
           </div>
 
           {/* Two-up Glass Summary Readouts */}
           <div className="grid grid-cols-2 gap-3 shrink-0">
+            <div className="relative">
             <button
               onClick={() => onNavigate('checklist')}
-              className="rounded-2xl p-4 text-left transition-transform duration-200 active:scale-[0.97] min-w-[140px] backdrop-blur-xl"
+              className="h-full w-full rounded-2xl p-4 text-left transition-transform duration-200 active:scale-[0.97] min-w-[140px] backdrop-blur-xl"
               style={{
                 background: 'var(--hero-stat-a-bg)',
                 border: '1px solid var(--hero-stat-a-border)',
@@ -249,10 +264,17 @@ export function DashboardView({
                 </>
               )}
             </button>
+            <span className="absolute -bottom-1 -right-1"><ExplainInfoButton explanation={{
+              title: 'Story 100% (hero)',
+              meaning: `Your official-style completion: ${analytics.story100WeightedPercent.toFixed(1)}%, with ${analytics.story100ItemsCompleted} of ${analytics.story100ItemsTotal} goals fully done. Story counts 77%, world 20%, discovery 3%.`,
+              action: 'Tap the card to open the 100% checklist.',
+            }} /></span>
+            </div>
 
+            <div className="relative">
             <button
               onClick={() => onNavigate('trophies')}
-              className="rounded-2xl p-4 text-left transition-transform duration-200 active:scale-[0.97] min-w-[140px] backdrop-blur-xl"
+              className="h-full w-full rounded-2xl p-4 text-left transition-transform duration-200 active:scale-[0.97] min-w-[140px] backdrop-blur-xl"
               style={{
                 background: 'var(--hero-stat-b-bg)',
                 border: '1px solid var(--hero-stat-b-border)',
@@ -278,17 +300,30 @@ export function DashboardView({
                 </>
               )}
             </button>
+            <span className="absolute -bottom-1 -right-1"><ExplainInfoButton explanation={{
+              title: 'Trophies (hero)',
+              meaning: `${analytics.trophiesUnlocked} of ${analytics.trophiesTotal} trophies unlocked. Platinum is the last one and unlocks automatically when the other 54 are done.`,
+              action: 'Tap the card to open the Trophy tab.',
+            }} /></span>
+            </div>
           </div>
         </div>
       </section>
 
-      <button
-        type="button"
-        onClick={() => onNavigate('fast')}
-        className="glass-primary flex min-h-[56px] w-full items-center justify-center gap-2 px-5 text-base font-bold active:scale-[0.99] transition"
-      >
-        <Zap className="h-5 w-5" /> What do I do now?
-      </button>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onNavigate('fast')}
+          className="glass-primary flex min-h-[56px] min-w-0 flex-1 items-center justify-center gap-2 px-5 text-base font-bold active:scale-[0.99] transition"
+        >
+          <Zap className="h-5 w-5" /> What do I do now?
+        </button>
+        <ExplainInfoButton explanation={{
+          title: 'What do I do now?',
+          meaning: 'Opens Fast, which picks one small, worthwhile task for you and mixes task types so you never grind one thing.',
+          action: 'Tap it whenever you sit down to play and do not know where to start.',
+        }} />
+      </div>
 
       <div className="grid grid-cols-1 gap-4">
         <Explainable className="glass-card flex w-full items-center gap-4 p-4" explanation={{
@@ -317,6 +352,11 @@ export function DashboardView({
                 {state.settings.lastExportedAt ? 'Your last backup export is over a week old.' : 'You have not exported a backup yet.'} Sign in to sync, or export a backup file in Settings.
               </p>
             </div>
+            <ExplainInfoButton className="-mx-1" explanation={{
+              title: 'Backup reminder',
+              meaning: 'Your progress is only in this browser and your last backup export is old or missing. Clearing browser data or losing the phone would erase it.',
+              action: 'Tap Back up to sign in for cloud sync or export a backup file. Later hides this for a week.',
+            }} />
             <button type="button" onClick={() => onNavigate('settings')} className="glass-pill min-h-11 shrink-0 px-3.5 text-xs font-bold">Back up</button>
             <button type="button" aria-label="Dismiss backup reminder for a week"
               onClick={() => {
@@ -336,7 +376,7 @@ export function DashboardView({
               <Explainable className="min-w-0" explanation={{
                 title: 'Platinum focus',
                 meaning: `The whole app is prioritising trophies: ${ps.percent.toFixed(1)}% there, ${ps.remaining} trophies left, about ${formatMinutesCompact(ps.etaMinutes)} at your pace. Progress is shared with 100% mode.`,
-                action: 'Tap “Next trophy chunk” and do that one task. Turn Platinum focus off anytime in Settings.',
+                action: '“Trophy roadmap” opens trophies in safe order; “Next trophy chunk” opens Fast for one trophy task. Turn Platinum focus off anytime in Settings.',
               }}>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-secondary-ink)]">Platinum focus</div>
                 <div className="text-2xl font-bold tabular-nums">{ps.percent.toFixed(1)}% <span className="text-sm font-medium text-[var(--text-muted)]">· {ps.remaining} trophies left</span></div>
@@ -382,7 +422,7 @@ export function DashboardView({
                     triggerHaptic('light');
                     setNbtIndex((i) => i + 1);
                   }}
-                  className="glass-pill shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
+                  className="glass-pill shrink-0 inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
                   aria-label="Show next suggestion"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> Next
@@ -391,8 +431,8 @@ export function DashboardView({
               <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-[var(--text-muted)]">
                 <ExplainInfoButton className="-my-2" explanation={{
                   title: 'Up Next · Best Value',
-                  meaning: `This task gives +${activeNbt.pctLeft.toFixed(1)}% completion for about ${activeNbt.estMin} minutes — good value for time. “Weight” is how much of the 100% this requirement counts for.`,
-                  action: 'Prefer one-task-at-a-time? Use Fast instead — it chunks this down and mixes task types.',
+                  meaning: `This task gives +${activeNbt.pctLeft.toFixed(1)}% completion for about ${activeNbt.estMin} minutes — good value for time. “Weight” is how much of the 100% this requirement counts for. The count shows how far through it you are.`,
+                  action: '“Next” shows another suggestion. “Mark Done” ticks the whole goal, “Details” opens it, “Map” shows its pins, and “Fast Coach” chunks it into small tasks.',
                 }} />
                 <GlassBadge tone="platinum">+{activeNbt.pctLeft.toFixed(1)}% weight</GlassBadge>
                 <span>~{activeNbt.estMin}m left</span>
@@ -408,28 +448,28 @@ export function DashboardView({
                       triggerHaptic('success');
                       onToggleChecklistComplete(activeNbt.item.id);
                     }}
-                    className="glass-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs min-h-[40px]"
+                    className="glass-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs min-h-11"
                   >
                     <Check className="h-3.5 w-3.5" /> Mark Done
                   </button>
                 )}
                 <button
                   onClick={() => onJumpToChecklist(activeNbt.item.id)}
-                  className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold min-h-[40px]"
+                  className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold min-h-11"
                 >
                   Details <ArrowRight className="h-3.5 w-3.5" />
                 </button>
                 {activeNbt.pinId && onShowOnMap && (
                   <button
                     onClick={() => onShowOnMap(activeNbt.pinId!)}
-                    className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold min-h-[40px]"
+                    className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold min-h-11"
                   >
                     <MapIcon className="h-3.5 w-3.5" /> Map
                   </button>
                 )}
                 <button
                   onClick={() => onNavigate('fast')}
-                  className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold min-h-[40px] ml-auto"
+                  className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold min-h-11 ml-auto"
                 >
                   Fast Coach
                 </button>
@@ -442,7 +482,7 @@ export function DashboardView({
                 <ExplainInfoButton className="-my-2" explanation={{
                   title: 'Almost There',
                   meaning: 'Trophies you have started and are close to unlocking, fewest steps left first.',
-                  action: 'Tap one to open it and see exactly what is left.',
+                  action: 'Each row shows done/total and how many are left. Tap one to open it and see exactly what is left.',
                 }} />
               </div>
               {almostThereTrophies.length > 0 && (
@@ -454,7 +494,7 @@ export function DashboardView({
                     <button
                       key={trophy.id}
                       onClick={() => onJumpToTrophy(trophy.id)}
-                      className="w-full flex items-center justify-between gap-2 rounded-2xl glass-well px-3 py-2 text-left text-xs hover:bg-[var(--hover-btn-bg)] transition"
+                      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl glass-well px-3 py-2 text-left text-xs hover:bg-[var(--hover-btn-bg)] transition"
                     >
                       <span className="font-semibold truncate">{trophy.name}</span>
                       <span className="tabular-nums font-medium text-[var(--accent-primary-ink)] shrink-0">
@@ -472,9 +512,10 @@ export function DashboardView({
       {/* Three Separate Liquid Progress Rings */}
       <ScrollReveal>
         <section className="grid grid-cols-1 gap-4">
+          <div className="relative">
           <button
             onClick={() => onNavigate('checklist')}
-            className="glass-card bento-interactive p-5 text-left flex items-center gap-4 group"
+            className="glass-card bento-interactive flex w-full items-center gap-4 p-5 text-left group"
           >
             <LiquidProgressRing
               percent={analytics.story100WeightedPercent}
@@ -499,10 +540,13 @@ export function DashboardView({
               </span>
             </div>
           </button>
+          <span className="absolute right-1 top-1"><ExplainInfoButton explanation={{ title: 'Story 100% ring', meaning: 'The ring is your weighted completion. Below it: goals fully done, and the weighting — Story 77%, World 20%, Discovery 3%.', action: 'Tap the card to open the 100% checklist.' }} /></span>
+          </div>
 
+          <div className="relative">
           <button
             onClick={() => onNavigate('trophies')}
-            className="glass-card bento-interactive p-5 text-left flex items-center gap-4 group"
+            className="glass-card bento-interactive flex w-full items-center gap-4 p-5 text-left group"
           >
             <LiquidProgressRing
               percent={analytics.trophiesPercent}
@@ -527,6 +571,8 @@ export function DashboardView({
               </span>
             </div>
           </button>
+          <span className="absolute right-1 top-1"><ExplainInfoButton explanation={{ title: 'Platinum Hunt ring', meaning: 'The ring is trophies unlocked out of 55. There are no online trophies, so Platinum is fully doable solo.', action: 'Tap the card to open the Trophy tab.' }} /></span>
+          </div>
 
           <Explainable className="glass-card bento-interactive flex w-full items-center gap-4 p-5" explanation={{
             title: 'Overall Index',
@@ -572,10 +618,11 @@ export function DashboardView({
                   {currentChapter.name}: <span className="font-medium text-[var(--text-secondary)]">{currentChapter.subtitle}</span>
                 </h2>
               </div>
+              <div className="flex items-center">
               <select
                 value={state.settings.currentChapter}
                 onChange={(e) => onChangeChapter(Number(e.target.value) as ChapterId)}
-                className="glass-pill px-3.5 py-2 text-xs font-semibold outline-none cursor-pointer"
+                className="glass-pill min-h-11 px-3.5 py-2 text-xs font-semibold outline-none cursor-pointer"
                 aria-label="Select current chapter"
               >
                 {CHAPTERS.map((c) => (
@@ -584,10 +631,20 @@ export function DashboardView({
                   </option>
                 ))}
               </select>
+              <ExplainInfoButton className="-mx-1" explanation={{
+                title: 'Chapter selector',
+                meaning: 'Tell the tracker which story chapter you are in. It adjusts save advice, missable warnings and what Fast suggests.',
+                action: 'Tap and pick your chapter. It does not tick or untick anything.',
+              }} />
+              </div>
             </div>
-            <p className="mt-2.5 text-xs text-[var(--text-secondary)] leading-relaxed">
-              {currentChapter.saveAdvice}
-            </p>
+            <Explainable className="mt-2.5 block w-full" explanation={{
+              title: 'Save advice',
+              meaning: 'Where to keep manual saves in this chapter so missable trophies and choices can be replayed instead of lost.',
+              action: 'Follow it before big missions, and see the full 15-slot plan in Guides.',
+            }}>
+              <span className="block text-xs text-[var(--text-secondary)] leading-relaxed">{currentChapter.saveAdvice}</span>
+            </Explainable>
 
             <div className="mt-4 grid grid-cols-1 gap-2.5">
               {analytics.story100GroupStats.map((g) => (
@@ -620,36 +677,47 @@ export function DashboardView({
                 <Save className="h-4 w-4 text-[var(--accent-secondary-ink)]" />
                 <h2 className="text-sm font-bold tracking-tight">Save Strategy</h2>
               </div>
+              <div className="flex items-center">
+              <ExplainInfoButton className="-my-2" explanation={{
+                title: 'Save Strategy',
+                meaning: 'A plan for using 15 manual save slots at key story moments, so missable trophies can be replayed. Each card below is a save slot range and when to save there; green means you already made that save.',
+                action: 'Tap a card or View All for the full plan in Guides, and tick slots as you create them.',
+              }} />
               <button
                 onClick={() => onNavigate('guides')}
-                className="text-xs font-semibold text-[var(--accent-primary-ink)] hover:underline"
+                className="min-h-11 text-xs font-semibold text-[var(--accent-primary-ink)] hover:underline"
               >
                 View All
               </button>
+              </div>
             </div>
-            <div className="mt-3 glass-well rounded-2xl p-3.5">
-              <div className="flex items-center justify-between text-xs font-semibold">
+            <Explainable className="mt-3 block w-full glass-well rounded-2xl p-3.5" explanation={{
+              title: '15-Slot Milestones',
+              meaning: `You have created ${state.settings.manualSavesCreated.length} of ${MANUAL_SAVE_PLAN.length} planned manual saves. Each one is a safety net before a point of no return.`,
+              action: 'Open Guides to tick slots as you make the saves in game.',
+            }}>
+              <span className="flex items-center justify-between text-xs font-semibold">
                 <span>15-Slot Milestones</span>
                 <span className="tabular-nums text-[var(--accent-secondary-ink)]">
                   {state.settings.manualSavesCreated.length} / {MANUAL_SAVE_PLAN.length}
                 </span>
-              </div>
-              <div className="mt-2 h-1.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
+              </span>
+              <span className="mt-2 block h-1.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                <span
+                  className="block h-full rounded-full transition-all duration-500"
                   style={{
                     width: `${Math.min(100, (state.settings.manualSavesCreated.length / MANUAL_SAVE_PLAN.length) * 100)}%`,
                     background: 'var(--accent-secondary)',
                   }}
                 />
-              </div>
-            </div>
+              </span>
+            </Explainable>
             <div className="mt-3 space-y-2 flex-1">
               {MANUAL_SAVE_PLAN.slice(0, 2).map((slot) => (
                 <button
                   key={slot.slotRange}
                   onClick={() => onNavigate('guides')}
-                  className="w-full glass-well rounded-2xl p-3 text-left hover:bg-[var(--hover-btn-bg)] transition"
+                  className="min-h-11 w-full glass-well rounded-2xl p-3 text-left hover:bg-[var(--hover-btn-bg)] transition"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold truncate">{slot.label}</span>
@@ -676,40 +744,57 @@ export function DashboardView({
                 <Trophy className="h-4 w-4 text-amber-500" />
                 <h2 className="text-sm font-bold tracking-tight">Trophy Breakdown</h2>
               </div>
+              <div className="flex items-center">
               <span className="text-xs text-[var(--text-muted)] tabular-nums">
                 {analytics.hiddenUnlocked}/{analytics.hiddenTotal} hidden
               </span>
+              <ExplainInfoButton className="-my-2 -mr-2" explanation={{
+                title: 'Trophy Breakdown',
+                meaning: `Trophies by grade: Platinum, Gold, Silver and Bronze, unlocked/total for each. “Hidden” counts trophies PlayStation keeps secret until unlocked (${analytics.hiddenUnlocked} of ${analytics.hiddenTotal} found).`,
+                action: 'Tap a grade row for detail, or open the Trophy tab to filter by grade.',
+              }} />
+              </div>
             </div>
             <div className="mt-4 space-y-3">
               {analytics.gradeBreakdown.map((g) => {
                 const meta = GRADE_META[g.grade];
                 const pct = g.total > 0 ? Math.round((g.unlocked / g.total) * 100) : 0;
                 return (
-                  <div key={g.grade}>
-                    <div className="flex items-center justify-between text-xs mb-1.5">
+                  <Explainable key={g.grade} className="block w-full" explanation={{
+                    title: `${meta.label} trophies`,
+                    meaning: `${g.unlocked} of ${g.total} ${meta.label} trophies unlocked (${pct}%). Higher grades are rarer and usually harder; Platinum is the final one for earning all others.`,
+                    action: 'Open the Trophy tab and tap this grade to see only these trophies.',
+                  }}>
+                    <span className="flex items-center justify-between text-xs mb-1.5">
                       <span className={`font-semibold ${meta.color}`}>{meta.label}</span>
                       <span className="tabular-nums font-semibold text-[var(--text-secondary)]">
                         {g.unlocked} / {g.total}
                       </span>
-                    </div>
-                    <div className="h-2 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
+                    </span>
+                    <span className="block h-2 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                      <span
+                        className="block h-full rounded-full transition-all duration-500"
                         style={{ width: `${pct}%`, backgroundColor: meta.ring }}
                       />
-                    </div>
-                  </div>
+                    </span>
+                  </Explainable>
                 );
               })}
             </div>
             <div className="mt-4 pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs text-[var(--text-muted)]">
-              <span className="flex items-center gap-1.5">
-                <Layers className="h-3.5 w-3.5 text-[var(--accent-primary-ink)]" />
-                {analytics.dualTrophyCount} advance Story 100%
-              </span>
+              <Explainable className="min-w-0" explanation={{
+                title: 'Trophies that advance 100%',
+                meaning: `${analytics.dualTrophyCount} trophies also count toward Story 100%, so doing them moves both goals at once.`,
+                action: 'Prioritise these if you want Platinum and 100% together. Fast already favours them.',
+              }}>
+                <span className="flex items-center gap-1.5">
+                  <Layers className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary-ink)]" />
+                  {analytics.dualTrophyCount} advance Story 100%
+                </span>
+              </Explainable>
               <button
                 onClick={() => document.getElementById('journal-notes')?.scrollIntoView({ behavior: 'smooth' })}
-                className="text-[var(--accent-primary-ink)] font-semibold hover:underline"
+                className="min-h-11 shrink-0 text-[var(--accent-primary-ink)] font-semibold hover:underline"
               >
                 View all
               </button>
@@ -720,12 +805,17 @@ export function DashboardView({
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-rose-500" />
               <h2 className="text-sm font-bold tracking-tight">Recommended Next</h2>
+              <ExplainInfoButton className="ml-auto -my-2 -mr-2" explanation={{
+                title: 'Recommended Next',
+                meaning: 'One suggested 100% goal and one suggested trophy, picked from what you have left. Badges show the type and trophy grade; counts show your progress; the stage says when in the game to do it.',
+                action: 'Tap a card to open it. Prefer smaller steps? Use Fast instead.',
+              }} />
             </div>
 
             {analytics.recommendedChecklist && (
               <button
                 onClick={() => onJumpToChecklist(analytics.recommendedChecklist!.id)}
-                className="glass-well rounded-2xl p-4 text-left hover:bg-[var(--hover-btn-bg)] transition"
+                className="min-h-11 glass-well rounded-2xl p-4 text-left hover:bg-[var(--hover-btn-bg)] transition"
               >
                 <div className="flex items-center justify-between gap-2">
                   <GlassBadge tone="vice">Story 100%</GlassBadge>
@@ -744,7 +834,7 @@ export function DashboardView({
             {analytics.recommendedTrophy && (
               <button
                 onClick={() => onJumpToTrophy(analytics.recommendedTrophy!.id)}
-                className="glass-well rounded-2xl p-4 text-left hover:bg-[var(--hover-btn-bg)] transition"
+                className="min-h-11 glass-well rounded-2xl p-4 text-left hover:bg-[var(--hover-btn-bg)] transition"
               >
                 <div className="flex items-center justify-between gap-2">
                   <GlassBadge tone="info">Trophy · {analytics.recommendedTrophy.grade}</GlassBadge>
@@ -765,13 +855,17 @@ export function DashboardView({
             )}
 
             {!analytics.recommendedChecklist && !analytics.recommendedTrophy && (
-              <div className="glass-well rounded-2xl p-6 text-center">
+              <Explainable className="block w-full glass-well rounded-2xl p-6 text-center" explanation={{
+                title: 'Everything Completed',
+                meaning: 'Story 100% and Platinum are both finished. There is nothing left to recommend.',
+                action: 'Share your progress card from the top of Home, or just enjoy Leonida.',
+              }}>
                 <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto" />
-                <div className="mt-2 text-sm font-bold">Everything Completed</div>
-                <p className="text-xs text-[var(--text-muted)] mt-1">
+                <span className="mt-2 block text-sm font-bold">Everything Completed</span>
+                <span className="mt-1 block text-xs text-[var(--text-muted)]">
                   Both Story 100% and Platinum are finished.
-                </p>
-              </div>
+                </span>
+              </Explainable>
             )}
           </div>
         </section>
@@ -782,29 +876,44 @@ export function DashboardView({
         <section className="glass-card p-5 sm:p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold tracking-tight">Recent Activity</h2>
+            <div className="flex items-center">
+            <ExplainInfoButton className="-my-2" explanation={{
+              title: 'Recent Activity',
+              meaning: 'The last things you ticked or unlocked, newest first, with how long ago. It is a log only — tapping a row explains it and changes nothing.',
+              action: 'Tap View History to jump to your journal and full history below.',
+            }} />
             <button
               onClick={() => document.getElementById('journal-notes')?.scrollIntoView({ behavior: 'smooth' })}
-              className="text-xs font-semibold text-[var(--accent-primary-ink)] hover:underline"
+              className="min-h-11 text-xs font-semibold text-[var(--accent-primary-ink)] hover:underline"
             >
               View History
             </button>
+            </div>
           </div>
           {recentHistory.length === 0 ? (
-            <div className="mt-3 glass-well rounded-2xl p-5 text-center text-xs text-[var(--text-muted)]">
+            <Explainable className="mt-3 block w-full glass-well rounded-2xl p-5 text-center text-xs text-[var(--text-muted)]" explanation={{
+              title: 'No activity yet',
+              meaning: 'Nothing has been ticked or unlocked yet, so there is no history to show.',
+              action: 'Tap “What do I do now?”, finish a chunk, and it will appear here.',
+            }}>
               No progress logged yet. Start checking off goals or unlocking trophies.
-            </div>
+            </Explainable>
           ) : (
             <div className="mt-3 divide-y divide-[var(--border-hairline)]">
               {recentHistory.map((h) => (
-                <div key={h.id} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate">{h.title}</div>
-                    <div className="text-xs text-[var(--text-muted)] truncate mt-0.5">{h.detail}</div>
-                  </div>
+                <Explainable key={h.id} className="flex w-full items-center justify-between gap-3 py-3" explanation={{
+                  title: h.title,
+                  meaning: `${h.detail} Logged ${formatRelativeTime(h.timestamp)}.`,
+                  action: 'Nothing to do — this is just your history. Undo is in Fast if the last tick was a mistake.',
+                }}>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold truncate">{h.title}</span>
+                    <span className="mt-0.5 block text-xs text-[var(--text-muted)] truncate">{h.detail}</span>
+                  </span>
                   <span className="text-[11px] text-[var(--text-muted)] shrink-0 tabular-nums">
                     {formatRelativeTime(h.timestamp)}
                   </span>
-                </div>
+                </Explainable>
               ))}
             </div>
           )}
@@ -813,7 +922,14 @@ export function DashboardView({
 
       {/* Journal notes & history (merged from former Journal section; data unchanged) */}
       <div id="journal-notes" className="scroll-mt-24">
-        <h2 className="text-sm font-bold tracking-tight mb-3">Journal &amp; Notes</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold tracking-tight">Journal &amp; Notes</h2>
+          <ExplainInfoButton className="-my-2" explanation={{
+            title: 'Journal & Notes',
+            meaning: 'Your own notes and full progress history. Notes can link to a checklist goal, trophy or guide so you can jump back to it.',
+            action: 'Add a note for save slots, locations or plans. Delete notes you no longer need.',
+          }} />
+        </div>
         <JournalView
           state={state}
           onAddJournal={onAddJournal}

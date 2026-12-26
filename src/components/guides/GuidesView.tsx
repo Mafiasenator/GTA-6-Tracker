@@ -20,6 +20,7 @@ import { TROPHY_MAP } from '../../data/trophies';
 import type { GuideSection, TrackerState } from '../../types';
 import { CONFIDENCE_META } from '../../utils/format';
 import { GlassBadge } from '../common/GlassBadge';
+import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { MissablesView } from '../missables/MissablesView';
 import { CHEAT_SHEET_CARDS } from '../../data/companion';
 import type { TrackerAnalytics } from '../../utils/progress';
@@ -74,6 +75,7 @@ export function GuidesView({
   return (
     <div className="space-y-4">
       <div className="glass-card p-4 sm:p-5 flex flex-col items-start sm:flex-row sm:items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1">
         <GlassSegmentedControl
           ariaLabel="Guide track"
           value={tab}
@@ -86,14 +88,27 @@ export function GuidesView({
             { value: 'reference', label: 'Reference' },
           ]}
         />
+        <ExplainInfoButton className="-mr-2 shrink-0" explanation={{
+          title: 'Guide tabs',
+          meaning: 'Story 100% and Platinum are step-by-step walkthroughs for each goal. Community collects player discoveries and disputed facts. Saves is your manual-save and missables plan. Reference is quick cheat-sheet cards.',
+          action: 'Tap a tab to switch lists. Start with the tab matching your Focus goal in Settings.',
+        }} />
+        </span>
         {(tab === 'story_100' || tab === 'platinum') && (
-          <GlassChip
-            active={bookmarkedOnly}
-            icon={<Bookmark className="h-3.5 w-3.5" />}
-            label="Saved"
-            count={state.bookmarkedGuideIds.length}
-            onClick={() => setBookmarkedOnly((v) => !v)}
-          />
+          <span className="inline-flex items-center gap-1">
+            <GlassChip
+              active={bookmarkedOnly}
+              icon={<Bookmark className="h-3.5 w-3.5" />}
+              label="Saved"
+              count={state.bookmarkedGuideIds.length}
+              onClick={() => setBookmarkedOnly((v) => !v)}
+            />
+            <ExplainInfoButton explanation={{
+              title: 'Saved guides filter',
+              meaning: `Shows only guide chapters you bookmarked — currently ${state.bookmarkedGuideIds.length} saved. The number is your total bookmarks across both walkthroughs.`,
+              action: 'Tap Saved to filter the list, tap again to see everything. Bookmark a chapter with its bookmark icon.',
+            }} />
+          </span>
         )}
       </div>
 
@@ -102,7 +117,11 @@ export function GuidesView({
       ) : tab === 'reference' ? (
         <div className="space-y-3">
           {CHEAT_SHEET_CARDS.map((card) => (
-            <div key={card.id} className="glass-card p-4 space-y-2">
+            <Explainable key={card.id} className="glass-card block w-full p-4 space-y-2" explanation={{
+              title: card.title,
+              meaning: `A quick-reference cheat sheet (${card.badge}). Each bullet is a short rule or reminder worth checking before you play, so you do not waste time or miss something.`,
+              action: 'Read the bullets top to bottom, then apply them in game. Tap the card any time for this reminder.',
+            }}>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold tracking-tight">{card.title}</h3>
                 <GlassBadge tone={card.tone}>{card.badge}</GlassBadge>
@@ -112,15 +131,19 @@ export function GuidesView({
                   <li key={i} className="flex items-start gap-2"><span className="text-[var(--text-muted)] mt-0.5">•</span><span>{pt}</span></li>
                 ))}
               </ul>
-            </div>
+            </Explainable>
           ))}
         </div>
       ) : tab !== 'community' ? (
         <div className="space-y-3">
           {visibleSections.length === 0 ? (
-            <div className="glass-card p-10 text-center text-sm text-[var(--text-muted)]">
+            <Explainable className="glass-card block w-full p-10 text-center text-sm text-[var(--text-muted)]" explanation={{
+              title: 'No saved guides yet',
+              meaning: 'The Saved filter is on, but you have not bookmarked any chapter in this walkthrough yet, so the list is empty.',
+              action: 'Tap Saved above to see all chapters, then tap a bookmark icon on any chapter to save it here.',
+            }}>
               No saved guide sections yet. Tap the bookmark button on any chapter to save it.
-            </div>
+            </Explainable>
           ) : (
             visibleSections.map((section) => {
               const bookmarked = state.bookmarkedGuideIds.includes(section.id);
@@ -136,7 +159,7 @@ export function GuidesView({
                   <button
                     type="button"
                     onClick={() => setActiveGuide(section)}
-                    className="min-w-0 flex-1 text-left space-y-2 group"
+                    className="min-h-11 min-w-0 flex-1 text-left space-y-2 group"
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
                       <GlassBadge tone={tab === 'story_100' ? 'vice' : 'info'}>
@@ -157,18 +180,25 @@ export function GuidesView({
                       {section.summary}
                     </p>
                   </button>
-                  <button
-                    onClick={() => {
-                      triggerHaptic('light');
-                      onToggleBookmark(section.id, section.title);
-                    }}
-                    className={`glass-pill flex h-9 w-9 shrink-0 items-center justify-center ${
-                      bookmarked ? 'text-amber-500 border-amber-500/30' : 'text-[var(--text-muted)]'
-                    }`}
-                    aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark guide'}
-                  >
-                    {bookmarked ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-                  </button>
+                  <div className="flex shrink-0 flex-col items-center">
+                    <button
+                      onClick={() => {
+                        triggerHaptic('light');
+                        onToggleBookmark(section.id, section.title);
+                      }}
+                      className={`glass-pill flex h-11 w-11 items-center justify-center ${
+                        bookmarked ? 'text-amber-500 border-amber-500/30' : 'text-[var(--text-muted)]'
+                      }`}
+                      aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark guide'}
+                    >
+                      {bookmarked ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+                    </button>
+                    <ExplainInfoButton explanation={{
+                      title: section.title,
+                      meaning: `${section.phaseLabel} chapter${section.estimatedHours ? `, about ${section.estimatedHours}` : ''}, with ${section.steps.length} steps. ${section.summary} The bookmark icon ${bookmarked ? 'means it is saved — tap to unsave' : 'saves it to your Saved list'}.`,
+                      action: 'Tap the chapter to open the full steps, warnings and tips. Tap the bookmark to save or unsave it.',
+                    }} />
+                  </div>
                 </div>
               );
             })
@@ -185,7 +215,14 @@ export function GuidesView({
                     <MessageSquareText className="h-3 w-3" />
                     {d.category}
                   </GlassBadge>
-                  <GlassBadge tone={conf.tone}>{conf.label}</GlassBadge>
+                  <span className="inline-flex items-center gap-1">
+                    <GlassBadge tone={conf.tone}>{conf.label}</GlassBadge>
+                    <ExplainInfoButton className="-my-2 -mr-2" explanation={{
+                      title: d.title,
+                      meaning: `A community ${d.category.toLowerCase()} marked ${conf.label.toLowerCase()} — that label says how much to trust it: Verified is confirmed, Community-Reported is player-found, Disputed means players disagree, Unconfirmed is not yet proven.`,
+                      action: 'Read the summary and details, and tap a source chip at the bottom to check where it came from before relying on it.',
+                    }} />
+                  </span>
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-tight">{d.title}</h3>
@@ -210,39 +247,62 @@ export function GuidesView({
           subtitle={`${activeGuide.phaseLabel}${activeGuide.estimatedHours ? ` · ${activeGuide.estimatedHours}` : ''}`}
           initialSnap="full"
           headerRight={
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                onToggleBookmark(activeGuide.id, activeGuide.title);
-              }}
-              className={`glass-well flex h-8 w-8 items-center justify-center rounded-full ${
-                state.bookmarkedGuideIds.includes(activeGuide.id) ? 'text-amber-500' : 'text-[var(--text-muted)]'
-              }`}
-              aria-label="Toggle bookmark"
-            >
-              {state.bookmarkedGuideIds.includes(activeGuide.id) ? (
-                <BookmarkCheck className="h-4 w-4" />
-              ) : (
-                <Bookmark className="h-4 w-4" />
-              )}
-            </button>
+            <span className="inline-flex items-center gap-1">
+              <ExplainInfoButton explanation={{
+                title: 'Guide reader',
+                meaning: `Full chapter: ${activeGuide.phaseLabel}${activeGuide.estimatedHours ? `, about ${activeGuide.estimatedHours}` : ''}, ${activeGuide.steps.length} numbered steps, plus warnings, tips, linked checklist and trophy items, and sources.`,
+                action: 'Follow the steps in order. The bookmark icon saves this chapter to your Saved list; swipe down or tap outside to close.',
+              }} />
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  onToggleBookmark(activeGuide.id, activeGuide.title);
+                }}
+                className={`glass-well flex h-11 w-11 items-center justify-center rounded-full ${
+                  state.bookmarkedGuideIds.includes(activeGuide.id) ? 'text-amber-500' : 'text-[var(--text-muted)]'
+                }`}
+                aria-label="Toggle bookmark"
+              >
+                {state.bookmarkedGuideIds.includes(activeGuide.id) ? (
+                  <BookmarkCheck className="h-4 w-4" />
+                ) : (
+                  <Bookmark className="h-4 w-4" />
+                )}
+              </button>
+            </span>
           }
         >
           <div className="space-y-4 text-xs">
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{activeGuide.summary}</p>
+            <Explainable className="block w-full text-sm text-[var(--text-secondary)] leading-relaxed" explanation={{
+              title: 'Chapter summary',
+              meaning: 'The short version of what this chapter covers and why it matters, before the detailed steps.',
+              action: 'Read this first, then work through the numbered steps below in order.',
+            }}>{activeGuide.summary}</Explainable>
 
             {activeGuide.warnings && activeGuide.warnings.length > 0 && (
               <div className="rounded-2xl border border-rose-500/25 bg-rose-500/10 p-3.5 space-y-1.5">
                 {activeGuide.warnings.map((w, i) => (
-                  <div key={i} className="flex items-start gap-2 text-rose-800 dark:text-rose-200 leading-relaxed">
+                  <Explainable key={i} className="flex w-full items-start gap-2 text-rose-800 dark:text-rose-200 leading-relaxed" explanation={{
+                    title: 'Warning',
+                    meaning: 'Something in this chapter can be missed forever or lock you out of 100% or a trophy if done in the wrong order.',
+                    action: 'Read the warning before playing this part, and make a manual save first if it suggests one.',
+                  }}>
                     <TriangleAlert className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>{w}</span>
-                  </div>
+                  </Explainable>
                 ))}
               </div>
             )}
 
+            <div className="flex items-center gap-1">
+              <span className="text-xs font-semibold">Steps</span>
+              <ExplainInfoButton className="-my-2" explanation={{
+                title: 'Numbered steps',
+                meaning: 'The exact order to do things in this chapter. Order matters where something can be missed.',
+                action: 'Do step 1, then 2, and so on. Tick linked items below as you finish them.',
+              }} />
+            </div>
             <ol className="space-y-2.5 text-[13px] text-[var(--text-primary)] leading-relaxed">
               {activeGuide.steps.map((st, idx) => (
                 <li key={idx} className="flex items-start gap-3">
@@ -255,19 +315,28 @@ export function GuidesView({
             </ol>
 
             {activeGuide.tips && activeGuide.tips.length > 0 && (
-              <div className="glass-well rounded-2xl p-3.5 space-y-1.5">
+              <Explainable className="glass-well block w-full rounded-2xl p-3.5 space-y-1.5" explanation={{
+                title: 'Tips',
+                meaning: 'Optional shortcuts and quality-of-life advice for this chapter — helpful, but not required for 100% or trophies.',
+                action: 'Use any tip that saves you time; skipping them costs nothing.',
+              }}>
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-secondary-ink)]">
                   <Sparkles className="h-3.5 w-3.5" /> Tips
                 </div>
                 {activeGuide.tips.map((tip, i) => (
                   <p key={i} className="text-[var(--text-secondary)] leading-relaxed">• {tip}</p>
                 ))}
-              </div>
+              </Explainable>
             )}
 
             {((activeGuide.relatedChecklistIds && activeGuide.relatedChecklistIds.length > 0) ||
               (activeGuide.relatedTrophyIds && activeGuide.relatedTrophyIds.length > 0)) && (
-              <div className="pt-2 border-t border-[var(--border-hairline)] flex flex-wrap gap-2">
+              <div className="pt-2 border-t border-[var(--border-hairline)] flex flex-wrap items-center gap-2">
+                <ExplainInfoButton className="-my-2" explanation={{
+                  title: 'Linked checklist & trophies',
+                  meaning: 'Pink tick icons jump to the related 100% checklist item; trophy icons jump to the related trophy. These are the things this chapter helps you earn.',
+                  action: 'Tap a pill to jump straight to that item and tick it off when done.',
+                }} />
                 {activeGuide.relatedChecklistIds?.map((cid) => {
                   const c = CHECKLIST_MAP[cid];
                   if (!c) return null;
@@ -278,7 +347,7 @@ export function GuidesView({
                         setActiveGuide(null);
                         onJumpToChecklist(cid);
                       }}
-                      className="glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+                      className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-medium"
                     >
                       <CheckSquare className="h-3.5 w-3.5 text-rose-500" />
                       {c.name}
@@ -295,7 +364,7 @@ export function GuidesView({
                         setActiveGuide(null);
                         onJumpToTrophy(tid);
                       }}
-                      className="glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+                      className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-medium"
                     >
                       <Trophy className="h-3.5 w-3.5 text-amber-500" />
                       {t.name}
@@ -305,7 +374,14 @@ export function GuidesView({
               </div>
             )}
 
-            <SourceChips sourceIds={activeGuide.sourceIds} />
+            <div className="flex flex-wrap items-center gap-1">
+              <SourceChips sourceIds={activeGuide.sourceIds} />
+              <ExplainInfoButton className="-my-2" explanation={{
+                title: 'Sources',
+                meaning: 'Where this chapter information came from — guides and community research credited by name.',
+                action: 'Tap a source chip to open the original page in a new tab if you want more detail.',
+              }} />
+            </div>
           </div>
         </GlassBottomSheet>
       )}

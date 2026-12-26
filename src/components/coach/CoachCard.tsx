@@ -4,7 +4,7 @@ import type { NavSection, TrackerState } from '../../types';
 import { analyseCoach, loadCoachMemory } from '../../utils/coach';
 import { formatMinutesCompact } from '../../utils/fastQueue';
 import type { TrackerAnalytics } from '../../utils/progress';
-import { Explainable } from '../common/Explain';
+import { Explainable, ExplainInfoButton } from '../common/Explain';
 
 /** On-device Coach card: live analysis, ETA, fatigue, alerts, session plan.
  *  No LLM/API — pure local rules over tracker state + learned pace. */
@@ -26,9 +26,13 @@ export function CoachCard({
     <section className="glass-card p-5 space-y-3" aria-label="Coach">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary-ink)]">
+          <Explainable className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary-ink)]" explanation={{
+            title: 'Coach · on-device',
+            meaning: 'The Coach analyses your progress, pace, county and burnout risk with rules that run entirely on this device. It is not a chatbot and sends nothing anywhere.',
+            action: 'Follow its headline and session plan, or turn Coach off in Settings.',
+          }}>
             <BrainCircuit className="h-3.5 w-3.5" /> Coach · on-device
-          </div>
+          </Explainable>
           <Explainable className="mt-1 block w-full" explanation={{
             title: 'Coach headline',
             meaning: `This is the Coach's main advice right now: “${coach.headline}” It looks at your progress, trophies, county, pace and burnout risk, all on this device.`,
@@ -49,13 +53,19 @@ export function CoachCard({
         </Explainable>
       </div>
 
-      <div className="h-2 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10" aria-hidden>
-        <div
-          className="h-full rounded-full bg-[var(--accent-primary)] transition-all"
-          style={{ width: `${coach.fatigueScore}%` }}
-        />
-      </div>
-      <p className="text-[11px] text-[var(--text-muted)]">{coach.fatigueReason}</p>
+      <Explainable className="block w-full" explanation={{
+        title: 'Burnout bar',
+        meaning: `The bar fills with burnout risk (${coach.fatigueScore}/100, ${coach.fatigueLevel}). ${coach.fatigueReason}`,
+        action: 'Above 45, Fast automatically gives smaller, varied chunks. A break also brings it down.',
+      }}>
+        <span className="block h-2 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10" aria-hidden>
+          <span
+            className="block h-full rounded-full bg-[var(--accent-primary)] transition-all"
+            style={{ width: `${coach.fatigueScore}%` }}
+          />
+        </span>
+        <span className="mt-2 block text-[11px] text-[var(--text-muted)]">{coach.fatigueReason}</span>
+      </Explainable>
 
       <div className="grid grid-cols-2 gap-2 text-xs">
         <Explainable className="glass-well rounded-2xl px-3 py-2 w-full" explanation={{
@@ -121,13 +131,18 @@ export function CoachCard({
       )}
 
       {onNavigate && (
-        <div className="flex gap-2">
-          <button onClick={() => onNavigate('fast')} className="glass-primary min-h-11 flex-1 px-4 text-sm font-bold">
+        <div className="flex items-center gap-2">
+          <button onClick={() => onNavigate('fast')} className="glass-primary min-h-11 min-w-0 flex-1 px-4 text-sm font-bold">
             Do next chunk
           </button>
-          <button onClick={() => onNavigate('sweep')} className="glass-pill min-h-11 flex-1 px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5">
-            <Compass className="h-4 w-4" /> County sweep
+          <button onClick={() => onNavigate('sweep')} className="glass-pill min-h-11 min-w-0 flex-1 px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5">
+            <Compass className="h-4 w-4 shrink-0" /> County sweep
           </button>
+          <ExplainInfoButton className="-mx-1" explanation={{
+            title: 'Coach actions',
+            meaning: '“Do next chunk” opens Fast with one small task chosen for you. “County sweep” opens Sweep to clear your focus county area by area. Both share the same progress.',
+            action: 'Pick Fast for guided play, Sweep for exploring one county.',
+          }} />
         </div>
       )}
     </section>
