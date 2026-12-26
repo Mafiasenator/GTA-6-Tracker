@@ -127,7 +127,13 @@ export function CountySweepView(props: Props) {
   const next = current ? nextStop(current, state, resume.x != null ? { x: resume.x, y: resume.y ?? 0 } : null) : null;
 
   if (!dataPins.length) {
-    return <div className="glass-card p-8 text-center text-xs text-[var(--text-muted)]">Loading county sweep…</div>;
+    return (
+      <Explainable className="glass-card block w-full p-8 text-center text-xs text-[var(--text-muted)]" explanation={{
+        title: 'Loading county sweep',
+        meaning: 'The full map pin list is loading so items can be grouped by county.',
+        action: 'Wait a moment. If it never loads, check your connection and reopen Sweep.',
+      }}>Loading county sweep…</Explainable>
+    );
   }
 
   return (
@@ -154,12 +160,16 @@ export function CountySweepView(props: Props) {
       </Explainable>
 
       {coach.enabled && coach.countyFocus && (
-        <div className="glass-well rounded-2xl px-3.5 py-2.5 text-xs" aria-label="Coach county focus">
+        <Explainable className="glass-well block w-full rounded-2xl px-3.5 py-2.5 text-xs" ariaLabel="Explain Coach county focus" explanation={{
+          title: 'Coach county focus',
+          meaning: `The Coach suggests ${coach.countyFocus.name} next. Burnout risk is ${coach.fatigueScore}/100 (${coach.fatigueLevel}); ${coach.sessionPlan.summary}`,
+          action: 'Sweep that county below, or ignore it and play anywhere — ticks still sync everywhere.',
+        }}>
           <span className="font-semibold">Coach: </span>
           <span className="text-[var(--text-muted)]">
             {coach.headline} · burnout risk {coach.fatigueScore}/100 ({coach.fatigueLevel}) · {coach.sessionPlan.summary}
           </span>
-        </div>
+        </Explainable>
       )}
 
       {next && current && (
@@ -169,8 +179,8 @@ export function CountySweepView(props: Props) {
             {isMissablePin(next) && <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"><AlertTriangle className="h-3.5 w-3.5" /> Missable</span>}
             <ExplainInfoButton className="ml-auto -my-2" explanation={{
               title: 'Next stop',
-              meaning: `The nearest remaining item in ${current.name}, with missable items first so you do not lose them. “Approximate” means the pin position is community-estimated, not exact.`,
-              action: 'Go there in game, then tap “Mark done — next”. Tap Map to see exactly where it is.',
+              meaning: `The nearest remaining item in ${current.name}, with missable items first so you do not lose them. The icon is its type, and “Approximate” means the pin position is community-estimated, not exact. “Missable” means it can be lost after a story point.`,
+              action: 'Go there in game, then tap “Mark done — next” to tick it and get the following stop. Tap Map to see exactly where it is.',
             }} />
           </div>
           <div className="mt-2 flex items-center gap-3">
@@ -232,8 +242,8 @@ export function CountySweepView(props: Props) {
           </button>
           <ExplainInfoButton className="-mx-1" explanation={{
             title: 'Sweep filters',
-            meaning: 'Search finds items by name. Category shows one type. Hide done hides ticked items. Platinum only shows just items needed for trophies.',
-            action: 'Turn Platinum only on if you are trophy hunting; turn it off for full 100% sweeping.',
+            meaning: 'Search finds items by name, type or area. The category dropdown shows one type, like collectibles. Hide done hides ticked items. Platinum only shows just items needed for trophies. Filters only change what you see, never your progress.',
+            action: 'Turn Platinum only on if you are trophy hunting; turn it off for full 100% sweeping. Set category back to All categories to see everything.',
           }} />
         </div>
       </div>
@@ -244,11 +254,12 @@ export function CountySweepView(props: Props) {
         const shown = filtered.slice(0, visibleCount);
         return (
           <section key={group.id} className="glass-card overflow-hidden rounded-3xl" aria-label={group.name}>
+            <div className="flex items-center">
             <button
               type="button"
               aria-expanded={isOpen}
               onClick={() => { setExpanded(isOpen ? '' : group.id); setVisibleCount(PAGE); persist({ countyId: group.id }); }}
-              className="flex min-h-[64px] w-full items-center gap-3 p-4 text-left"
+              className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 p-4 pr-1 text-left"
             >
               <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: group.color }} />
               <span className="min-w-0 flex-1">
@@ -263,9 +274,21 @@ export function CountySweepView(props: Props) {
               <span className="shrink-0 text-sm font-bold tabular-nums">{group.percent}%</span>
               <ChevronDown className={`h-5 w-5 shrink-0 transition ${isOpen ? 'rotate-180' : ''}`} />
             </button>
+            <ExplainInfoButton className="-mx-1" explanation={{
+              title: `${group.name} county`,
+              meaning: `${group.found.toLocaleString()} of ${group.total.toLocaleString()} items done here (${group.percent}%), ${group.remaining.toLocaleString()} remaining.${current?.id === group.id ? ' “Current” means this is the southernmost county with items left, so sweep it next.' : ''} The coloured dot and bar are just this county's colour.`,
+              action: isOpen ? 'Tap the county name to collapse it. Tick items below as you find them.' : 'Tap the county name to open its item list.',
+            }} />
+            </div>
             {isOpen && (
               <div className="border-t border-[var(--border-hairline)]">
-                {shown.length === 0 && <p className="p-4 text-sm text-[var(--text-muted)]">Nothing matches here.</p>}
+                {shown.length === 0 && (
+                  <Explainable className="block w-full p-4 text-sm text-[var(--text-muted)]" explanation={{
+                    title: 'Nothing matches here',
+                    meaning: 'No items in this county match your search and filters. They may all be done, or hidden by Hide done / Platinum only / category.',
+                    action: 'Clear the search, set category to All, or turn Hide done and Platinum only off.',
+                  }}>Nothing matches here.</Explainable>
+                )}
                 {shown.map((pin) => {
                   const found = isPinFound(pin, state, hiddenSet);
                   return (
@@ -281,7 +304,11 @@ export function CountySweepView(props: Props) {
                         <Check className="h-5 w-5" strokeWidth={3} />
                       </button>
                       <CategoryIcon category={pin.category} size={32} done={found} />
-                      <div className="min-w-0 flex-1">
+                      <Explainable className="min-w-0 flex-1" ariaLabel={`Explain ${pin.title}`} explanation={{
+                        title: pin.title,
+                        meaning: `${PIN_CATEGORY_META[pin.category].label}${pin.region ? ` in ${pin.region}` : ''}, in ${group.name}. ${found ? 'Already ticked as done.' : 'Not done yet.'}${pin.isApprox ? ' Approximate: the pin position is community-estimated, not exact.' : ''}${isPlatinumPin(pin, platinumIds, PIN_CATEGORY_META[pin.category]?.linkedChecklistId) ? ' Trophy: needed for a trophy / Platinum.' : ''}${isMissablePin(pin) ? ' Missable: it can be lost after a story point, so get it soon.' : ''}`,
+                        action: 'Tap the round tick to mark it done or undo it. Tap the map pin button to see it on the Map. Ticks sync Map, 100% and Fast.',
+                      }}>
                         <div className={`break-words text-sm font-semibold leading-snug ${found ? 'line-through opacity-55' : ''}`}>{pin.title}</div>
                         <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-[var(--text-muted)]">
                           <span>{PIN_CATEGORY_META[pin.category].label}</span>
@@ -290,7 +317,7 @@ export function CountySweepView(props: Props) {
                           {isPlatinumPin(pin, platinumIds, PIN_CATEGORY_META[pin.category]?.linkedChecklistId) && <span className="font-bold text-[var(--accent-secondary-ink)]">· Trophy</span>}
                           {isMissablePin(pin) && <span className="inline-flex items-center gap-0.5 font-bold text-amber-600 dark:text-amber-400"><AlertTriangle className="h-3 w-3" /> Missable</span>}
                         </div>
-                      </div>
+                      </Explainable>
                       <button
                         type="button"
                         onClick={() => props.onShowOnMap(pin.id)}
@@ -303,9 +330,16 @@ export function CountySweepView(props: Props) {
                   );
                 })}
                 {filtered.length > shown.length && (
-                  <button type="button" onClick={() => setVisibleCount((v) => v + PAGE)} className="min-h-11 w-full text-sm font-bold text-[var(--accent-primary-ink)]">
-                    Show more ({shown.length.toLocaleString()} of {filtered.length.toLocaleString()})
-                  </button>
+                  <div className="flex items-center">
+                    <button type="button" onClick={() => setVisibleCount((v) => v + PAGE)} className="min-h-11 min-w-0 flex-1 text-sm font-bold text-[var(--accent-primary-ink)]">
+                      Show more ({shown.length.toLocaleString()} of {filtered.length.toLocaleString()})
+                    </button>
+                    <ExplainInfoButton explanation={{
+                      title: 'Show more',
+                      meaning: `Only the first ${shown.length.toLocaleString()} matching items are shown so the list stays fast. ${filtered.length.toLocaleString()} match in total.`,
+                      action: 'Tap Show more to load the next batch, or use search/category to narrow the list.',
+                    }} />
+                  </div>
                 )}
               </div>
             )}

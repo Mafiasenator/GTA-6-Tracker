@@ -16,6 +16,7 @@ import {
 import type { CloudSyncStatus } from '../../hooks/useCloudSync';
 import type { User } from 'firebase/auth';
 import { formatDateTime } from '../../utils/format';
+import { Explainable, ExplainInfoButton } from '../common/Explain';
 
 interface CloudSyncCardProps {
   user: User | null;
@@ -69,30 +70,53 @@ export function CloudSyncCard({
 
   const BadgeIcon = badge.icon;
 
+  const statusExplanation = {
+    synced: { title: 'Status: Synced', meaning: 'Your latest progress is safely backed up to your Google account and matches this device.', action: 'No action needed. Open the app on another device with the same account to continue there.' },
+    syncing: { title: 'Status: Syncing', meaning: 'Your progress is being uploaded or downloaded right now.', action: 'Wait a few seconds and keep the app open. Do not sign out mid-sync.' },
+    connecting: { title: 'Status: Connecting', meaning: 'The app is talking to Google to sign you in or reconnect your account.', action: 'Finish the Google sign-in popup if one appeared, then wait for Synced.' },
+    offline: { title: 'Status: Offline', meaning: 'No internet connection, so changes are saved on this device only for now. Nothing is lost.', action: 'Reconnect to the internet and syncing resumes by itself, or tap Sync Now once you are back online.' },
+    error: { title: 'Status: Error', meaning: 'The last sync attempt failed. Your progress on this device is still saved locally.', action: 'Read the red message below, check your connection, then tap Sync Now. Export a backup in Settings to be extra safe.' },
+    signed_out: { title: 'Status: Not signed in', meaning: 'Progress lives only on this device. If you lose the phone or clear browser data, it cannot be recovered.', action: 'Tap Sign in with Google to back up automatically and use the tracker on other devices.' },
+  }[status === 'synced' || status === 'syncing' || status === 'connecting' || status === 'offline' || status === 'error' ? status : 'signed_out'];
+
   return (
     <section className="glass-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-secondary-ink)]">
-            <Cloud className="h-3.5 w-3.5" />
-            Cloud Sync
+        <div className="flex items-start gap-1">
+          <div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-secondary-ink)]">
+              <Cloud className="h-3.5 w-3.5" />
+              Cloud Sync
+            </div>
+            <h3 className="mt-0.5 text-base font-bold tracking-tight">Google Account &amp; Sync</h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Automatically backs up your progress, notes, pins, and journal across all devices.
+            </p>
           </div>
-          <h3 className="mt-0.5 text-base font-bold tracking-tight">Google Account &amp; Sync</h3>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            Automatically backs up your progress, notes, pins, and journal across all devices.
-          </p>
+          <ExplainInfoButton className="-mt-2 shrink-0" explanation={{
+            title: 'Google Account & Sync',
+            meaning: 'Signing in with Google keeps one cloud copy of your progress, notes, pins and journal, so every device shows the same tracker and a lost phone does not mean lost progress.',
+            action: 'Sign in once and syncing is automatic. You can sign out or delete the cloud copy any time below.',
+          }} />
         </div>
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${badge.cls}`}>
-          <BadgeIcon className={`h-3 w-3 ${status === 'syncing' || status === 'connecting' ? 'animate-spin' : ''}`} />
-          {badge.label}
-        </span>
+        <Explainable className="shrink-0 rounded-full" explanation={statusExplanation}>
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${badge.cls}`}>
+            <BadgeIcon className={`h-3 w-3 ${status === 'syncing' || status === 'connecting' ? 'animate-spin' : ''}`} />
+            {badge.label}
+          </span>
+        </Explainable>
       </div>
 
       {!user ? (
         <div className="glass-well flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl p-4">
-          <div className="text-xs text-[var(--text-secondary)] leading-relaxed">
+          <Explainable className="text-xs text-[var(--text-secondary)] leading-relaxed" explanation={{
+            title: 'Why sign in?',
+            meaning: 'Without sign-in, progress exists only in this browser on this device. With Google sign-in it backs up automatically and follows you to iPhone, tablet and desktop.',
+            action: 'Tap Sign in with Google and pick your account. Only your tracker data is stored — no ads, no selling data.',
+          }}>
             Sign in with Google to sync your progress seamlessly between iPhone, tablet, and desktop.
-          </div>
+          </Explainable>
+          <span className="inline-flex items-center gap-1 shrink-0">
           <button
             onClick={onSignIn}
             disabled={status === 'connecting'}
@@ -101,11 +125,21 @@ export function CloudSyncCard({
             <GoogleGLogo className="h-4 w-4" />
             {status === 'connecting' ? 'Opening Google…' : 'Sign in with Google'}
           </button>
+          <ExplainInfoButton explanation={{
+            title: 'Sign in with Google',
+            meaning: 'Opens Google sign-in so the tracker can back up to your account. The app never sees your Google password.',
+            action: 'Tap it, choose your Google account, and wait for the Synced badge. Cancel in the popup if you change your mind.',
+          }} />
+          </span>
         </div>
       ) : (
         <div className="space-y-3">
           <div className="glass-well flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl p-3.5">
-            <div className="flex items-center gap-3 min-w-0">
+            <Explainable className="flex items-center gap-3 min-w-0" explanation={{
+              title: 'Signed-in account',
+              meaning: `Progress syncs to ${user.email ?? 'this Google account'}${lastSyncedAt ? `, last synced ${formatDateTime(lastSyncedAt)}` : ''}. The name and photo come from your Google profile.`,
+              action: 'Make sure this is the account you use on your other devices. Sign out below to switch accounts.',
+            }}>
               {user.photoURL ? (
                 <img
                   src={user.photoURL}
@@ -125,24 +159,38 @@ export function CloudSyncCard({
                   {lastSyncedAt ? ` · ${formatDateTime(lastSyncedAt)}` : ''}
                 </div>
               </div>
-            </div>
+            </Explainable>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                onClick={onSyncNow}
-                disabled={status === 'syncing'}
-                className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${status === 'syncing' ? 'animate-spin' : ''}`} />
-                Sync Now
-              </button>
-              <button
-                onClick={onSignOut}
-                className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)]"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign Out
-              </button>
+              <span className="inline-flex items-center gap-1">
+                <button
+                  onClick={onSyncNow}
+                  disabled={status === 'syncing'}
+                  className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-semibold"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${status === 'syncing' ? 'animate-spin' : ''}`} />
+                  Sync Now
+                </button>
+                <ExplainInfoButton explanation={{
+                  title: 'Sync Now',
+                  meaning: 'Backs up to the cloud immediately instead of waiting for the automatic sync, and pulls down anything newer from your other devices.',
+                  action: 'Tap it before switching devices or after coming back online. Wait for the Synced badge.',
+                }} />
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <button
+                  onClick={onSignOut}
+                  className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
+                </button>
+                <ExplainInfoButton explanation={{
+                  title: 'Sign Out',
+                  meaning: 'Stops syncing on this device and clears the signed-in session. Your cloud copy and local progress are not deleted.',
+                  action: 'Tap Sign Out on a shared device or to switch Google accounts. Sign back in to resume syncing.',
+                }} />
+              </span>
             </div>
           </div>
 
@@ -157,35 +205,44 @@ export function CloudSyncCard({
                     onDeleteCloudCopy();
                     setConfirmDelete(false);
                   }}
-                  className="rounded-full bg-rose-500 px-3.5 py-1.5 text-xs font-semibold text-white"
+                  className="min-h-11 rounded-full bg-rose-500 px-3.5 text-xs font-semibold text-white"
                 >
                   Delete
                 </button>
                 <button
                   onClick={() => setConfirmDelete(false)}
-                  className="glass-pill px-3.5 py-1.5 text-xs font-semibold"
+                  className="glass-pill min-h-11 px-3.5 text-xs font-semibold"
                 >
                   Cancel
                 </button>
               </div>
             </div>
           ) : (
-            <div className="flex justify-end">
+            <div className="flex items-center justify-end gap-1">
               <button
                 onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-500 hover:underline"
+                className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-rose-500 hover:underline"
               >
                 <Trash2 className="h-3.5 w-3.5" /> Delete cloud save
               </button>
+              <ExplainInfoButton explanation={{
+                title: 'Delete cloud save',
+                meaning: 'Permanently removes the backed-up copy stored under your Google account. Progress on this device stays, but other devices lose their cloud copy.',
+                action: 'Export a backup first. Tap Delete cloud save only if you truly want the cloud copy gone — you will be asked to confirm.',
+              }} />
             </div>
           )}
         </div>
       )}
 
       {errorMsg && (
-        <div className="rounded-2xl bg-rose-500/12 border border-rose-500/25 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
+        <Explainable className="block w-full rounded-2xl bg-rose-500/12 border border-rose-500/25 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300" explanation={{
+          title: 'Sync error message',
+          meaning: 'Something stopped the last sync — usually no connection, a closed sign-in popup, or a temporary service problem. Local progress is still saved on this device.',
+          action: 'Check your connection and tap Sync Now. If it keeps failing, export a JSON backup in Settings below.',
+        }}>
           {errorMsg}
-        </div>
+        </Explainable>
       )}
     </section>
   );

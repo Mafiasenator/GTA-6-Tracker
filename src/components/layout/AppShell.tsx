@@ -47,6 +47,7 @@ import type { TrackerAnalytics } from '../../utils/progress';
 import type { CloudSyncStatus } from '../../hooks/useCloudSync';
 import type { User } from 'firebase/auth';
 import { useScrollMetrics } from '../common/ScrollReveal';
+import { Explainable, ExplainInfoButton, type Explanation } from '../common/Explain';
 import {
   GlassTabBar,
   triggerHaptic,
@@ -104,6 +105,18 @@ const MOBILE_TABS: GlassTabItem<NavSection>[] = [
   { id: 'sweep', label: 'Sweep', icon: Route },
   { id: 'map', label: 'Map', icon: MapIcon },
 ];
+
+const NAV_EXPLAIN: Record<NavSection, Explanation> = {
+  dashboard: { title: 'Home tab', meaning: 'Your overview: overall progress, daily goal, Coach advice and what to do next.', action: 'Start here each session, then tap “What do I do now?” if you are unsure.' },
+  fast: { title: 'Fast tab', meaning: 'Fast gives you one small task at a time, chosen for good progress per minute and mixed up so you do not burn out.', action: 'Do the chunk it shows, tap Done, and it gives you the next one.' },
+  checklist: { title: '100% tab', meaning: 'The 35 weighted Story 100% goals. Story counts 77%, world activities 20% and discovery 3%.', action: 'Tick goals here as you finish them, or let Fast choose chunks for you.' },
+  trophies: { title: 'Trophy tab', meaning: 'All 55 PS5 trophies, including hidden and missable ones. Platinum unlocks when the other 54 are done.', action: 'Tap a trophy to see how to unlock it. Check missable ones before big story missions.' },
+  sweep: { title: 'Sweep tab', meaning: 'Every collectible and activity grouped by county, south to north, so you can clear the map area by area. Main missions are not included.', action: 'Open your current county, do the next stop, and tick items as you find them.' },
+  map: { title: 'Map tab', meaning: 'The interactive Leonida map with every pin: collectibles, activities, shops and secrets.', action: 'Filter by type, tap a pin for details, and tick it when found.' },
+  guides: { title: 'Guides tab', meaning: 'Walkthroughs, the manual-save plan for missable trophies, and reference material.', action: 'Read the save plan before story turning points so nothing is lost.' },
+  legal: { title: 'Legal', meaning: 'Privacy, licences and credits. This is an unofficial fan-made tracker, not affiliated with Rockstar Games.', action: 'Nothing to do here unless you want to check how your data is handled.' },
+  settings: { title: 'Settings', meaning: 'Theme, sound, spoiler-free mode, Platinum focus, cloud sync and backup export/import.', action: 'Sign in here to sync, and export a backup now and then.' },
+};
 
 export function AppShell({
   activeSection,
@@ -174,6 +187,12 @@ export function AppShell({
                 <div className="text-[11px] text-[var(--text-muted)] truncate">All sections &amp; controls</div>
               </div>
             </div>
+            <div className="flex items-center shrink-0">
+            <ExplainInfoButton explanation={{
+              title: 'Menu',
+              meaning: 'Every section of the tracker, plus quick controls and cloud sync. The bottom tabs are shortcuts to the six main sections: Home, Fast, 100%, Trophy, Sweep and Map. Tap the ? beside any section below to learn what it does.',
+              action: 'Tap a section name to go there. Tap ✕ or outside the menu to close it.',
+            }} />
             <button
               onClick={() => {
                 playSfx('toggleOff');
@@ -184,35 +203,44 @@ export function AppShell({
             >
               <X className="h-4.5 w-4.5" />
             </button>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 pwa-scroll-contain">
             {/* Compact Progress Overview */}
             <div className="glass-well rounded-2xl p-3.5 grid grid-cols-2 gap-3">
-              <div>
-                <div className="text-[11px] font-medium text-[var(--text-muted)]">Story 100%</div>
+              <Explainable className="block w-full" explanation={{
+                title: 'Story 100% (menu)',
+                meaning: `You are at ${analytics.story100WeightedPercent.toFixed(1)}% story completion. Story tasks count most, then world activities, then discovery.`,
+                action: 'Open the 100% section below to see the goals, or Fast for one chunk at a time.',
+              }}>
+                <span className="block text-[11px] font-medium text-[var(--text-muted)]">Story 100%</span>
                 <div className="text-xl font-bold tabular-nums mt-0.5">
                   {analytics.story100WeightedPercent.toFixed(1)}%
                 </div>
-                <div className="mt-1.5 h-1.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full rounded-full"
+                <span className="mt-1.5 block h-1.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                  <span
+                    className="block h-full rounded-full"
                     style={{ width: `${Math.min(100, analytics.story100WeightedPercent)}%`, background: 'var(--accent-tertiary)' }}
                   />
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] font-medium text-[var(--text-muted)]">Trophies</div>
+                </span>
+              </Explainable>
+              <Explainable className="block w-full" explanation={{
+                title: 'Trophies (menu)',
+                meaning: `${analytics.trophiesUnlocked} of ${analytics.trophiesTotal} trophies unlocked. Platinum comes automatically when the other 54 are done.`,
+                action: 'Open Trophies below to see what is left, missable ones first.',
+              }}>
+                <span className="block text-[11px] font-medium text-[var(--text-muted)]">Trophies</span>
                 <div className="text-xl font-bold tabular-nums mt-0.5">
                   {analytics.trophiesUnlocked}/{analytics.trophiesTotal}
                 </div>
-                <div className="mt-1.5 h-1.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full rounded-full"
+                <span className="mt-1.5 block h-1.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                  <span
+                    className="block h-full rounded-full"
                     style={{ width: `${Math.min(100, analytics.trophiesPercent)}%`, background: 'var(--accent-secondary)' }}
                   />
-                </div>
-              </div>
+                </span>
+              </Explainable>
             </div>
 
             {/* Navigation Groups (>=48px targets) */}
@@ -222,8 +250,17 @@ export function AppShell({
                 const items = NAV_ITEMS.filter((i) => i.group === group);
                 return (
                   <div key={group} className="space-y-1">
-                    <div className="px-2 text-[11px] font-semibold text-[var(--text-muted)]">
-                      {title}
+                    <div className="flex items-center justify-between px-2">
+                      <span className="text-[11px] font-semibold text-[var(--text-muted)]">{title}</span>
+                      <ExplainInfoButton className="-my-2" explanation={{
+                        title: `${title} sections`,
+                        meaning: group === 'core'
+                          ? 'The completion sections: Home, Fast, 100%, Trophies and Sweep. These are also the first five bottom tabs.'
+                          : group === 'explore'
+                            ? 'Explore sections: the Map (also a bottom tab) and Guides with walkthroughs and the save plan.'
+                            : 'Library sections: Legal info and Settings for theme, sync and backups.',
+                        action: 'Tap a section to open it, or its ? to learn what it does first.',
+                      }} />
                     </div>
                     {items.map((item, idx) => {
                       const Icon = item.icon;
@@ -235,8 +272,8 @@ export function AppShell({
                             ? `${analytics.trophiesUnlocked}/${analytics.trophiesTotal}`
                             : null;
                       return (
+                        <div key={item.id} className="flex items-center">
                         <button
-                          key={item.id}
                           style={{ animationDelay: `${(gi * 3 + idx) * 14}ms` }}
                           onClick={() => {
                             triggerHaptic('light');
@@ -244,7 +281,7 @@ export function AppShell({
                             onNavigate(item.id);
                             setMobileDrawerOpen(false);
                           }}
-                          className={`drawer-item-stagger w-full min-h-[48px] flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-[14px] font-medium transition ${
+                          className={`drawer-item-stagger min-w-0 flex-1 min-h-[48px] flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-[14px] font-medium transition ${
                             active
                               ? 'bg-[var(--glass-tab-indicator)] text-[var(--accent-primary-ink)] font-semibold shadow-sm'
                               : 'text-[var(--text-secondary)] hover:bg-[var(--hover-btn-bg)]'
@@ -260,6 +297,8 @@ export function AppShell({
                             </span>
                           )}
                         </button>
+                        <ExplainInfoButton className="-mx-1" explanation={NAV_EXPLAIN[item.id]} />
+                        </div>
                       );
                     })}
                   </div>
@@ -269,8 +308,13 @@ export function AppShell({
 
             {/* Quick Controls (>=48px targets) */}
             <div className="pt-3 border-t border-[var(--border-hairline)] space-y-2">
-              <div className="px-2 text-[11px] font-semibold text-[var(--text-muted)]">
-                Quick Controls
+              <div className="flex items-center justify-between px-2">
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Quick Controls</span>
+                <ExplainInfoButton className="-my-2" explanation={{
+                  title: 'Quick Controls',
+                  meaning: `Spoiler-Free hides hidden trophy details and secret pins (now ${spoilerFree ? 'on' : 'off'}). Theme cycles light, dark and system (now ${theme}). Sound turns tap sounds on or off (now ${soundEnabled ? 'on' : 'off'}). Compact makes list rows shorter (now ${compactMode ? 'on' : 'off'}).`,
+                  action: 'Tap any control to change it. Changes apply straight away and are saved.',
+                }} />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -348,28 +392,44 @@ export function AppShell({
                 </button>
                 <button
                   onClick={onCloudSyncNow}
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   aria-label="Sync Now"
                 >
                   <RefreshCw className={`h-4 w-4 ${cloudStatus === 'syncing' ? 'animate-spin' : ''}`} />
                 </button>
+                <ExplainInfoButton className="-mx-1" explanation={{
+                  title: 'Cloud sync',
+                  meaning: 'You are signed in, so your progress backs up to the cloud and follows you to other devices. “Synced” means everything is saved; “Syncing” means it is saving now; “Offline” means it will save when you are back online.',
+                  action: 'Tap your name for sync settings, or the round arrow to sync right now.',
+                }} />
               </div>
             ) : !authReady ? (
-              <div className="flex items-center justify-center gap-2 rounded-2xl glass-well px-3 py-3 text-xs text-[var(--text-muted)]">
+              <Explainable className="flex w-full items-center justify-center gap-2 rounded-2xl glass-well px-3 py-3 text-xs text-[var(--text-muted)]" explanation={{
+                title: 'Connecting…',
+                meaning: 'The tracker is checking whether you are signed in for cloud sync. Your progress on this device is safe either way.',
+                action: 'Wait a moment. If it stays like this, check your internet connection.',
+              }}>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span>Connecting…</span>
-              </div>
+              </Explainable>
             ) : (
+              <div className="flex items-center gap-1">
               <button
                 onClick={() => {
                   setMobileDrawerOpen(false);
                   onCloudSignIn();
                 }}
-                className="w-full min-h-[48px] glass-primary py-3 text-xs font-semibold flex items-center justify-center gap-2"
+                className="min-w-0 flex-1 min-h-[48px] glass-primary py-3 text-xs font-semibold flex items-center justify-center gap-2"
               >
                 <CloudOff className="h-4 w-4" />
                 Sign in with Google
               </button>
+              <ExplainInfoButton className="-mx-1" explanation={{
+                title: 'Sign in to sync',
+                meaning: 'Right now progress is saved only on this device. Signing in with Google backs it up to the cloud and syncs it across devices.',
+                action: 'Tap Sign in with Google. You can also export a backup file in Settings instead.',
+              }} />
+              </div>
             )}
           </div>
         </div>
@@ -422,7 +482,7 @@ export function AppShell({
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 onClick={() => onNavigate('dashboard')}
-                className="flex h-10 w-10 items-center justify-center rounded-[13px] glass-primary text-xs font-bold shrink-0 active:scale-95 transition"
+                className="flex h-11 w-11 items-center justify-center rounded-[13px] glass-primary text-xs font-bold shrink-0 active:scale-95 transition"
                 aria-label="Go to Overview"
               >
                 VI
@@ -441,6 +501,11 @@ export function AppShell({
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
+              <ExplainInfoButton className="-mx-2" explanation={{
+                title: `${activeItem.label} screen`,
+                meaning: `${NAV_EXPLAIN[activeSection].meaning} The magnifier searches tasks, trophies, map pins and guides. The menu button opens every section and quick controls. The VI badge goes Home. The bottom tabs switch between Home, Fast, 100%, Trophy, Sweep and Map.`,
+                action: NAV_EXPLAIN[activeSection].action,
+              }} />
               {!isMapView && (
               <button
                 onClick={() => {
@@ -497,11 +562,15 @@ export function AppShell({
 
           {syncError && !isMapView && (
             <div className="mt-4 rounded-2xl border border-rose-500/25 bg-rose-500/12 backdrop-blur-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-700 dark:text-rose-200">
-              <span>{syncError}</span>
+              <Explainable className="min-w-0" explanation={{
+                title: 'Sync problem',
+                meaning: 'Your latest changes could not be saved to the cloud. They are still saved on this device, so nothing is lost.',
+                action: 'Check your internet, then tap Retry. If it keeps failing, export a backup in Settings.',
+              }}><span>{syncError}</span></Explainable>
               {cloudUser && (
                 <button
                   onClick={onCloudSyncNow}
-                  className="rounded-full bg-rose-500/20 px-3 py-1 font-semibold hover:bg-rose-500/30 transition"
+                  className="min-h-11 rounded-full bg-rose-500/20 px-3 py-1 font-semibold hover:bg-rose-500/30 transition"
                 >
                   Retry
                 </button>
@@ -512,14 +581,18 @@ export function AppShell({
           {/* Slim Guest Mode Notice (rendered below hero content to guarantee zero CLS on auth resolve) */}
           {authReady && !cloudUser && !isMapView && (
             <div className="mt-6 glass-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3">
-              <div className="min-w-0">
+              <Explainable className="min-w-0" explanation={{
+                title: 'Saved on this device',
+                meaning: 'You are not signed in, so progress lives only in this browser on this phone. Clearing browser data would erase it.',
+                action: 'Tap Sign In to sync to the cloud, or export a backup file in Settings.',
+              }}>
                 <span className="text-xs font-medium text-[var(--text-secondary)]">
                   Saved on this device. Sign in to sync.
                 </span>
-              </div>
+              </Explainable>
               <button
                 onClick={onCloudSignIn}
-                className="glass-primary shrink-0 min-h-[38px] px-3.5 py-1.5 text-xs font-semibold"
+                className="glass-primary shrink-0 min-h-11 px-3.5 py-1.5 text-xs font-semibold"
               >
                 Sign In
               </button>
@@ -528,11 +601,15 @@ export function AppShell({
 
           {!isMapView && (
             <footer className="mt-10 pt-4 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-              <span>Unofficial fan-made companion · Not affiliated with Rockstar Games.</span>
+              <Explainable className="min-w-0" explanation={{
+                title: 'Unofficial fan tracker',
+                meaning: 'This tracker is made by a fan. It is not made by or affiliated with Rockstar Games or Take-Two.',
+                action: 'Tap Privacy & Legal for privacy, licences and credits.',
+              }}><span>Unofficial fan-made companion · Not affiliated with Rockstar Games.</span></Explainable>
               <div className="flex items-center gap-4">
                 <button
                   onClick={() => onNavigate('legal')}
-                  className="font-medium hover:text-[var(--text-primary)] transition"
+                  className="min-h-11 font-medium hover:text-[var(--text-primary)] transition"
                 >
                   Privacy &amp; Legal
                 </button>

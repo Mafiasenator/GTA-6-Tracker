@@ -255,9 +255,15 @@ export function Fast100View({
                 </span>
               </Explainable>
             </div>
-            <div className="text-[11px] text-[var(--text-muted)] px-0.5 tabular-nums">
+            <Explainable className="block w-full px-0.5 text-[11px] text-[var(--text-muted)] tabular-nums" explanation={{
+              title: platStats ? 'Platinum session' : 'Session time',
+              meaning: platStats
+                ? `Platinum focus is on: ${platStats.remaining} trophies left, about ${formatMinutesCompact(platStats.etaMinutes)} at your pace. Fast gives one trophy chunk at a time, mixed to avoid burnout.`
+                : `About ${formatMinutesCompact(sessionMinutesDone)} of your ${formatMinutesCompact(coach.sessionMinutes)} session used, based on chunk estimates. Fast gives one chunk at a time, mixed to avoid burnout.`,
+              action: 'Change session length in Filters. Stopping early is fine — progress is saved.',
+            }}>
               {platStats ? `Platinum focus · ${platStats.remaining} trophies left · ~${formatMinutesCompact(platStats.etaMinutes)} to Platinum` : `~${formatMinutesCompact(sessionMinutesDone)} of ${formatMinutesCompact(coach.sessionMinutes)} session`} · one chunk at a time, mixed to avoid burnout
-            </div>
+            </Explainable>
           </div>
         </div>
       </GlassCard>
@@ -308,10 +314,17 @@ export function Fast100View({
           action: wakeLocked ? 'Tap Awake to let the screen sleep normally again.' : 'Tap Wake before a session; tap Awake when you stop.',
         }} />
         {canUndo && (
+          <>
           <button type="button" onClick={onUndo} aria-label="Undo last action"
             className="shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full glass-pill active:scale-95 transition">
             <Undo2 className="h-4 w-4" />
           </button>
+          <ExplainInfoButton className="-mx-2.5" explanation={{
+            title: 'Undo',
+            meaning: 'Undoes your last tick or change, in case you tapped Done by mistake.',
+            action: 'Tap the arrow to undo. It only goes back one step.',
+          }} />
+          </>
         )}
         </div>
       </div>
@@ -319,16 +332,29 @@ export function Fast100View({
       {snoozedIds.size > 0 && (
         <div className="glass-well rounded-2xl px-3.5 py-2 flex items-center justify-between text-xs">
           <span className="text-[var(--text-muted)]">{snoozedIds.size} snoozed hidden</span>
-          <button type="button" onClick={onClearSnoozed} className="inline-flex items-center gap-1 font-semibold text-[var(--accent-primary-ink)]">
+          <span className="flex items-center">
+          <ExplainInfoButton className="-my-2" explanation={{
+            title: 'Snoozed tasks',
+            meaning: `${snoozedIds.size} task${snoozedIds.size === 1 ? ' is' : 's are'} snoozed, so Fast will not assign ${snoozedIds.size === 1 ? 'it' : 'them'}. Nothing is deleted or ticked.`,
+            action: 'Tap Restore all to bring snoozed tasks back into Fast.',
+          }} />
+          <button type="button" onClick={onClearSnoozed} className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--accent-primary-ink)]">
             <RotateCcw className="h-3.5 w-3.5" /> Restore all
           </button>
+          </span>
         </div>
       )}
 
       {!current ? (
         <GlassCard className="p-6 text-center space-y-2">
-          <div className="text-sm font-bold">Queue clear!</div>
-          <p className="text-xs text-[var(--text-muted)]">Everything matching is done or excluded. Loosen exclusions in Filters.</p>
+          <Explainable className="block w-full" explanation={{
+            title: 'Queue clear',
+            meaning: 'Fast has nothing to assign: everything matching your filters is done, snoozed or excluded.',
+            action: 'Open Filters and turn an exclusion back on, or restore snoozed tasks.',
+          }}>
+            <span className="block text-sm font-bold">Queue clear!</span>
+            <span className="mt-2 block text-xs text-[var(--text-muted)]">Everything matching is done or excluded. Loosen exclusions in Filters.</span>
+          </Explainable>
         </GlassCard>
       ) : (
         <GlassCard className="p-4 space-y-3 ring-1 ring-[var(--accent-primary)]/45">
@@ -343,16 +369,23 @@ export function Fast100View({
             <ExplainInfoButton className="-my-2" explanation={{
               title: 'Next chunk',
               meaning: `One small piece of a bigger requirement: ${current.label}, about ${current.estimateLow}–${current.estimateHigh} minutes for +${current.gainPercent.toFixed(2)}%. You do not need to finish the whole category.`,
-              action: 'Done = finished this chunk. Partial = did some. Map = see it on the map. Bell = skip for now. Tapping the title opens the checklist item.',
+              action: '“Done — next task” ticks the whole chunk. “Partial” lets you enter how much you did, then “Save partial & next”. “Map” shows its pins. The bell skips it for a few tasks (Skip). Tapping the title opens the checklist item.',
             }} />
           </div>
-          <button
-            type="button"
-            onClick={() => onJumpToChecklist(current.task.item.id)}
-            className="block text-left text-lg font-bold tracking-tight leading-snug"
-          >
-            {current.label}
-          </button>
+          <div className="flex items-start gap-1">
+            <button
+              type="button"
+              onClick={() => onJumpToChecklist(current.task.item.id)}
+              className="min-h-11 min-w-0 flex-1 text-left text-lg font-bold tracking-tight leading-snug"
+            >
+              {current.label}
+            </button>
+            <ExplainInfoButton className="-my-1 -mr-2" explanation={{
+              title: 'Chunk title',
+              meaning: `This chunk is part of “${current.task.item.name}”. You only need to do the amount in the title, not the whole requirement.`,
+              action: 'Tap the title to open the full checklist item with instructions and tips.',
+            }} />
+          </div>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
             <Explainable className="rounded-full bg-[var(--accent-soft-primary)] px-2 py-0.5 text-[var(--accent-primary-ink)] tabular-nums" explanation={{
               title: 'Completion you gain',
@@ -386,8 +419,14 @@ export function Fast100View({
           {current.reasons.length > 0 && (
             <ul className="space-y-1 text-[11px] text-[var(--text-muted)]">
               {current.reasons.map((r) => (
-                <li key={r} className="flex items-start gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[var(--accent-secondary-ink)]" /> {r}
+                <li key={r}>
+                  <Explainable className="flex w-full items-start gap-1.5" explanation={{
+                    title: 'Why this chunk?',
+                    meaning: `Fast picked this chunk partly because: ${r} It balances progress per minute, travel, variety and burnout risk.`,
+                    action: 'Trust it and do the chunk, or tap the bell to skip it for a few tasks.',
+                  }}>
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[var(--accent-secondary-ink)]" /> <span>{r}</span>
+                  </Explainable>
                 </li>
               ))}
             </ul>
@@ -395,7 +434,13 @@ export function Fast100View({
 
           {partial !== null && (
             <div className="glass-well rounded-2xl p-3 flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold">Done so far</span>
+              <span className="flex items-center text-xs font-semibold">Done so far
+                <ExplainInfoButton className="-my-2 -mx-1" explanation={{
+                  title: 'Partial count',
+                  meaning: `How much of this chunk you actually did, out of ${current.chunkCount.toLocaleString()}. Use − and + to set it${current.task.item.isCurrency ? ' (money moves in $25,000 steps)' : ''}.`,
+                  action: 'Set the amount, then tap “Save partial & next”. Only that amount is ticked.',
+                }} />
+              </span>
               <div className="flex items-center gap-2">
                 <button type="button" aria-label="Decrease partial count" className="min-h-[44px] min-w-[44px] glass-pill inline-flex items-center justify-center"
                   onClick={() => setPartial(Math.max(0, partial - (current.task.item.isCurrency ? 25000 : 1)))}>
@@ -438,6 +483,11 @@ export function Fast100View({
               aria-label={`Skip ${current.task.item.name} for now`} title="Skip — cools down for a few tasks">
               <BellOff className="h-4 w-4" />
             </button>
+            <ExplainInfoButton className="-mx-2" explanation={{
+              title: 'Done, Partial & Skip',
+              meaning: 'Done ticks the whole chunk and gives you the next task. Partial is for when you only did some of it. Map shows where it is. The bell is Skip: it cools this task down for a few chunks without ticking anything.',
+              action: 'Finished it? Done. Did some? Partial. Not in the mood? Skip — it will come back later.',
+            }} />
           </div>
         </GlassCard>
       )}
@@ -453,37 +503,69 @@ export function Fast100View({
         </Explainable>
       )}
 
-      <button type="button" onClick={resetSession} className="w-full min-h-[44px] glass-pill text-xs font-semibold">
-        Reset session rhythm
-      </button>
+      <div className="flex items-center gap-1">
+        <button type="button" onClick={resetSession} className="min-h-[44px] min-w-0 flex-1 glass-pill text-xs font-semibold">
+          Reset session rhythm
+        </button>
+        <ExplainInfoButton explanation={{
+          title: 'Reset session rhythm',
+          meaning: 'Starts a fresh session: session chunks, gain and the recent task mix reset, so Fast stops avoiding kinds you did earlier. Your actual progress is never touched.',
+          action: 'Tap it when you start playing again after a break.',
+        }} />
+      </div>
 
       <GlassBottomSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Fast 100% Filters" subtitle="Session, intensity & exclusions" initialSnap="full">
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Session length</span>
+            <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Session length
+              <ExplainInfoButton className="-my-2" explanation={{
+                title: 'Session length',
+                meaning: 'How long you plan to play: 30 minutes, 1 hour or 2 hours. Fast uses it to size chunks and pace the session.',
+                action: 'Pick the closest one. You can stop earlier anytime.',
+              }} />
+            </span>
             <GlassSegmentedControl fullWidth ariaLabel="Session length"
               options={[{ value: '30', label: '30m' }, { value: '60', label: '1h' }, { value: '120', label: '2h' }]}
               value={String(coach.sessionMinutes)}
               onChange={(v) => setCoach((c) => ({ ...c, sessionMinutes: Number(v) }))} />
           </div>
           <div className="space-y-1.5">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Intensity (chunk size)</span>
+            <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Intensity (chunk size)
+              <ExplainInfoButton className="-my-2" explanation={{
+                title: 'Intensity',
+                meaning: 'Chill gives small, easy chunks. Balanced is the normal mix. Grind gives bigger chunks for faster progress. If burnout risk gets high, Fast temporarily forces Chill.',
+                action: 'Pick Chill on tired days, Grind when you want to push.',
+              }} />
+            </span>
             <GlassSegmentedControl fullWidth ariaLabel="Intensity"
               options={[{ value: 'chill', label: 'Chill' }, { value: 'balanced', label: 'Balanced' }, { value: 'grind', label: 'Grind' }]}
               value={coach.intensity}
               onChange={(v) => setCoach((c) => ({ ...c, intensity: v as FastIntensity }))} />
           </div>
+          <div>
+            <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Exclusions
+              <ExplainInfoButton className="-my-2" explanation={{
+                title: 'Exclusions',
+                meaning: 'Turned-on types are never assigned by Fast: cars & races, hunting & wildlife, weapons & robberies, or main story missions. They still count in 100% and can be ticked elsewhere.',
+                action: 'Exclude what you dislike or cannot do yet. Turn it back on when ready.',
+              }} />
+            </span>
           <div className="divide-y divide-[var(--border-hairline)]">
             <GlassToggle label="Exclude cars & races" checked={coach.excludeCars} onChange={(v) => setCoach((c) => ({ ...c, excludeCars: v }))} />
             <GlassToggle label="Exclude hunting & wildlife" checked={coach.excludeHunting} onChange={(v) => setCoach((c) => ({ ...c, excludeHunting: v }))} />
             <GlassToggle label="Exclude weapons & robberies" checked={coach.excludeWeapons} onChange={(v) => setCoach((c) => ({ ...c, excludeWeapons: v }))} />
             <GlassToggle label="Exclude main story" checked={coach.excludeMainStory} onChange={(v) => setCoach((c) => ({ ...c, excludeMainStory: v }))} />
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+          </div>
+          <Explainable className="block w-full text-[11px] text-[var(--text-muted)] leading-relaxed" explanation={{
+            title: 'How estimates work',
+            meaning: 'Time ranges cover one chunk including travel and setup. They adjust to your actual pace over time, big requirements are split into chunks, and kinds rotate so you never grind one thing back-to-back.',
+            action: 'Nothing to set here — just finish chunks and estimates get personal.',
+          }}>
             Estimates are ranges for one chunk (travel + setup included), recalibrated per unit and
             adjusted by your actual pace over time. Big requirements are split; kinds rotate so you
             never grind one thing back-to-back.
-          </p>
+          </Explainable>
         </div>
       </GlassBottomSheet>
     </div>

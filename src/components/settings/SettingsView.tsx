@@ -27,6 +27,7 @@ import { TROPHIES } from '../../data/trophies';
 import { formatDateTime, formatNumber } from '../../utils/format';
 import { exportStateAsJson, validateBackupJson } from '../../utils/storage';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { Explainable, ExplainInfoButton, type Explanation } from '../common/Explain';
 import { GlassBadge } from '../common/GlassBadge';
 import {
   GlassSegmentedControl,
@@ -56,6 +57,19 @@ interface SettingsViewProps {
   onCloudDeleteCopy: () => void;
   onNavigate?: (section: NavSection) => void;
   onReplayTour?: () => void;
+}
+
+/** Toggle that acts on tap, so its explanation lives on an adjacent ? button. */
+function ExplainedToggle({ explanation, ...toggle }: {
+  explanation: Explanation;
+  label: string; description?: string; checked: boolean; onChange: (val: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <div className="min-w-0 flex-1"><GlassToggle {...toggle} /></div>
+      <ExplainInfoButton className="-mr-2 shrink-0" explanation={explanation} />
+    </div>
+  );
 }
 
 export function SettingsView({
@@ -205,12 +219,26 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
 
       {/* Focus: 100% Completion vs Platinum Trophy — one toggle, shared progress */}
       <section className="glass-card p-5">
-        <h2 className="text-base font-bold tracking-tight">Focus</h2>
-        <p className="text-xs text-[var(--text-muted)]">
-          One switch reprioritises the whole app. Progress is shared either way — nothing is lost switching.
-        </p>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold tracking-tight">Focus</h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              One switch reprioritises the whole app. Progress is shared either way — nothing is lost switching.
+            </p>
+          </div>
+          <ExplainInfoButton className="-mr-2 -mt-2 shrink-0" explanation={{
+            title: 'Focus',
+            meaning: 'This picks your main goal: finishing the story to 100%, or earning every trophy for the Platinum. The app then puts the most useful tasks for that goal first.',
+            action: 'Use the switch below to change goal any time. Your ticks and progress are shared, so switching never loses anything.',
+          }} />
+        </div>
         <div className="divide-y divide-[var(--border-hairline)]">
-          <GlassToggle
+          <ExplainedToggle
+            explanation={{
+              title: 'Platinum Trophy focus',
+              meaning: 'On means Home, Fast, Sweep, Map and Trophies point you at trophy progress first. Off means they point you at 100% story completion first.',
+              action: 'Tap the switch to flip your main goal. Nothing is deleted either way — only the order of suggestions changes.',
+            }}
             label="Platinum Trophy focus"
             description={
               state.settings.focusMode === 'platinum'
@@ -233,13 +261,27 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
       </section>
 
       <section className="glass-card p-5">
-        <h2 className="text-base font-bold tracking-tight">Coach</h2>
-        <p className="text-xs text-[var(--text-muted)]">
-          On-device analysis only — no AI service, no API, works offline. Learns your pace per category,
-          watches burnout risk, predicts ETAs and reprioritises Fast, Sweep and Map as you tick or skip.
-        </p>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold tracking-tight">Coach</h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              On-device analysis only — no AI service, no API, works offline. Learns your pace per category,
+              watches burnout risk, predicts ETAs and reprioritises Fast, Sweep and Map as you tick or skip.
+            </p>
+          </div>
+          <ExplainInfoButton className="-mr-2 -mt-2 shrink-0" explanation={{
+            title: 'Coach',
+            meaning: 'A helper that runs only on this device — no AI service and nothing sent online. It learns how fast you finish each kind of task, warns if you may be burning out, estimates finish times, and reorders suggestions.',
+            action: 'Leave it on for smarter suggestions, or turn it off below if you prefer a fixed order. It works offline either way.',
+          }} />
+        </div>
         <div className="divide-y divide-[var(--border-hairline)]">
-          <GlassToggle
+          <ExplainedToggle
+            explanation={{
+              title: 'Coach engine',
+              meaning: 'On shows the Coach card, alerts and session plan, and lets Coach reorder Fast, Sweep and Map as you tick or skip tasks. Off hides all of that.',
+              action: 'Tap the switch to turn Coach on or off. Your progress itself is never changed by this.',
+            }}
             label="Coach engine"
             description={state.settings.coachEnabled !== false
               ? 'On: Coach card, alerts, session plan and burnout protection active.'
@@ -254,31 +296,63 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
       </section>
 
       <section className="glass-card p-5">
-        <h2 className="text-base font-bold tracking-tight">Help</h2>
-        <p className="text-xs text-[var(--text-muted)]">
-          30-second tour of Home, Fast, Sweep and Map. Tip: tap any stat or the ? icons anywhere to see what it means.
-        </p>
-        <button type="button" onClick={onReplayTour} className="glass-pill mt-3 min-h-11 px-4 text-sm font-bold">
-          Replay app tour
-        </button>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold tracking-tight">Help</h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              30-second tour of Home, Fast, Sweep and Map. Tip: tap any stat or the ? icons anywhere to see what it means.
+            </p>
+          </div>
+          <ExplainInfoButton className="-mr-2 -mt-2 shrink-0" explanation={{
+            title: 'Help',
+            meaning: 'A short guided tour of the main tabs, plus these ? explanations all over the app for anything that is not obvious.',
+            action: 'Tap Replay app tour to see the tour again, or tap any ? or stat anywhere for a plain-language explanation.',
+          }} />
+        </div>
+        <div className="mt-3 flex items-center gap-1">
+          <button type="button" onClick={onReplayTour} className="glass-pill min-h-11 px-4 text-sm font-bold">
+            Replay app tour
+          </button>
+          <ExplainInfoButton explanation={{
+            title: 'Replay app tour',
+            meaning: 'Starts the 30-second walkthrough of Home, Fast, Sweep and Map again, just like the first time you opened the app.',
+            action: 'Tap it if you want a refresher. It does not change any progress or settings.',
+          }} />
+        </div>
       </section>
 
       {/* Appearance */}
       <section className="glass-card p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold tracking-tight">Appearance</h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              First-class light &amp; dark frosted glass across every screen.
-            </p>
+          <div className="flex items-start gap-1">
+            <div>
+              <h2 className="text-base font-bold tracking-tight">Appearance</h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                First-class light &amp; dark frosted glass across every screen.
+              </p>
+            </div>
+            <ExplainInfoButton className="-mt-2 shrink-0" explanation={{
+              title: 'Appearance',
+              meaning: 'How the app looks and feels: light or dark, how tight the spacing is, text size, sound, and comfort options like high contrast.',
+              action: 'Change anything here freely — it only affects this app on this device, never your game progress.',
+            }} />
           </div>
           {canUndo && (
-            <button onClick={onUndo} className="glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-ink)]">
-              <Undo2 className="h-3.5 w-3.5" /> Undo
-            </button>
+            <span className="inline-flex items-center gap-1">
+              <button onClick={onUndo} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-semibold text-[var(--accent-primary-ink)]">
+                <Undo2 className="h-3.5 w-3.5" /> Undo
+              </button>
+              <ExplainInfoButton explanation={{
+                title: 'Undo',
+                meaning: 'Takes back your last change in the tracker, such as a tick, a reset or an import. It only appears when there is something to undo.',
+                action: 'Tap Undo right after a mistake. Once you make another change, the older one can no longer be undone.',
+              }} />
+            </span>
           )}
         </div>
 
+        <div className="flex items-center gap-1">
+          <div className="min-w-0 flex-1">
         <GlassSegmentedControl<ThemeMode>
           fullWidth
           ariaLabel="Color scheme"
@@ -290,34 +364,46 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
             { value: 'system', label: 'System', icon: <Monitor className="h-3.5 w-3.5" /> },
           ]}
         />
+          </div>
+          <ExplainInfoButton className="-mr-2 shrink-0" explanation={{
+            title: 'Theme: Light, Dark or System',
+            meaning: 'Light is bright, Dark is easier at night, and System automatically follows your phone or computer setting.',
+            action: 'Tap Light, Dark or System to preview it instantly. Pick whichever is easiest on your eyes.',
+          }} />
+        </div>
 
         {/* Preferences Toggles */}
         <div className="divide-y divide-[var(--border-hairline)] pt-1 border-t border-[var(--border-hairline)]">
-          <GlassToggle
+          <ExplainedToggle
+            explanation={{ title: 'Checklist and Trophy Auto-Sync', meaning: 'Some checklist goals and trophies are linked. With this on, meeting a checklist target also marks the linked trophy for you, so you do not have to tick both places.', action: 'Leave it on to save double-ticking. Turn it off only if you want to mark trophies yourself.' }}
             label="Checklist ↔ Trophy Auto-Sync"
             description="Automatically updates linked trophies when checklist targets are met."
             checked={state.settings.autoSyncEnabled}
             onChange={(val) => onUpdateSettings({ autoSyncEnabled: val })}
           />
-          <GlassToggle
+          <ExplainedToggle
+            explanation={{ title: 'Spoiler-Free Mode', meaning: 'Hidden trophy names and details stay blurred so the story is not spoiled. You reveal one only when you choose to tap it.', action: 'Keep it on while playing the story. Turn it off when you want to see every trophy detail at once.' }}
             label="Spoiler-Free Mode"
             description="Blurs hidden trophy details until you tap to reveal."
             checked={state.settings.spoilerFree}
             onChange={(val) => onUpdateSettings({ spoilerFree: val })}
           />
-          <GlassToggle
+          <ExplainedToggle
+            explanation={{ title: 'Compact Mode', meaning: 'Rows and cards sit closer together, so more fits on screen and one-handed ticking is faster.', action: 'Turn it on if you like dense lists, off if you prefer bigger, airier spacing.' }}
             label="Compact Mode"
             description="Tighter spacing for fast one-handed updates."
             checked={state.settings.compactMode}
             onChange={(val) => onUpdateSettings({ compactMode: val })}
           />
-          <GlassToggle
+          <ExplainedToggle
+            explanation={{ title: 'Celebrations', meaning: 'A confetti celebration pops up when you reach 100% completion or earn the Platinum trophy.', action: 'Leave it on for the big moment, or turn it off for a calmer app.' }}
             label="Celebrations"
             description="Confetti modal when completing 100% or earning Platinum."
             checked={state.settings.celebrationsEnabled}
             onChange={(val) => onUpdateSettings({ celebrationsEnabled: val })}
           />
-          <GlassToggle
+          <ExplainedToggle
+            explanation={{ title: 'Sound Effects', meaning: 'Small synthesized sounds play when you tap, tick and complete things. They are made by the app itself — no audio files are downloaded.', action: 'Turn it off for silence. Use Test Sound below to hear an example first.' }}
             label="Sound Effects"
             description="Subtle synthesized UI audio feedback."
             checked={state.settings.soundEnabled !== false}
@@ -326,13 +412,15 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               if (val) playSfx('toggleOn', true);
             }}
           />
-          <GlassToggle
+          <ExplainedToggle
+            explanation={{ title: 'High Contrast', meaning: 'Borders and labels get stronger and darker or lighter, making text easier to read against the frosted glass.', action: 'Turn it on if text looks washed out, especially outdoors or in bright light.' }}
             label="High Contrast"
             description="Strengthens borders and label contrast across all presets."
             checked={Boolean(state.settings.highContrast)}
             onChange={(val) => onUpdateSettings({ highContrast: val })}
           />
-          <GlassToggle
+          <ExplainedToggle
+            explanation={{ title: 'Reduced Transparency', meaning: 'Cards become solid instead of see-through blurred glass, which can be easier to read and gentler on older phones.', action: 'Turn it on if the blur bothers your eyes or the app feels slow.' }}
             label="Reduced Transparency"
             description="Uses solid frosted surfaces instead of backdrop blur."
             checked={Boolean(state.settings.reducedTransparency)}
@@ -343,6 +431,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               <div className="text-[14px] font-medium">Text Size</div>
               <div className="text-xs text-[var(--text-muted)]">Scales typography cleanly.</div>
             </div>
+            <span className="inline-flex items-center gap-1">
             <GlassSegmentedControl<'sm' | 'md' | 'lg'>
               ariaLabel="Text size"
               value={state.settings.fontSize ?? 'md'}
@@ -353,23 +442,50 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
                 { value: 'lg', label: 'L' },
               ]}
             />
+            <ExplainInfoButton className="-mr-2 shrink-0" explanation={{
+              title: 'Text Size',
+              meaning: 'S is small text, M is the normal size, and L makes words bigger across the app.',
+              action: 'Tap S, M or L and check readability. L helps if small labels are hard to read.',
+            }} />
+            </span>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2 pt-1">
           {onNavigate && (
             <>
-              <button onClick={() => onNavigate('legal')} className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold">
-                <Scale className="h-3.5 w-3.5" /> Legal &amp; Privacy
-              </button>
+              <span className="inline-flex items-center gap-1">
+                <button onClick={() => onNavigate('legal')} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-semibold">
+                  <Scale className="h-3.5 w-3.5" /> Legal &amp; Privacy
+                </button>
+                <ExplainInfoButton explanation={{
+                  title: 'Legal & Privacy',
+                  meaning: 'Opens the page explaining that this is an unofficial fan app, what data is stored, how to delete it, and who made the map and libraries it uses.',
+                  action: 'Tap Legal & Privacy to read it. Nothing changes just by opening it.',
+                }} />
+              </span>
             </>
           )}
-          <button onClick={() => playSfx('complete', true)} className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold">
-            <Volume2 className="h-3.5 w-3.5" /> Test Sound
-          </button>
-          <button onClick={onRunAutoSync} className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[var(--accent-secondary-ink)]">
-            <RefreshCw className="h-3.5 w-3.5" /> Sync Trophies
-          </button>
+          <span className="inline-flex items-center gap-1">
+            <button onClick={() => playSfx('complete', true)} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-semibold">
+              <Volume2 className="h-3.5 w-3.5" /> Test Sound
+            </button>
+            <ExplainInfoButton explanation={{
+              title: 'Test Sound',
+              meaning: 'Plays one example of the app sound effects so you can hear the volume and style.',
+              action: 'Tap it to listen. If it is too much, turn Sound Effects off above.',
+            }} />
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <button onClick={onRunAutoSync} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-semibold text-[var(--accent-secondary-ink)]">
+              <RefreshCw className="h-3.5 w-3.5" /> Sync Trophies
+            </button>
+            <ExplainInfoButton explanation={{
+              title: 'Sync Trophies',
+              meaning: 'Runs the checklist-to-trophy link check right now: any trophy whose checklist target you already met gets marked as earned.',
+              action: 'Tap it if trophies look out of step with your checklist. It never un-earns a trophy.',
+            }} />
+          </span>
         </div>
       </section>
 
@@ -382,22 +498,44 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               <h2 className="text-base font-bold tracking-tight">Backups &amp; Data</h2>
               <p className="text-xs text-[var(--text-muted)]">Export JSON snapshots, print remaining items, or reset.</p>
             </div>
+            <ExplainInfoButton className="-mt-2 shrink-0" explanation={{
+              title: 'Backups & Data',
+              meaning: 'Your safety net: save a copy of all progress to a file, restore one, print what is left, clear the map cache, or reset sections.',
+              action: 'Export a backup before big changes or switching phones. Reset options are at the bottom of this card.',
+            }} />
           </div>
-          <GlassBadge tone={cloudError ? 'danger' : 'success'}>
-            {cloudError ? 'Sync issue' : `Saved ${formatDateTime(state.lastSavedAt)}`}
-          </GlassBadge>
+          <Explainable className="shrink-0 rounded-full" explanation={{
+            title: cloudError ? 'Sync issue' : 'Saved time',
+            meaning: cloudError
+              ? 'The last cloud sync ran into a problem, so your newest changes may only be on this device right now.'
+              : 'The time your progress was last saved on this device. Saving happens automatically as you tick things.',
+            action: cloudError
+              ? 'Check your connection, then use Sync Now in the Cloud Sync card above. Export a backup below to be safe.'
+              : 'No action needed. Export a backup below if you want a copy outside the app.',
+          }}>
+            <GlassBadge tone={cloudError ? 'danger' : 'success'}>
+              {cloudError ? 'Sync issue' : `Saved ${formatDateTime(state.lastSavedAt)}`}
+            </GlassBadge>
+          </Explainable>
         </div>
 
         {unsavedChangesSinceExport && state.history.length > 0 && (
           <div className="rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
-            <span>New changes since your last JSON export.</span>
+            <span className="inline-flex items-center gap-1">
+              New changes since your last JSON export.
+              <ExplainInfoButton className="-my-2" explanation={{
+                title: 'New changes since last export',
+                meaning: 'You have ticked or changed things after your last backup file was made, so that file no longer matches your current progress.',
+                action: 'Tap Export now to save a fresh backup file, or ignore it if cloud sync is on.',
+              }} />
+            </span>
             <button
               onClick={() => {
                 exportStateAsJson(state);
                 onMarkExported();
                 onNotify('Backup exported', 'Saved JSON snapshot to downloads.', 'success');
               }}
-              className="font-semibold underline"
+              className="inline-flex min-h-11 items-center font-semibold underline"
             >
               Export now
             </button>
@@ -405,56 +543,116 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
         )}
 
         <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => {
-              exportStateAsJson(state);
-              onMarkExported();
-              onNotify('Backup exported', 'Saved JSON snapshot to downloads.', 'success');
-            }}
-            className="glass-primary inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold"
-          >
-            <Download className="h-3.5 w-3.5" /> Export JSON
-          </button>
-          <button onClick={() => fileRef.current?.click()} className="glass-pill inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold">
-            <Upload className="h-3.5 w-3.5" /> Import JSON
-          </button>
+          <span className="inline-flex items-center gap-1">
+            <button
+              onClick={() => {
+                exportStateAsJson(state);
+                onMarkExported();
+                onNotify('Backup exported', 'Saved JSON snapshot to downloads.', 'success');
+              }}
+              className="glass-primary inline-flex min-h-11 items-center gap-2 px-4 text-xs font-semibold"
+            >
+              <Download className="h-3.5 w-3.5" /> Export JSON
+            </button>
+            <ExplainInfoButton explanation={{
+              title: 'Export JSON',
+              meaning: 'Downloads one backup file containing all your progress, notes, pins and journal. JSON is just a plain text format the app can read back.',
+              action: 'Tap Export JSON and keep the file somewhere safe. Use Import JSON to restore it later or on another device.',
+            }} />
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <button onClick={() => fileRef.current?.click()} className="glass-pill inline-flex min-h-11 items-center gap-2 px-4 text-xs font-semibold">
+              <Upload className="h-3.5 w-3.5" /> Import JSON
+            </button>
+            <ExplainInfoButton explanation={{
+              title: 'Import JSON',
+              meaning: 'Restores progress from a backup file you exported earlier. The app checks the file first and shows what is inside before anything changes.',
+              action: 'Tap Import JSON, pick your backup file, review the summary, then confirm. Export your current progress first if unsure.',
+            }} />
+          </span>
           <input ref={fileRef} type="file" accept="application/json,.json" onChange={handleFileChange} className="hidden" />
-          <button onClick={handlePrintRemaining} className="glass-pill inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold">
-            <Printer className="h-3.5 w-3.5" /> Print PDF
-          </button>
-          <button onClick={() => void handleClearTileCache()} className="glass-pill inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)]">
-            <Trash2 className="h-3.5 w-3.5" /> Clear Map Cache{tileCacheStats ? ` (${tileCacheStats.count})` : ''}
-          </button>
+          <span className="inline-flex items-center gap-1">
+            <button onClick={handlePrintRemaining} className="glass-pill inline-flex min-h-11 items-center gap-2 px-4 text-xs font-semibold">
+              <Printer className="h-3.5 w-3.5" /> Print PDF
+            </button>
+            <ExplainInfoButton explanation={{
+              title: 'Print PDF',
+              meaning: 'Opens a clean printable list of everything you still have left: remaining 100% items and trophies, with tick boxes.',
+              action: 'Tap Print PDF, then print it or save it as a PDF from the print window. Allow popups if nothing opens.',
+            }} />
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <button onClick={() => void handleClearTileCache()} className="glass-pill inline-flex min-h-11 items-center gap-2 px-4 text-xs font-semibold text-[var(--text-secondary)]">
+              <Trash2 className="h-3.5 w-3.5" /> Clear Map Cache{tileCacheStats ? ` (${tileCacheStats.count})` : ''}
+            </button>
+            <ExplainInfoButton explanation={{
+              title: 'Clear Map Cache',
+              meaning: `Map pictures are stored on this device so the map loads fast and offline${tileCacheStats ? ` — currently ${tileCacheStats.count} stored pieces` : ''}. Clearing deletes only those pictures, never your progress or pins.`,
+              action: 'Tap it to free space or fix a broken-looking map. Tiles download again next time you open the map.',
+            }} />
+          </span>
         </div>
 
         <div className="pt-3 border-t border-[var(--border-hairline)] space-y-2">
-          <div className="text-xs font-semibold text-[var(--text-muted)]">Reset</div>
+          <div className="flex items-center gap-1">
+            <div className="text-xs font-semibold text-[var(--text-muted)]">Reset</div>
+            <ExplainInfoButton className="-my-2" explanation={{
+              title: 'Reset options',
+              meaning: 'Each button clears one part of your tracker: Story 100% ticks, Trophy unlocks, Journal entries, or absolutely everything. Settings and your game save are not touched.',
+              action: 'Export a backup first. After a reset you can tap Undo right away if it was a mistake.',
+            }} />
+          </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setResetTarget('checklist')} className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium hover:text-rose-500">
-              <RotateCcw className="h-3.5 w-3.5" /> Story 100%
-            </button>
-            <button onClick={() => setResetTarget('trophies')} className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium hover:text-rose-500">
-              <RotateCcw className="h-3.5 w-3.5" /> Trophies
-            </button>
-            <button onClick={() => setResetTarget('journal')} className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium hover:text-rose-500">
-              <RotateCcw className="h-3.5 w-3.5" /> Journal
-            </button>
-            <button
-              onClick={() => setResetTarget('all')}
-              className="rounded-full border border-rose-500/30 bg-rose-500/12 px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition"
-            >
-              Reset Everything
-            </button>
+            <span className="inline-flex items-center gap-1">
+              <button onClick={() => setResetTarget('checklist')} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-medium hover:text-rose-500">
+                <RotateCcw className="h-3.5 w-3.5" /> Story 100%
+              </button>
+              <ExplainInfoButton explanation={{ title: 'Reset Story 100%', meaning: 'Clears every Story 100% checklist tick and count, back to zero. Trophies, journal and map pins stay as they are.', action: 'Tap Story 100% only if you are starting the checklist over. You will be asked to confirm, and Undo works right after.' }} />
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <button onClick={() => setResetTarget('trophies')} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-medium hover:text-rose-500">
+                <RotateCcw className="h-3.5 w-3.5" /> Trophies
+              </button>
+              <ExplainInfoButton explanation={{ title: 'Reset Trophies', meaning: 'Marks every trophy as not earned again. Your checklist, journal and map pins stay as they are.', action: 'Tap Trophies only if you are starting the trophy hunt over. You will be asked to confirm, and Undo works right after.' }} />
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <button onClick={() => setResetTarget('journal')} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-medium hover:text-rose-500">
+                <RotateCcw className="h-3.5 w-3.5" /> Journal
+              </button>
+              <ExplainInfoButton explanation={{ title: 'Reset Journal', meaning: 'Deletes all your journal entries and notes. Checklist, trophies and map pins stay as they are.', action: 'Tap Journal only if you want a clean notebook. You will be asked to confirm, and Undo works right after.' }} />
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <button
+                onClick={() => setResetTarget('all')}
+                className="min-h-11 rounded-full border border-rose-500/30 bg-rose-500/12 px-4 text-xs font-semibold text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition"
+              >
+                Reset Everything
+              </button>
+              <ExplainInfoButton explanation={{
+                title: 'Reset Everything',
+                meaning: 'Clears the whole tracker: Story 100% progress, trophy unlocks, notes, bookmarks, history and journal entries. Your actual game save is not affected.',
+                action: 'Export a backup first. Tap it only for a completely fresh start — you will be asked to confirm, and Undo works right after.',
+              }} />
+            </span>
           </div>
         </div>
       </section>
 
       <div className="text-center space-y-1 py-2 text-xs text-[var(--text-muted)]">
-        <div>GTA VI Tracker · v{APP_VERSION} · {SW_CACHE_NAME}</div>
+        <Explainable className="rounded-full px-2" explanation={{
+          title: 'App version',
+          meaning: `You are running version ${APP_VERSION} of GTA VI Tracker. The last part is the offline cache name — it changes when the app updates so your phone picks up the newest files.`,
+          action: 'Quote this version if you report a bug. No action needed otherwise.',
+        }}>GTA VI Tracker · v{APP_VERSION} · {SW_CACHE_NAME}</Explainable>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <span>Created by <strong className="text-[var(--text-primary)] font-semibold">Nikunj Saraf</strong></span>
-          <a href="https://www.instagram.com/nikunj.saraf.22/" target="_blank" rel="noopener noreferrer" className="text-[var(--accent-primary-ink)] hover:underline">Instagram</a>
-          <a href="https://github.com/nikunjsaraf-oss/GTA-6-Tracker" target="_blank" rel="noopener noreferrer" className="text-[var(--accent-primary-ink)] hover:underline">GitHub</a>
+          <a href="https://www.instagram.com/nikunj.saraf.22/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[var(--accent-primary-ink)] hover:underline">Instagram</a>
+          <a href="https://github.com/nikunjsaraf-oss/GTA-6-Tracker" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[var(--accent-primary-ink)] hover:underline">GitHub</a>
+          <ExplainInfoButton className="-my-2" explanation={{
+            title: 'Creator links',
+            meaning: 'This free fan app was made by Nikunj Saraf. Instagram is his gaming page; GitHub is where the app code lives and bugs can be reported.',
+            action: 'Tap a link to open it in a new tab. Following or starring is optional and free.',
+          }} />
         </div>
       </div>
 

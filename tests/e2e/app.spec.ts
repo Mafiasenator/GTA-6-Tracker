@@ -180,9 +180,9 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
 
   test('Tap-to-explain, What do I do now, daily goal, undo toast', async ({ page }) => {
     await prepareGuest(page, 'dark');
-    await expect(page.getByRole('button', { name: /What do I do now/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'What do I do now?', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Explain Daily goal/i })).toBeVisible();
-    await page.getByRole('button', { name: /What do I do now/i }).click();
+    await page.getByRole('button', { name: 'What do I do now?', exact: true }).click();
     await expect(page.getByText(/DO THIS NEXT/i)).toBeVisible();
     // Plain labels
     await expect(page.getByText('After this session')).toBeVisible();
@@ -205,6 +205,22 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await expect(page.getByText(/Action undone/i)).toBeVisible();
   });
 
+
+  test('Tap-to-explain on every tab', async ({ page }) => {
+    await prepareGuest(page, 'dark');
+    for (const tab of ['checklist', 'trophies', 'sweep', 'map', 'guides', 'legal', 'settings']) {
+      await page.goto(`/?tab=${tab}`);
+      const explain = page.getByRole('button', { name: /^Explain / }).first();
+      await expect(explain).toBeVisible();
+      await explain.click();
+      const sheet = page.getByRole('dialog', { name: /^Explain:/ });
+      await expect(sheet).toContainText(/What it means/);
+      await expect(sheet).toContainText(/What to do/);
+      await sheet.getByRole('button', { name: 'Got it' }).click();
+      await expect(sheet).toHaveCount(0);
+    }
+  });
+
   test('First-time tour walks Home Fast Sweep Map and can be replayed', async ({ page }) => {
     await prepareGuest(page, 'dark');
     await page.evaluate(() => localStorage.removeItem('gta6-tour-seen-v1'));
@@ -222,7 +238,7 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await expect(tour).toHaveCount(0);
     // Replay from Settings
     await page.goto('/?tab=settings');
-    await page.getByRole('button', { name: 'Replay app tour' }).click();
+    await page.getByRole('button', { name: 'Replay app tour', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'App tour' })).toContainText(/Home — where you stand/);
     await page.getByRole('button', { name: 'Skip tour' }).click();
   });
