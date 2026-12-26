@@ -77,7 +77,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
       'Keep 10 manual save slots as chapter bookends — there is no mission replay.',
       'Spend excess liquid cash before the end of Chapter 1.',
     ],
-    sourceIds: ['redbull', 'eurogamer', 'powerpyx-100', 'gtabase', 'reddit-gta6'],
+    sourceIds: ['powerpyx-100', 'gtabase', 'reddit-gta6'],
   },
   {
     id: 'optional-tasks',
@@ -118,7 +118,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
       'Do Andy, Kenton, Billy, Randy, and Tyrone strands early — each also awards its own trophy.',
       'Check Find Felipe before starting Ch 4 "Power Play" if you want his unique vehicle.',
     ],
-    sourceIds: ['powerpyx-100', 'reddit-gta6', 'redbull'],
+    sourceIds: ['powerpyx-100', 'reddit-gta6'],
   },
   {
     id: 'gang-operations',
@@ -162,7 +162,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
       'Kingpin Bowling (Kolt & Associates) has 3 valuables: Crowex watch, Gutterball shotgun, and safe (code 0300).',
       'Use silenced weapons where possible to grab valuables before SWAT escalates.',
     ],
-    sourceIds: ['redbull', 'reddit-gta6', 'rps', 'steam-community', 'mobalytics'],
+    sourceIds: ['reddit-gta6', 'mobalytics'],
   },
   {
     id: 'bank-jobs',
@@ -278,7 +278,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     relatedTrophyIds: ['sneakthief', 'a-long-road'],
     confidence: 'confirmed',
     tips: ['Combine jewelry loot toward your $100,000 Jewelry Fenced checklist requirement.'],
-    sourceIds: ['rps', 'reddit-gta6', 'pstrophies', 'trueachievements'],
+    sourceIds: ['reddit-gta6', 'trueachievements'],
   },
   {
     id: 'stick-ups',
@@ -375,7 +375,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     relatedTrophyIds: ['a-long-road'],
     confidence: 'confirmed',
     tips: ['Destroying the 100 Cocaine Flamingos drops cocaine parcels that feed directly into this goal!'],
-    sourceIds: ['reddit-gta6', 'rps'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'fenced-jewelry',
@@ -494,7 +494,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     relatedTrophyIds: ['this-was-no-boat-accident', 'a-long-road'],
     confidence: 'confirmed',
     tips: ['Combine Kenton diving trips with the 33 Underwater Discoveries to save massive boat travel time.'],
-    sourceIds: ['rps', 'reddit-gta6', 'powerpyx-100'],
+    sourceIds: ['reddit-gta6', 'powerpyx-100'],
   },
   {
     id: 'bret-target-decks',
@@ -574,7 +574,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     ],
     confidence: 'confirmed',
     tips: ['You can safely skip the 3 longest/most annoying card sets for Story 100%!'],
-    sourceIds: ['powerpyx-100', 'reddit-gta6', 'youtube-guides'],
+    sourceIds: ['powerpyx-100', 'reddit-gta6'],
   },
   {
     id: 'waink-locations',
@@ -611,7 +611,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     ],
     confidence: 'confirmed',
     tips: ['You have an 8-location buffer, so skip any glitched or awkward spot without stress.'],
-    sourceIds: ['powerpyx-100', 'youtube-guides', 'reddit-gta6'],
+    sourceIds: ['powerpyx-100', 'reddit-gta6'],
   },
   {
     id: 'underwater-discoveries',
@@ -699,7 +699,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     confidence: 'disputed',
     disputedNote: 'Early guides flagged Lucia\'s Ch 1 balcony meditation as missable; Reddit r/Trophies confirmed a Ch 2 catch-up text after "Coffee Break".',
     tips: ['Complete Lucia\'s Ch 1 balcony prompt immediately just to avoid any edge-case bug.'],
-    sourceIds: ['powerpyx-100', 'rps', 'reddit-trophies', 'pstrophies'],
+    sourceIds: ['powerpyx-100'],
   },
   {
     id: 'cocaine-flamingos',
@@ -728,7 +728,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     relatedTrophyIds: ['a-long-road'],
     confidence: 'confirmed',
     tips: ['Loot dropped parcels to advance your $100,000 Narcotics Fenced target at the same time.'],
-    sourceIds: ['powerpyx-100', 'rps', 'reddit-gta6'],
+    sourceIds: ['powerpyx-100', 'reddit-gta6'],
   },
   {
     id: 'unique-playlists',
@@ -756,7 +756,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     relatedTrophyIds: ['a-long-road'],
     confidence: 'confirmed',
     tips: ['Very quick requirement — check posters around music venues and nightlife alleys.'],
-    sourceIds: ['rps', 'reddit-gta6'],
+    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'styles-discovered',
@@ -889,7 +889,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
       'This is one of the main reasons PlayStationTrophies rates Platinum at 7/10.',
       'Use Combat Focus sparingly to maintain headshot multipliers; unlocks the Hillinger M306 TMR wrap/weapon.',
     ],
-    sourceIds: ['steam-community', 'powerpyx-100', 'pstrophies', 'reddit-gta6'],
+    sourceIds: ['powerpyx-100', 'reddit-gta6'],
   },
   {
     id: 'video-games',
@@ -925,7 +925,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     ],
     confidence: 'confirmed',
     tips: ['Play Street Trash III automatically during Ch 1 "Feng Shui".'],
-    sourceIds: ['powerpyx-100', 'gtabase', 'ign', 'youtube-guides'],
+    sourceIds: ['powerpyx-100', 'gtabase', 'ign'],
   },
   {
     id: 'pool-opponents',
@@ -1057,7 +1057,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     ],
     confidence: 'confirmed',
     tips: ['Adjust drone sensitivity slightly lower if you over-correct through narrow warehouse gates.'],
-    sourceIds: ['youtube-guides', 'powerpyx-100', 'reddit-gta6', 'pstrophies'],
+    sourceIds: ['powerpyx-100', 'reddit-gta6'],
   },
   {
     id: 'stunts',
@@ -1087,7 +1087,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     relatedTrophyIds: ['cunning-stunts', 'master-of-none', 'a-long-road'],
     confidence: 'confirmed',
     tips: ['With a 97-stunt buffer, skip the tightest bridge flights and repetitive BASE jumps!'],
-    sourceIds: ['powerpyx-100', 'reddit-gta6', 'pstrophies'],
+    sourceIds: ['powerpyx-100', 'reddit-gta6'],
   },
   {
     id: 'challenges',

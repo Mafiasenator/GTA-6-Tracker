@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1 — 2026-12-26
+- Guide external-link audit (docs/guide-link-audit.md): every Guides/Saves/Legal/About link verified; removed 9 unverifiable or generic-homepage source links (PSNProfiles guide/homepage, PlayStationTrophies, Rock Paper Shotgun, Eurogamer, Red Bull, r/Trophies, YouTube homepage, Steam Community homepage), fixed TrueAchievements to its exact GTA 6 achievements page, corrected GTA Base/IGN titles to match their destinations, and fixed all 11 MapGenie map links to the real Leonida map URL. No guide content copied.
+
 ## 1.3.0 — 2026-12-26
 - Pre-promotion pack: About/FAQ with data sources, Exact vs Approximate pins, privacy (no analytics), feedback/report-wrong-pin/feature GitHub issue links (pin card pre-fills pin details), visible version + changelog links, try-without-signing-in onboarding, corrupt-backup import guard, refreshed SEO/social preview (14,159 pins) and OG image, stress-test report (docs/pre-promotion-stress-test.md).
 

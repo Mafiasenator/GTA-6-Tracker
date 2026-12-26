@@ -78,7 +78,7 @@ export function LegalView() {
             <strong>Pin Data:</strong> GTA6Help places dataset and Open GTA 6 Map community data, both CC BY 4.0 with attribution shown on the map; gtadb.org tiles as above. Pins marked <strong>Exact</strong> are game-files verified; pins marked <strong>Approximate</strong> are area-level estimates — search around the pin, and report wrong ones below.
           </li>
           <li>
-            <strong>Research Credits:</strong> PowerPyx, PlayStationTrophies, TrueTrophies, GTA Base, IGN, Mobalytics, Eurogamer, Rock Paper Shotgun, RadioTimes, Beebom, and r/GTA6.
+            <strong>Research Credits:</strong> PowerPyx, TrueTrophies, TrueAchievements, GTA Base, IGN, Mobalytics, GTA Wiki, and the r/GTA6 and r/GTA6unmoderated communities. Only links verified live on 2026-12-26 are kept in the app (see the guide link audit in the repo docs).
           </li>
           <li>
             <strong>Open-Source Libraries:</strong> React (MIT), TypeScript (Apache-2.0), Vite (MIT), Tailwind CSS (MIT), Leaflet (BSD-2-Clause), Lucide Icons (ISC), Firebase JS SDK (Apache-2.0).

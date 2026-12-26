@@ -97,7 +97,7 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 1,
     relatedTrophyIds: ['positive-mental-attitude'],
     relatedChecklistIds: ['meditation-spots'],
-    sourceIds: ['psnp-site', 'pstrophies', 'powerpyx-roadmap', 'reddit-trophies'],
+    sourceIds: ['powerpyx-roadmap'],
     confidence: 'disputed',
     disputeExplanation:
       'Early guides (e.g., PlayStationTrophies & launch coverage) flagged this as the sole missable trophy. However, later r/Trophies testing and updated guides report a safety net: after Ch 2 "Coffee Break", Lucia texts you to spawn a make-up meditation spot, and patches also loosened completion. Retained as Potentially Missable / Disputed so you never get caught off guard.',
@@ -117,7 +117,7 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 3,
     relatedTrophyIds: ['strangers-and-freaks'],
     relatedChecklistIds: ['optional-tasks'],
-    sourceIds: ['reddit-gta6', 'reddit-trophies'],
+    sourceIds: ['reddit-gta6'],
     confidence: 'community_reported',
     disputeExplanation:
       'Flagged by r/GTA6 roadmap threads as time-sensitive. Mainstream sites state 0 Platinum trophies are locked out because alternate strands exist.',
@@ -172,7 +172,7 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 3,
     relatedTrophyIds: ['bad-luck-i-guess'],
     relatedChecklistIds: ['payday-loan-jobs'],
-    sourceIds: ['trueachievements', 'youtube-guides'],
+    sourceIds: ['trueachievements'],
     confidence: 'confirmed',
   },
   {
@@ -188,7 +188,7 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 6,
     relatedTrophyIds: ['a-long-road'],
     relatedChecklistIds: ['main-story', 'optional-tasks', 'gang-operations', 'vehicles-scanned', 'animals-studied'],
-    sourceIds: ['powerpyx-100', 'gtabase', 'redbull', 'reddit-trophies'],
+    sourceIds: ['powerpyx-100', 'gtabase'],
     confidence: 'confirmed',
   },
   {
