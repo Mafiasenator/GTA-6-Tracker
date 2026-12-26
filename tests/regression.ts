@@ -7,7 +7,7 @@
  *     - No duplicate checklist items, trophies, or map pins.
  *     - Story 100% weights still add up to exactly 100.0%.
  *     - Trophy grade totals match the PS5 list (1P / 2G / 6S / 46B = 55).
- *     - All cross-links and https:// guide URLs work properly.
+ *     - All internal cross-links resolve; no external guide links are shipped.
  *     - Progress math, Platinum auto-unlock, and auto-sync rules are accurate.
  *     - Broken, oversized, or malicious backup files are safely rejected.
  *     - Performance stays blazingly fast under repeated stress calculations.
@@ -39,7 +39,6 @@ import { LruCache } from '../src/utils/lruCache';
 import { computeRouteDistance, optimizeRoute2Opt } from '../src/utils/routing';
 import { BKTree, SearchIndex } from '../src/utils/searchIndex';
 import { fastGridCluster, Quadtree } from '../src/utils/spatialIndex';
-import { RESEARCH_SOURCES, SOURCE_MAP } from '../src/data/sources';
 import { TROPHIES, TROPHY_MAP } from '../src/data/trophies';
 import {
   computeAnalytics,
@@ -151,11 +150,11 @@ check(
 
 check(
   'TC-DATA-11',
-  'All sourceIds resolve & use https://',
-  CHECKLIST_ITEMS.every((c) => c.sourceIds.every((id) => Boolean(SOURCE_MAP[id]))) &&
-    TROPHIES.every((t) => t.sourceIds.every((id) => Boolean(SOURCE_MAP[id]))) &&
-    RESEARCH_SOURCES.every((s) => s.url.startsWith('https://')),
-  `sources=${RESEARCH_SOURCES.length}`
+  'No external guide/source links in tracker data',
+  [...CHECKLIST_ITEMS, ...TROPHIES, ...STORY_100_GUIDE, ...PLATINUM_GUIDE].every(
+    (item) => !('sourceIds' in item)
+  ),
+  'guide-links=0'
 );
 
 check(

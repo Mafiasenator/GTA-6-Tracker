@@ -182,16 +182,6 @@ export type RegionTag =
   | 'Moreau'
   | 'Statewide';
 
-export interface ResearchSource {
-  id: string;
-  name: string;
-  platform: 'Guide Site' | 'Database' | 'Reddit' | 'News' | 'YouTube' | 'Official';
-  title: string;
-  url: string;
-  summary: string;
-  accessNote?: string;
-}
-
 export interface TrophyItem {
   id: string;
   name: string;
@@ -220,7 +210,6 @@ export interface TrophyItem {
   knownBugs?: string;
   tips: string[];
   subItems?: ChecklistSubItem[];
-  sourceIds: string[];
 }
 
 export interface ChecklistSubItem {
@@ -261,7 +250,6 @@ export interface ChecklistItem {
   confidence: ConfidenceLabel;
   disputedNote?: string;
   tips: string[];
-  sourceIds: string[];
 }
 
 export interface MissableEntry {
@@ -277,7 +265,6 @@ export interface MissableEntry {
   chapter: ChapterId;
   relatedTrophyIds: string[];
   relatedChecklistIds: string[];
-  sourceIds: string[];
   confidence: ConfidenceLabel;
   disputeExplanation?: string;
 }
@@ -303,7 +290,6 @@ export interface GuideSection {
   tips?: string[];
   relatedTrophyIds?: string[];
   relatedChecklistIds?: string[];
-  sourceIds: string[];
 }
 
 export interface CommunityDiscovery {
@@ -313,7 +299,6 @@ export interface CommunityDiscovery {
   summary: string;
   details: string;
   confidence: ConfidenceLabel;
-  sourceIds: string[];
 }
 
 export interface ChapterMeta {

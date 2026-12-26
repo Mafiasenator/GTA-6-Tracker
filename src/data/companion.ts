@@ -4,71 +4,11 @@
  * ============================================================================
  * In plain English:
  *   Stores supporting reference lists used by the granular mini-trackers:
- *     - External interactive map links
  *     - The 14 Drone Race van locations
  *     - WAiNK photo collectible categories
  *     - Quick-reference cards shown in the "Codes" / Reference popup
  * ============================================================================
  */
-export interface MapLink {
-  label: string;
-  url: string;
-  provider: 'MapGenie' | 'GTABase' | 'GTA6Map';
-}
-
-export const INTERACTIVE_MAP_LINKS: Record<string, MapLink[]> = {
-  'gang-operations': [
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-    { label: 'GTA6Map', url: 'https://gta6map.io/', provider: 'GTA6Map' },
-  ],
-  'bank-jobs': [
-    { label: 'GTA6Map', url: 'https://gta6map.io/', provider: 'GTA6Map' },
-    { label: 'GTABase', url: 'https://www.gtabase.com/grand-theft-auto-6/', provider: 'GTABase' },
-  ],
-  'vaults-hit': [
-    { label: 'GTABase', url: 'https://www.gtabase.com/grand-theft-auto-6/', provider: 'GTABase' },
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-  ],
-  'collectible-cards': [
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-    { label: 'GTABase', url: 'https://www.gtabase.com/grand-theft-auto-6/', provider: 'GTABase' },
-  ],
-  'waink-locations': [
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-    { label: 'GTA6Map', url: 'https://gta6map.io/', provider: 'GTA6Map' },
-  ],
-  'underwater-discoveries': [
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-    { label: 'GTABase', url: 'https://www.gtabase.com/grand-theft-auto-6/', provider: 'GTABase' },
-  ],
-  'cocaine-flamingos': [
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-    { label: 'GTA6Map', url: 'https://gta6map.io/', provider: 'GTA6Map' },
-  ],
-  'basketball-hoops': [
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-  ],
-  'drone-time-trials': [
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-    { label: 'GTABase', url: 'https://www.gtabase.com/grand-theft-auto-6/', provider: 'GTABase' },
-  ],
-  'stunts': [
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-  ],
-  'magazines-books-comics': [
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-  ],
-  'meditation-spots': [
-    { label: 'MapGenie', url: 'https://mapgenie.io/grand-theft-auto-6/maps/leonida', provider: 'MapGenie' },
-  ],
-  'vehicles-scanned': [
-    { label: 'GTABase', url: 'https://www.gtabase.com/grand-theft-auto-6/', provider: 'GTABase' },
-  ],
-  'animals-studied': [
-    { label: 'GTABase', url: 'https://www.gtabase.com/grand-theft-auto-6/', provider: 'GTABase' },
-  ],
-};
-
 // 14 Top Fun Drone Van locations (each has 3 courses = 42 trials total)
 export interface DroneVanSpec {
   id: string;

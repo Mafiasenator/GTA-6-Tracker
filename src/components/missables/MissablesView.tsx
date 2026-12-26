@@ -19,7 +19,6 @@ import { CONFIDENCE_META, MISSABLE_META } from '../../utils/format';
 import type { TrackerAnalytics } from '../../utils/progress';
 import { GlassBadge } from '../common/GlassBadge';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
-import { SourceChips } from '../common/SourceChips';
 import { CheckBounce, GlassChip } from '../ui/LiquidGlass';
 
 interface MissablesViewProps {
@@ -253,14 +252,6 @@ export function MissablesView({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-1">
-                <SourceChips sourceIds={entry.sourceIds} />
-                <ExplainInfoButton className="-my-2" explanation={{
-                  title: 'Sources',
-                  meaning: 'Where this missable information came from — guides and community research credited by name.',
-                  action: 'Tap a source chip to open the original page if you want to double-check before a big decision.',
-                }} />
-              </div>
             </div>
           );
         })}

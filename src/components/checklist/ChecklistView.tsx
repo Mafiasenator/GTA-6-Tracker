@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   ChevronRight,
-  ExternalLink,
   EyeOff,
   LayoutList,
   MapPin,
@@ -25,7 +24,6 @@ import {
 } from 'lucide-react';
 import { CHECKLIST_ITEMS, CHECKLIST_MAP } from '../../data/checklist';
 import { CHAPTERS } from '../../data/chapters';
-import { INTERACTIVE_MAP_LINKS } from '../../data/companion';
 import { findPinIdForChecklist } from '../../data/pinLinks';
 import { TROPHY_MAP } from '../../data/trophies';
 import type { ChecklistCategory, ChecklistItem, RegionTag, TrackerState } from '../../types';
@@ -34,7 +32,6 @@ import { getChecklistItemFraction, type TrackerAnalytics } from '../../utils/pro
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { GlassBadge } from '../common/GlassBadge';
 import { ScrollReveal } from '../common/ScrollReveal';
-import { SourceChips } from '../common/SourceChips';
 import {
   CheckBounce,
   GlassBottomSheet,
@@ -861,7 +858,6 @@ function ChecklistDetailSheet({
   onJumpToTrophy: (trophyId: string) => void;
   onShowOnMap: (pinId: string) => void;
 }) {
-  const mapLinks = INTERACTIVE_MAP_LINKS[item.id] ?? [];
   const linkedPinId = findPinIdForChecklist(item.id);
   const current = progress?.current ?? 0;
   const done = Boolean(progress?.completed || current >= item.requiredCount);
@@ -982,7 +978,7 @@ function ChecklistDetailSheet({
             <Explainable className="inline-flex items-center rounded-full -my-2" ariaLabel={`Explain confidence ${confMeta.label}`} explanation={{
               title: `${confMeta.label} info`,
               meaning: `This badge is about how sure we are of the details: “${confMeta.label}” means it comes from community reports or is still disputed/unconfirmed, rather than verified in the game. The requirement itself still counts toward 100%.`,
-              action: 'Follow the steps, but if something does not match in-game, trust the game and check the Sources at the bottom.',
+              action: 'Follow the steps, but if something does not match in-game, trust the game and report it from Settings if it seems wrong.',
             }}>
               <GlassBadge tone={confMeta.tone}>{confMeta.label}</GlassBadge>
             </Explainable>
@@ -1003,7 +999,7 @@ function ChecklistDetailSheet({
           <Explainable className="block w-full rounded-2xl border border-orange-500/25 bg-orange-500/10 p-3.5 text-orange-800 dark:text-orange-200 leading-relaxed" explanation={{
             title: 'Disputed detail',
             meaning: `${item.disputedNote} Sources disagree on this detail, so treat the exact numbers/steps here as best-known rather than certain.`,
-            action: 'Check the Sources at the bottom if the game does not match, and trust what the game shows you.',
+            action: 'Trust what the game shows you, and report the mismatch from Settings.',
           }}>
             <strong>Note:</strong> {item.disputedNote}
           </Explainable>
@@ -1031,22 +1027,10 @@ function ChecklistDetailSheet({
               Show on Map
             </button>
           )}
-          {mapLinks.map((lnk) => (
-            <a
-              key={lnk.url + lnk.label}
-              href={lnk.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="glass-pill inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold"
-            >
-              {lnk.label}
-              <ExternalLink className="h-3 w-3 opacity-70" />
-            </a>
-          ))}
           <ExplainInfoButton className="-my-2 -mx-1" explanation={{
             title: 'Quick action buttons',
-            meaning: `“${inSession ? 'In Session' : 'Add to Session'}” ${inSession ? 'means this requirement is in your current play session list; tapping removes it' : 'puts this requirement into your current play session list so you can focus on a few things at once'}.${linkedPinId ? ' “Show on Map” jumps to its pin on the map.' : ''}${mapLinks.length > 0 ? ' The other pills open external guide maps in your browser.' : ''}`,
-            action: 'Add it to your session if you plan to do it next. External links leave the app — your progress here is saved either way.',
+            meaning: `“${inSession ? 'In Session' : 'Add to Session'}” ${inSession ? 'means this requirement is in your current play session list; tapping removes it' : 'puts this requirement into your current play session list so you can focus on a few things at once'}.${linkedPinId ? ' “Show on Map” jumps to its pin on the map.' : ''}`,
+            action: 'Add it to your session if you plan to do it next.',
           }} />
         </div>
 
@@ -1238,17 +1222,6 @@ function ChecklistDetailSheet({
           />
         </div>
 
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Sources</span>
-            <ExplainInfoButton className="-my-2 -mx-2" explanation={{
-              title: 'Source chips',
-              meaning: "Each pill is a guide or reference this requirement's details came from. They are evidence for the numbers and steps above, especially where info is community-reported or disputed.",
-              action: 'Tap a pill to open that source in your browser. Your progress here stays saved while you read.',
-            }} />
-          </div>
-          <SourceChips sourceIds={item.sourceIds} />
-        </div>
       </div>
     </GlassBottomSheet>
   );

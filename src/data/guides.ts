@@ -35,7 +35,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
       'Build two passive habits from hour 1: WAiNK-scan new vehicles in parking lots, and binoc-study new wildlife species.',
     ],
     relatedChecklistIds: ['main-story', 'vehicles-scanned', 'animals-studied'],
-    sourceIds: ['powerpyx-100', 'gtabase', 'reddit-gta6'],
   },
   {
     id: 's100-ch1',
@@ -57,7 +56,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
     warnings: ['Create Slot 2 manual save before the Chapter 1 finale.'],
     relatedChecklistIds: ['main-story', 'meditation-spots', 'video-games', 'vehicles-scanned', 'animals-studied'],
     relatedTrophyIds: ['just-like-paradise', 'paradise-lost', 'baited-my-tackle', 'positive-mental-attitude'],
-    sourceIds: ['reddit-gta6', 'mobalytics', 'powerpyx-100'],
   },
   {
     id: 's100-ch2',
@@ -81,7 +79,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
     ],
     relatedChecklistIds: ['main-story', 'kenton-sets', 'bret-target-decks', 'gang-operations', 'fenced-vehicles'],
     relatedTrophyIds: ['chapter-2-tadm', 'lets-go-bowling', 'fair-game', 'this-was-no-boat-accident'],
-    sourceIds: ['gtabase', 'trueachievements', 'powerpyx-100'],
   },
   {
     id: 's100-ch3',
@@ -103,7 +100,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
     warnings: ['Keep Slot 6 before the Chapter 3 finale in case "DWNFALL" needs a reload.'],
     relatedChecklistIds: ['main-story', 'smash-n-grabs', 'payday-loan-jobs', 'fenced-jewelry', 'unique-playlists', 'magazines-books-comics'],
     relatedTrophyIds: ['vice-city-baby', 'sneakthief', 'bad-luck-i-guess', 'dwnfall'],
-    sourceIds: ['reddit-gta6', 'trueachievements'],
   },
   {
     id: 's100-ch4-ch5',
@@ -126,7 +122,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
     ],
     relatedChecklistIds: ['main-story', 'bank-jobs', 'vaults-hit', 'laundered-marked-bills'],
     relatedTrophyIds: ['top-of-the-world-ma', 'hi-jacked', 'snow-storm', 'you-gotta-know', 'maximum-withdrawal'],
-    sourceIds: ['reddit-gta6', 'mobalytics', 'trueachievements'],
   },
   {
     id: 's100-postgame',
@@ -159,7 +154,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
       'challenges',
     ],
     relatedTrophyIds: ['a-long-road', 'cunning-stunts', 'the-shootist', 'top-fun', 'you-wainker', 'dont-touch-my-deck'],
-    sourceIds: ['powerpyx-100', 'reddit-gta6'],
   },
 ];
 
@@ -183,7 +177,6 @@ export const PLATINUM_GUIDE: GuideSection[] = [
       'No mission replay exists — protect manual save slots 1–10.',
     ],
     relatedTrophyIds: ['vice-got-a-price', 'a-long-road', 'you-gotta-know'],
-    sourceIds: ['powerpyx-roadmap', 'truetrophies'],
   },
   {
     id: 'plat-strangers',
@@ -209,7 +202,6 @@ export const PLATINUM_GUIDE: GuideSection[] = [
       'fair-game',
     ],
     relatedChecklistIds: ['optional-tasks', 'kenton-sets', 'bret-target-decks'],
-    sourceIds: ['reddit-gta6', 'mobalytics'],
   },
   {
     id: 'plat-skill-trophies',
@@ -231,7 +223,6 @@ export const PLATINUM_GUIDE: GuideSection[] = [
     ],
     relatedTrophyIds: ['the-shootist', 'top-fun', 'cunning-stunts', 'stick-fiddler'],
     relatedChecklistIds: ['shooting-range', 'drone-time-trials', 'stunts', 'video-games'],
-    sourceIds: ['powerpyx-100'],
   },
   {
     id: 'plat-non-100',
@@ -267,7 +258,6 @@ export const PLATINUM_GUIDE: GuideSection[] = [
       'gunslinger',
       'the-goodtime-state',
     ],
-    sourceIds: ['trueachievements', 'mobalytics'],
   },
   {
     id: 'plat-bugs',
@@ -285,7 +275,6 @@ export const PLATINUM_GUIDE: GuideSection[] = [
       'Strangers & Freaks stuck at 7/8: Verify against PS5 system tracker; remember standalone trophy characters (Andy/Kenton/Billy/Randy/Tyrone) are excluded; reload pre-finale save if Pilot Pete / Kyle glitched.',
     ],
     relatedTrophyIds: ['dwnfall', 'actions-speak-louder', 'on-the-spot', 'personal-best', 'strangers-and-freaks'],
-    sourceIds: ['reddit-unmod'],
   },
 ];
 
@@ -298,7 +287,6 @@ export const COMMUNITY_DISCOVERIES: CommunityDiscovery[] = [
     details:
       'Community testing on r/Trophies confirmed that if you skip the balcony prompt in Chapter 1, Lucia texts you after Chapter 2\'s "Coffee Break" to spawn a make-up meditation event. Even so, doing it in Chapter 1 avoids edge-case glitches.',
     confidence: 'disputed',
-    sourceIds: ['powerpyx-roadmap'],
   },
   {
     id: 'disc-felipe',
@@ -308,7 +296,6 @@ export const COMMUNITY_DISCOVERIES: CommunityDiscovery[] = [
     details:
       'Starting "Power Play" permanently removes the "Find Felipe" opportunity. Sparing him rewards a unique unlockable vehicle later; killing him yields only a small cash payout.',
     confidence: 'community_reported',
-    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'disc-ch1-cash',
@@ -318,7 +305,6 @@ export const COMMUNITY_DISCOVERIES: CommunityDiscovery[] = [
     details:
       'Spend excess cash on weapon upgrades, ammo, armor, and outfits before triggering the Chapter 1 finale so none of your early hustle is wasted.',
     confidence: 'community_reported',
-    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'disc-vehicles-total',
@@ -328,7 +314,6 @@ export const COMMUNITY_DISCOVERIES: CommunityDiscovery[] = [
     details:
       'PowerPyx and Reddit checklist trackers specify 277 base model vehicles (excluding trims/liveries), while GTA Base cites 557 total vehicles. Every source agrees only 200 are required for Story 100%.',
     confidence: 'disputed',
-    sourceIds: ['powerpyx-100', 'gtabase', 'reddit-gta6'],
   },
   {
     id: 'disc-gang-unmarked',
@@ -338,7 +323,6 @@ export const COMMUNITY_DISCOVERIES: CommunityDiscovery[] = [
     details:
       'Players stuck around 19–30/39 often assume the game bugged. Use systematic county sweeps and always loot all key valuables (watches, unique weapons, safes) inside each site.',
     confidence: 'confirmed',
-    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'disc-scooter-bug',
@@ -348,7 +332,6 @@ export const COMMUNITY_DISCOVERIES: CommunityDiscovery[] = [
     details:
       'Reddit players confirmed that stealing random street cars and paying to register them manually at a qualifying garage avoids stalled progress at 8/10 or 9/10.',
     confidence: 'community_reported',
-    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'disc-ai-guides',
@@ -358,7 +341,6 @@ export const COMMUNITY_DISCOVERIES: CommunityDiscovery[] = [
     details:
       'Verify trophy requirements against established tracking communities (PowerPyx, TrueTrophies, PlayStationTrophies, GTA Base, r/Trophies) — notice how several low-effort sites even invent fake trophy titles.',
     confidence: 'confirmed',
-    sourceIds: ['reddit-gta6'],
   },
   {
     id: 'disc-save-15',
@@ -368,7 +350,6 @@ export const COMMUNITY_DISCOVERIES: CommunityDiscovery[] = [
     details:
       'Because Rockstar omitted mission replay and chapter select, chapter-bookend manual saves are your sole protection against stalled story trophies or wanting to revisit major heists.',
     confidence: 'confirmed',
-    sourceIds: ['powerpyx-roadmap', 'reddit-gta6'],
   },
   {
     id: 'disc-difficulty',
@@ -378,6 +359,5 @@ export const COMMUNITY_DISCOVERIES: CommunityDiscovery[] = [
     details:
       'The gap comes down to player tolerance for the 42 Shooting Range gold medals and 42 Top Fun Drone Time Trials. Both agree Platinum takes ~200 hours with zero online trophies.',
     confidence: 'disputed',
-    sourceIds: ['powerpyx-roadmap'],
   },
 ];

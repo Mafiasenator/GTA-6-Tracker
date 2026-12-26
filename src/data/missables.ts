@@ -77,7 +77,6 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 4,
     relatedTrophyIds: [],
     relatedChecklistIds: ['optional-tasks'],
-    sourceIds: ['reddit-gta6'],
     confidence: 'community_reported',
     disputeExplanation:
       'Reported by community players on r/GTA6; not all mainstream trophy roadmaps call this out because it is not strictly required for the Platinum trophy.',
@@ -97,7 +96,6 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 1,
     relatedTrophyIds: ['positive-mental-attitude'],
     relatedChecklistIds: ['meditation-spots'],
-    sourceIds: ['powerpyx-roadmap'],
     confidence: 'disputed',
     disputeExplanation:
       'Early guides (e.g., PlayStationTrophies & launch coverage) flagged this as the sole missable trophy. However, later r/Trophies testing and updated guides report a safety net: after Ch 2 "Coffee Break", Lucia texts you to spawn a make-up meditation spot, and patches also loosened completion. Retained as Potentially Missable / Disputed so you never get caught off guard.',
@@ -117,7 +115,6 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 3,
     relatedTrophyIds: ['strangers-and-freaks'],
     relatedChecklistIds: ['optional-tasks'],
-    sourceIds: ['reddit-gta6'],
     confidence: 'community_reported',
     disputeExplanation:
       'Flagged by r/GTA6 roadmap threads as time-sensitive. Mainstream sites state 0 Platinum trophies are locked out because alternate strands exist.',
@@ -137,7 +134,6 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 1,
     relatedTrophyIds: ['treat-yo-self'],
     relatedChecklistIds: ['styles-discovered', 'weapons-found'],
-    sourceIds: ['reddit-gta6'],
     confidence: 'community_reported',
   },
   {
@@ -155,7 +151,6 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 0,
     relatedTrophyIds: ['dwnfall', 'you-gotta-know'],
     relatedChecklistIds: ['main-story'],
-    sourceIds: ['powerpyx-roadmap', 'reddit-gta6'],
     confidence: 'confirmed',
   },
   {
@@ -172,7 +167,6 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 3,
     relatedTrophyIds: ['bad-luck-i-guess'],
     relatedChecklistIds: ['payday-loan-jobs'],
-    sourceIds: ['trueachievements'],
     confidence: 'confirmed',
   },
   {
@@ -188,7 +182,6 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 6,
     relatedTrophyIds: ['a-long-road'],
     relatedChecklistIds: ['main-story', 'optional-tasks', 'gang-operations', 'vehicles-scanned', 'animals-studied'],
-    sourceIds: ['powerpyx-100', 'gtabase'],
     confidence: 'confirmed',
   },
   {
@@ -205,7 +198,6 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 2,
     relatedTrophyIds: ['stick-fiddler'],
     relatedChecklistIds: ['video-games'],
-    sourceIds: ['powerpyx-100', 'gtabase'],
     confidence: 'confirmed',
   },
   {
@@ -223,7 +215,6 @@ export const MISSABLE_ENTRIES: MissableEntry[] = [
     chapter: 4,
     relatedTrophyIds: ['hot-together', 'retail-therapy', 'personal-best'],
     relatedChecklistIds: ['meditation-spots'],
-    sourceIds: ['reddit-gta6'],
     confidence: 'community_reported',
   },
 ];
