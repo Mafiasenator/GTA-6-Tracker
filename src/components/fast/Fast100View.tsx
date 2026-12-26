@@ -23,6 +23,7 @@ import {
   type CoachMemory,
 } from '../../utils/coach';
 import { CoachCard } from '../coach/CoachCard';
+import { Explainable, ExplainInfoButton } from '../common/Explain';
 import {
   GlassBottomSheet, GlassCard, GlassSegmentedControl, GlassToggle, LiquidProgressRing, triggerHaptic,
 } from '../ui/LiquidGlass';
@@ -224,19 +225,35 @@ export function Fast100View({
     <div className="space-y-4">
       <GlassCard className="p-4">
         <div className="flex items-center gap-4">
-          <LiquidProgressRing percent={currentPct} size={84} strokeWidth={8} label={`${currentPct.toFixed(1)}%`} sublabel={platinum ? 'platinum' : 'now'} />
+          <Explainable className="shrink-0 rounded-full" explanation={{
+            title: platinum ? 'Platinum progress' : 'Your completion now',
+            meaning: platinum
+              ? `You are ${currentPct.toFixed(1)}% of the way to the Platinum trophy. Platinum focus is on, so Fast prioritises trophy tasks.`
+              : `You are at ${currentPct.toFixed(1)}% story completion. Story tasks count most (77%), then world activities (20%), then discovery (3%).`,
+            action: 'Nothing to tap here. Finish the chunk below and watch this ring move.',
+          }}>
+            <LiquidProgressRing percent={currentPct} size={84} strokeWidth={8} label={`${currentPct.toFixed(1)}%`} sublabel={platinum ? 'platinum' : 'now'} />
+          </Explainable>
           <div className="flex-1 min-w-0 space-y-2">
             <div className="grid grid-cols-2 gap-2">
-              <div className="glass-well rounded-2xl px-2.5 py-2">
-                <div className="text-[10px] font-medium text-[var(--text-muted)]">Session</div>
-                <div className="text-sm font-bold tabular-nums">{coach.sessionChunks} chunks · +{coach.sessionGain.toFixed(2)}%</div>
-              </div>
-              <div className="glass-well rounded-2xl px-2.5 py-2">
-                <div className="text-[10px] font-medium text-[var(--text-muted)]">Projected</div>
-                <div className="text-sm font-bold tabular-nums text-[var(--accent-primary-ink)]">
+              <Explainable className="glass-well rounded-2xl px-2.5 py-2 w-full" explanation={{
+                title: 'This session',
+                meaning: `A session is one sitting of play. So far you finished ${coach.sessionChunks} chunk${coach.sessionChunks === 1 ? '' : 's'} and gained +${coach.sessionGain.toFixed(2)}% completion.`,
+                action: 'Keep going chunk by chunk, or stop anytime — progress is saved. “Reset session rhythm” at the bottom starts a fresh session.',
+              }}>
+                <span className="block text-[10px] font-medium text-[var(--text-muted)]">Session</span>
+                <span className="block text-sm font-bold tabular-nums">{coach.sessionChunks} chunks · +{coach.sessionGain.toFixed(2)}%</span>
+              </Explainable>
+              <Explainable className="glass-well rounded-2xl px-2.5 py-2 w-full" explanation={{
+                title: 'After this session',
+                meaning: `If you finish the chunk below, you will be at about ${Math.min(100, currentPct + (current?.gainPercent ?? 0)).toFixed(1)}%. Small steps, added up, are the whole game.`,
+                action: 'Do the chunk below, tap “Done — next task”, and this becomes your new starting point.',
+              }}>
+                <span className="block text-[10px] font-medium text-[var(--text-muted)]">After this session</span>
+                <span className="block text-sm font-bold tabular-nums text-[var(--accent-primary-ink)]">
                   {Math.min(100, currentPct + (current?.gainPercent ?? 0)).toFixed(1)}%
-                </div>
-              </div>
+                </span>
+              </Explainable>
             </div>
             <div className="text-[11px] text-[var(--text-muted)] px-0.5 tabular-nums">
               {platStats ? `Platinum focus · ${platStats.remaining} trophies left · ~${formatMinutesCompact(platStats.etaMinutes)} to Platinum` : `~${formatMinutesCompact(sessionMinutesDone)} of ${formatMinutesCompact(coach.sessionMinutes)} session`} · one chunk at a time, mixed to avoid burnout
@@ -247,35 +264,56 @@ export function Fast100View({
 
       <CoachCard state={state} analytics={analytics} compact />
 
-      <div className="flex items-center gap-2">
-        <label className="flex-1 min-w-0 glass-well rounded-full flex items-center gap-2 px-3 min-h-[44px]">
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+        <label className="flex-1 min-w-0 glass-well rounded-full flex items-center gap-1.5 px-2.5 min-h-[44px]">
           <MapPin className="h-4 w-4 text-[var(--accent-secondary-ink)] shrink-0" />
           <select
             value={currentRegion}
             onChange={(e) => onSetCurrentRegion(e.target.value as RegionTag)}
             aria-label="Current region for travel time"
-            className="w-full bg-transparent text-xs font-semibold outline-none truncate"
+            className="w-full bg-transparent text-[11px] font-semibold outline-none truncate"
           >
             {REGIONS.map((r) => <option key={r} value={r}>From: {r}</option>)}
           </select>
         </label>
+        <ExplainInfoButton className="-mx-2.5" explanation={{
+          title: 'From: county',
+          meaning: `Tell Fast where you are in the game (now: ${currentRegion}). It uses this to estimate travel time and prefer nearby tasks.`,
+          action: 'Tap the county name and pick where you actually are. Wrong county only makes time estimates a bit off.',
+        }} />
+        </div>
+        <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => { triggerHaptic('light'); setSettingsOpen(true); }}
-          className="shrink-0 min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold glass-pill active:scale-95 transition"
+          className="shrink-0 min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold glass-pill active:scale-95 transition"
         >
           <SlidersHorizontal className="h-4 w-4" /> Filters
         </button>
+        <ExplainInfoButton className="-mx-2.5" explanation={{
+          title: 'Fast Filters',
+          meaning: 'Session length, chunk size (Chill / Balanced / Grind), and things to exclude like cars, hunting, weapons or main story.',
+          action: 'Tap Filters to change them. Excluded things are never assigned until you turn them back on.',
+        }} />
         <button type="button" onClick={() => setWakeLocked((v) => !v)} aria-pressed={wakeLocked}
-          className={`shrink-0 min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold glass-pill active:scale-95 transition ${wakeLocked ? 'text-[var(--accent-primary-ink)]' : ''}`}>
+          className={`shrink-0 min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold glass-pill active:scale-95 transition ${wakeLocked ? 'text-[var(--accent-primary-ink)]' : ''}`}>
           <Smartphone className="h-4 w-4" /> {wakeLocked ? 'Awake' : 'Wake'}
         </button>
+        <ExplainInfoButton className="-mx-2.5" explanation={{
+          title: 'Wake — keep screen on',
+          meaning: wakeLocked
+            ? 'Your phone screen is being kept awake while you play, so the tracker does not lock mid-task.'
+            : 'Tap Wake and your phone screen stays on while you play, so the tracker does not lock mid-task. It uses a bit more battery.',
+          action: wakeLocked ? 'Tap Awake to let the screen sleep normally again.' : 'Tap Wake before a session; tap Awake when you stop.',
+        }} />
         {canUndo && (
           <button type="button" onClick={onUndo} aria-label="Undo last action"
             className="shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full glass-pill active:scale-95 transition">
             <Undo2 className="h-4 w-4" />
           </button>
         )}
+        </div>
       </div>
 
       {snoozedIds.size > 0 && (
@@ -294,8 +332,19 @@ export function Fast100View({
         </GlassCard>
       ) : (
         <GlassCard className="p-4 space-y-3 ring-1 ring-[var(--accent-primary)]/45">
-          <div className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft-primary)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent-primary-ink)]">
-            <Zap className="h-3 w-3" /> DO THIS NEXT · {current.kind.toUpperCase()}
+          <div className="flex items-center justify-between gap-2">
+            <Explainable className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft-primary)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent-primary-ink)]" explanation={{
+              title: 'Do this next',
+              meaning: `Fast picked one small chunk for you: ${current.label}. It mixes task types (${current.kind} now) so you never grind one thing back-to-back.`,
+              action: 'Do it in game, then tap “Done — next task”. Only did part? Tap Partial. Not in the mood? Tap the bell to skip it for a few tasks.',
+            }}>
+              <Zap className="h-3 w-3" /> DO THIS NEXT · {current.kind.toUpperCase()}
+            </Explainable>
+            <ExplainInfoButton className="-my-2" explanation={{
+              title: 'Next chunk',
+              meaning: `One small piece of a bigger requirement: ${current.label}, about ${current.estimateLow}–${current.estimateHigh} minutes for +${current.gainPercent.toFixed(2)}%. You do not need to finish the whole category.`,
+              action: 'Done = finished this chunk. Partial = did some. Map = see it on the map. Bell = skip for now. Tapping the title opens the checklist item.',
+            }} />
           </div>
           <button
             type="button"
@@ -305,16 +354,26 @@ export function Fast100View({
             {current.label}
           </button>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-            <span className="rounded-full bg-[var(--accent-soft-primary)] px-2 py-0.5 text-[var(--accent-primary-ink)] tabular-nums">
-              +{current.gainPercent.toFixed(2)}%
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full glass-well px-2 py-0.5 tabular-nums">
-              <Clock className="h-3 w-3" /> ~{current.estimateLow}–{current.estimateHigh} min
-            </span>
-            <span className="rounded-full glass-well px-2 py-0.5 text-[var(--text-muted)]">{current.task.primaryRegion}</span>
-            <span className="rounded-full glass-well px-2 py-0.5 text-[var(--text-muted)] tabular-nums">
-              {current.task.current.toLocaleString()}/{current.task.item.requiredCount.toLocaleString()} → {current.targetCount.toLocaleString()}
-            </span>
+            <Explainable className="rounded-full bg-[var(--accent-soft-primary)] px-2 py-0.5 text-[var(--accent-primary-ink)] tabular-nums" explanation={{
+              title: 'Completion you gain',
+              meaning: `Finishing this chunk adds +${current.gainPercent.toFixed(2)}% to your story completion.`,
+              action: 'Higher is not always better — Fast balances gain, time and variety so you do not burn out.',
+            }}>+{current.gainPercent.toFixed(2)}%</Explainable>
+            <Explainable className="inline-flex items-center gap-1 rounded-full glass-well px-2 py-0.5 tabular-nums" explanation={{
+              title: 'Time estimate',
+              meaning: `About ${current.estimateLow}–${current.estimateHigh} minutes, including travel and setup. It learns your pace, so it gets more accurate over time.`,
+              action: 'Short on time? Skip it, or set session length to 30m in Filters.',
+            }}><Clock className="h-3 w-3" /> ~{current.estimateLow}–{current.estimateHigh} min</Explainable>
+            <Explainable className="rounded-full glass-well px-2 py-0.5 text-[var(--text-muted)]" explanation={{
+              title: 'Where it is',
+              meaning: `This chunk is mainly in ${current.task.primaryRegion}.`,
+              action: 'Tap Map on the chunk to see exact pins, or set “From” above to where you are.',
+            }}>{current.task.primaryRegion}</Explainable>
+            <Explainable className="rounded-full glass-well px-2 py-0.5 text-[var(--text-muted)] tabular-nums" explanation={{
+              title: 'Chunk progress',
+              meaning: `You have done ${current.task.current.toLocaleString()} of ${current.task.item.requiredCount.toLocaleString()} overall. This chunk takes you to ${current.targetCount.toLocaleString()} — not necessarily the end.`,
+              action: 'Tap Partial if you only do some; Fast adjusts the next chunk.',
+            }}>{current.task.current.toLocaleString()}/{current.task.item.requiredCount.toLocaleString()} → {current.targetCount.toLocaleString()}</Explainable>
           </div>
 
           <div className="h-2 rounded-full glass-well overflow-hidden" aria-hidden>
@@ -384,10 +443,14 @@ export function Fast100View({
       )}
 
       {nextPreview && (
-        <div className="glass-well rounded-2xl px-3.5 py-2.5 text-xs text-[var(--text-muted)]">
+        <Explainable className="glass-well block w-full rounded-2xl px-3.5 py-2.5 text-xs text-[var(--text-muted)]" explanation={{
+          title: 'After that',
+          meaning: `A preview of the next chunk Fast will probably give you: ${nextPreview.label}. It can change if you skip or partly finish the current one.`,
+          action: 'Ignore it for now — just do the current chunk. It is only there so nothing surprises you.',
+        }}>
           <span className="font-semibold text-[var(--text-secondary)]">After that: </span>
           {nextPreview.label} · ~{nextPreview.estimateLow}–{nextPreview.estimateHigh} min
-        </div>
+        </Explainable>
       )}
 
       <button type="button" onClick={resetSession} className="w-full min-h-[44px] glass-pill text-xs font-semibold">

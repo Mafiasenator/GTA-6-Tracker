@@ -42,6 +42,7 @@ import {
 import { PLATINUM_TROPHY_ID, type TrackerAnalytics } from '../../utils/progress';
 import { isPlatinumFocus, platinumStats, roadmapStage, ROADMAP_STAGE_LABEL, sortRoadmap } from '../../utils/focus';
 import { GlassBadge } from '../common/GlassBadge';
+import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { ScrollReveal } from '../common/ScrollReveal';
 import { SourceChips } from '../common/SourceChips';
 import {
@@ -204,7 +205,11 @@ export function TrophiesView({
       {/* Frosted Summary Card */}
       <div className="glass-card p-5 space-y-4">
         <div className="flex items-baseline justify-between gap-3">
-          <div>
+          <Explainable explanation={{
+            title: 'Trophy progress',
+            meaning: `${analytics.trophiesUnlocked} of ${analytics.trophiesTotal} trophies unlocked (${analytics.trophiesPercent.toFixed(1)}%), ${analytics.trophiesInProgress} in progress. There are no online trophies.`,
+            action: 'Tap a trophy below to see how to unlock it. Platinum unlocks automatically when all others are done.',
+          }}>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-[var(--accent-secondary-ink)]">
                 {analytics.trophiesUnlocked}
@@ -216,7 +221,7 @@ export function TrophiesView({
             <p className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">
               {analytics.trophiesPercent.toFixed(1)}% unlocked · {analytics.trophiesInProgress} in progress · 0 online
             </p>
-          </div>
+          </Explainable>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -249,13 +254,17 @@ export function TrophiesView({
       {platinum && (() => {
         const ps = platinumStats(state);
         return (
-          <div className="glass-card p-4 space-y-1" aria-label="Platinum roadmap">
+          <Explainable className="glass-card block w-full p-4 space-y-1" ariaLabel="Explain Platinum roadmap" explanation={{
+            title: 'Platinum roadmap',
+            meaning: 'A safe order: story first, then missable trophies before they can be lost, then collectibles, then grind. Platinum itself comes last, automatically.',
+            action: 'Work from the top of the list. Grab missable-risk trophies before advancing the story.',
+          }}>
             <div className="text-sm font-bold">🏆 Platinum roadmap · {ps.percent.toFixed(1)}% · {ps.remaining} left</div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               Order: Story → Missables → Collectibles → Grind.
               {ps.missableRemaining > 0 && <> ⚠ <strong>{ps.missableRemaining} missable-risk trophies</strong> still locked — grab those before advancing the story.</>}
             </p>
-          </div>
+          </Explainable>
         );
       })()}
 
@@ -313,6 +322,11 @@ export function TrophiesView({
         <GlassChip active={hiddenOnly} label="Hidden" count="28" onClick={() => setHiddenOnly((v) => !v)} />
         <GlassChip active={missableOnly} label="Missable" onClick={() => setMissableOnly((v) => !v)} />
         <GlassChip active={hideCompleted} icon={<EyeOff className="h-3.5 w-3.5" />} label="Hide Done" onClick={() => setHideCompleted((v) => !v)} />
+        <ExplainInfoButton explanation={{
+          title: 'Hidden & missable trophies',
+          meaning: 'Hidden trophies do not show their description in PlayStation until unlocked (28 of them). Missable trophies can be lost if you pass a story point without doing them.',
+          action: 'Check Missable before big story missions. Use Filters to sort by missable risk.',
+        }} />
         {(activeFilterCount > 0 || gradeFilter !== 'all' || statusFilter !== 'all' || search) && (
           <GlassChip icon={<RotateCcw className="h-3.5 w-3.5" />} label="Reset" onClick={clearFilters} />
         )}

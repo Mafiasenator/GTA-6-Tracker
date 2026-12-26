@@ -10,6 +10,7 @@ import { CategoryIcon } from '../map/categoryIcons';
 import { isPlatinumFocus, isPlatinumPin, platinumChecklistIds } from '../../utils/focus';
 import { analyseCoach, loadCoachMemory } from '../../utils/coach';
 import { computeAnalyticsMemoized } from '../../utils/progress';
+import { Explainable, ExplainInfoButton } from '../common/Explain';
 
 interface Props {
   state: TrackerState;
@@ -131,7 +132,11 @@ export function CountySweepView(props: Props) {
 
   return (
     <div className="space-y-3">
-      <div className="glass-card rounded-3xl p-4">
+      <Explainable className="glass-card block w-full rounded-3xl p-4" explanation={{
+        title: 'County Sweep progress',
+        meaning: `${totalFound.toLocaleString()} of ${totalPins.toLocaleString()} sweep items done (${totalPins ? Math.round((totalFound / totalPins) * 1000) / 10 : 0}%). This counts every collectible, activity and findable except main missions — it is not the official game percentage.`,
+        action: 'Clear one county at a time, south to north. Ticks here sync Map, 100% and Fast automatically.',
+      }}>
         <div className="flex items-end justify-between gap-3">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">South → North sweep</div>
@@ -146,13 +151,13 @@ export function CountySweepView(props: Props) {
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10">
           <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${totalPins ? (totalFound / totalPins) * 100 : 0}%` }} />
         </div>
-      </div>
+      </Explainable>
 
       {coach.enabled && coach.countyFocus && (
         <div className="glass-well rounded-2xl px-3.5 py-2.5 text-xs" aria-label="Coach county focus">
           <span className="font-semibold">Coach: </span>
           <span className="text-[var(--text-muted)]">
-            {coach.headline} · fatigue {coach.fatigueScore}/100 ({coach.fatigueLevel}) · {coach.sessionPlan.summary}
+            {coach.headline} · burnout risk {coach.fatigueScore}/100 ({coach.fatigueLevel}) · {coach.sessionPlan.summary}
           </span>
         </div>
       )}
@@ -162,6 +167,11 @@ export function CountySweepView(props: Props) {
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
             <Navigation className="h-3.5 w-3.5" /> Next stop · {current.name}
             {isMissablePin(next) && <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"><AlertTriangle className="h-3.5 w-3.5" /> Missable</span>}
+            <ExplainInfoButton className="ml-auto -my-2" explanation={{
+              title: 'Next stop',
+              meaning: `The nearest remaining item in ${current.name}, with missable items first so you do not lose them. “Approximate” means the pin position is community-estimated, not exact.`,
+              action: 'Go there in game, then tap “Mark done — next”. Tap Map to see exactly where it is.',
+            }} />
           </div>
           <div className="mt-2 flex items-center gap-3">
             <CategoryIcon category={next.category} size={40} />
@@ -220,6 +230,11 @@ export function CountySweepView(props: Props) {
           >
             Platinum only
           </button>
+          <ExplainInfoButton className="-mx-1" explanation={{
+            title: 'Sweep filters',
+            meaning: 'Search finds items by name. Category shows one type. Hide done hides ticked items. Platinum only shows just items needed for trophies.',
+            action: 'Turn Platinum only on if you are trophy hunting; turn it off for full 100% sweeping.',
+          }} />
         </div>
       </div>
 

@@ -132,7 +132,7 @@ export function fatigueFromHistory(history: FastHistoryEntry[], skips: CoachSkip
   const reason = score >= 70
     ? 'Long same-kind streak — rotating to a lighter kind and shorter chunks.'
     : score >= 45
-      ? 'Fatigue building — mixing kinds and easing chunk size.'
+      ? 'Burnout risk building — mixing kinds and easing chunk size.'
       : recentSkips >= 2
         ? 'Recent skips noted — cooled those tasks down.'
         : 'Fresh — normal rhythm.';

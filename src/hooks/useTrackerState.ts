@@ -50,6 +50,7 @@ import { clearSwrCache, readSwrCache } from '../utils/swrCache';
 import { applyChecklistToTrophySync } from '../utils/sync';
 import { applyAppleStatusBarStyle } from '../utils/pwa';
 import { playSfx, setSfxEnabled } from '../utils/sfx';
+import { recordDailyTick } from '../utils/dailyGoal';
 
 export interface ToastNotice {
   id: string;
@@ -264,6 +265,25 @@ export function useTrackerState() {
     notify('Action undone', 'Previous progress restored.', 'info');
   }, [notify]);
 
+  // Undo toast after every tick, coalesced: rapid/multi-part ticks (Sweep
+  // tick = pin + checklist count) produce ONE toast and undo restores the
+  // state before the whole tick.
+  const tickToastAtRef = useRef(0);
+  const notifyTick = useCallback((
+    snapshot: TrackerState | null,
+    title: string,
+    detail: string,
+    opts: { countDaily?: boolean; tone?: ToastNotice['tone'] } = {},
+  ) => {
+    if (opts.countDaily) recordDailyTick();
+    const now = Date.now();
+    if (now - tickToastAtRef.current < 900) return;
+    tickToastAtRef.current = now;
+    if (snapshot) stashUndo(snapshot);
+    notify(title, detail, opts.tone ?? 'success',
+      snapshot ? { label: 'Undo', onClick: undoLastAction } : undefined);
+  }, [notify, stashUndo, undoLastAction]);
+
   // ---- Trophy Actions ----
   const setTrophyUnlocked = useCallback(
     (trophyId: string, unlocked: boolean) => {
@@ -282,7 +302,7 @@ export function useTrackerState() {
       setState((prev) => {
         const current = prev.trophies[trophyId];
         wasUnlocked = Boolean(current.unlocked);
-        if (!unlocked && wasUnlocked) prevSnapshot = prev;
+        if (unlocked !== wasUnlocked) prevSnapshot = prev;
         const now = new Date().toISOString();
         const nextTrophies = {
           ...prev.trophies,
@@ -313,13 +333,12 @@ export function useTrackerState() {
       if (platPopped) {
         triggerCelebration('PLATINUM ACHIEVED!', 'Vice Got a Price! — Every single GTA VI PS5 trophy is yours.');
       } else if (unlocked) {
-        notify('Trophy Unlocked', meta.name, 'success');
+        notifyTick(prevSnapshot, 'Trophy Unlocked', meta.name, { countDaily: true });
       } else if (prevSnapshot) {
-        stashUndo(prevSnapshot);
-        notify('Trophy unmarked', meta.name, 'info', { label: 'Undo', onClick: undoLastAction });
+        notifyTick(prevSnapshot, 'Trophy unmarked', meta.name, { tone: 'info' });
       }
     },
-    [notify, triggerCelebration, stashUndo, undoLastAction]
+    [notify, triggerCelebration, stashUndo, undoLastAction, notifyTick]
   );
 
   const setTrophyStatus = useCallback(
@@ -378,7 +397,11 @@ export function useTrackerState() {
 
       let platPopped = false;
       let autoUnlocked = false;
+      let prevSnapshot: TrackerState | null = null;
+      let added = false;
       setState((prev) => {
+        prevSnapshot = prev;
+        added = !(prev.trophies[trophyId]?.subChecked ?? []).includes(subId);
         const cur = prev.trophies[trophyId];
         const existing = cur.subChecked ?? [];
         const subChecked = existing.includes(subId)
@@ -428,9 +451,12 @@ export function useTrackerState() {
         triggerCelebration('PLATINUM ACHIEVED!', 'Vice Got a Price! — Every single GTA VI PS5 trophy is yours.');
       } else if (autoUnlocked) {
         notify('Trophy Auto-Unlocked', meta.name, 'success');
+      } else {
+        notifyTick(prevSnapshot, added ? 'Ticked' : 'Unticked', meta.name,
+          { countDaily: added, tone: added ? 'success' : 'info' });
       }
     },
-    [notify, triggerCelebration]
+    [notify, triggerCelebration, notifyTick]
   );
 
   const setTrophyNote = useCallback((trophyId: string, note: string) => {
@@ -478,7 +504,7 @@ export function useTrackerState() {
         const wasComplete = current.completed;
         becameComplete = nowComplete && !wasComplete;
         becameIncomplete = !nowComplete && wasComplete;
-        if (becameIncomplete || becameComplete) prevSnapshot = prev;
+        if (clamped !== current.current) prevSnapshot = prev;
         playSfx(becameComplete ? 'complete' : clamped === 0 && wasComplete ? 'toggleOff' : 'increment');
         const now = new Date().toISOString();
 
@@ -548,14 +574,14 @@ export function useTrackerState() {
       } else if (syncedNames.length > 0) {
         notify(`Auto-synced ${syncedNames.length} trophy`, syncedNames.join(', '), 'milestone');
       } else if (becameComplete) {
-        if (prevSnapshot) stashUndo(prevSnapshot);
-        notify('Requirement Complete', meta.name, 'success', prevSnapshot ? { label: 'Undo', onClick: undoLastAction } : undefined);
+        notifyTick(prevSnapshot, 'Requirement Complete', meta.name, { countDaily: true });
       } else if (becameIncomplete && prevSnapshot) {
-        stashUndo(prevSnapshot);
-        notify('Unchecked', meta.name, 'info', { label: 'Undo', onClick: undoLastAction });
+        notifyTick(prevSnapshot, 'Unchecked', meta.name, { tone: 'info' });
+      } else if (prevSnapshot) {
+        notifyTick(prevSnapshot, 'Progress saved', `${meta.name} · ${clamped.toLocaleString()}/${meta.requiredCount.toLocaleString()}`, { countDaily: true });
       }
     },
-    [notify, triggerCelebration, stashUndo, undoLastAction]
+    [notify, triggerCelebration, stashUndo, undoLastAction, notifyTick]
   );
 
   const toggleChecklistComplete = useCallback(
@@ -576,7 +602,11 @@ export function useTrackerState() {
     (itemId: string, subId: string) => {
       let syncedNames: string[] = [];
       let platPopped = false;
+      let prevSnapshot: TrackerState | null = null;
+      let added = false;
       setState((prev) => {
+        prevSnapshot = prev;
+        added = !(prev.checklist[itemId]?.subChecked ?? []).includes(subId);
         const cur = prev.checklist[itemId];
         const meta = CHECKLIST_MAP[itemId];
         const exists = cur.subChecked.includes(subId);
@@ -626,9 +656,14 @@ export function useTrackerState() {
         triggerCelebration('PLATINUM ACHIEVED!', 'Vice Got a Price! — You are officially a Leonida Legend.');
       } else if (syncedNames.length > 0) {
         notify('Trophy Auto-Unlocked', syncedNames.join(', '), 'milestone');
+      } else {
+        const meta = CHECKLIST_MAP[itemId];
+        const sub = meta?.subItems?.find((x) => x.id === subId);
+        notifyTick(prevSnapshot, added ? 'Ticked' : 'Unticked', sub?.label ?? meta?.name ?? itemId,
+          { countDaily: added, tone: added ? 'success' : 'info' });
       }
     },
-    [notify, triggerCelebration]
+    [notify, triggerCelebration, notifyTick]
   );
 
   const toggleDroneCell = useCallback(
@@ -880,14 +915,20 @@ export function useTrackerState() {
   }, [notify]);
 
   const toggleCustomPinDone = useCallback((pinId: string) => {
+    let prevSnapshot: TrackerState | null = null;
+    let added = false;
     setState((prev) => {
+      prevSnapshot = prev;
       const exists = prev.hiddenPinIds.includes(pinId);
+      added = !exists;
       const hiddenPinIds = exists
         ? prev.hiddenPinIds.filter((id) => id !== pinId)
         : [...prev.hiddenPinIds, pinId];
       return { ...prev, lastSavedAt: new Date().toISOString(), hiddenPinIds };
     });
-  }, []);
+    notifyTick(prevSnapshot, added ? 'Marked found' : 'Unmarked', 'Tap Undo if that was a mistake.',
+      { countDaily: added, tone: added ? 'success' : 'info' });
+  }, [notifyTick]);
 
   /** Rewrite stored pin ids through a migration alias map (map rebuild). */
   const migratePinIds = useCallback((aliases: Record<string, string>) => {

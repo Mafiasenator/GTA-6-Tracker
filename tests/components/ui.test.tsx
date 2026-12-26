@@ -106,7 +106,7 @@ describe('Fast100View component', () => {
     );
     expect(screen.getByText(/DO THIS NEXT/i)).toBeInTheDocument();
     expect(screen.getByText(/After that:/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Filters/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Filters', exact: true }));
     expect(screen.getByRole('dialog', { name: 'Fast 100% Filters' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close Fast 100% Filters' }));
     fireEvent.click(screen.getByRole('button', { name: /Done — next task/i }));

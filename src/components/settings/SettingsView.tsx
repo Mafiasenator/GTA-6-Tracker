@@ -55,6 +55,7 @@ interface SettingsViewProps {
   onCloudSyncNow: () => void;
   onCloudDeleteCopy: () => void;
   onNavigate?: (section: NavSection) => void;
+  onReplayTour?: () => void;
 }
 
 export function SettingsView({
@@ -76,6 +77,7 @@ export function SettingsView({
   onCloudSyncNow,
   onCloudDeleteCopy,
   onNavigate,
+  onReplayTour,
 }: SettingsViewProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [tileCacheStats, setTileCacheStats] = useState<{ count: number; max: number } | null>(null);
@@ -234,7 +236,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
         <h2 className="text-base font-bold tracking-tight">Coach</h2>
         <p className="text-xs text-[var(--text-muted)]">
           On-device analysis only — no AI service, no API, works offline. Learns your pace per category,
-          watches fatigue/burnout, predicts ETAs and reprioritises Fast, Sweep and Map as you tick or skip.
+          watches burnout risk, predicts ETAs and reprioritises Fast, Sweep and Map as you tick or skip.
         </p>
         <div className="divide-y divide-[var(--border-hairline)]">
           <GlassToggle
@@ -249,6 +251,16 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
             }}
           />
         </div>
+      </section>
+
+      <section className="glass-card p-5">
+        <h2 className="text-base font-bold tracking-tight">Help</h2>
+        <p className="text-xs text-[var(--text-muted)]">
+          30-second tour of Home, Fast, Sweep and Map. Tip: tap any stat or the ? icons anywhere to see what it means.
+        </p>
+        <button type="button" onClick={onReplayTour} className="glass-pill mt-3 min-h-11 px-4 text-sm font-bold">
+          Replay app tour
+        </button>
       </section>
 
       {/* Appearance */}
