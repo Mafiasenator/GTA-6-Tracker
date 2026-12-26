@@ -9,4 +9,4 @@
  * ============================================================================
  */
 export const APP_VERSION = '1.3.5';
-export const SW_CACHE_NAME = 'gta6-tracker-v40';
+export const SW_CACHE_NAME = 'gta6-tracker-v41';
