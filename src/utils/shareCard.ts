@@ -135,7 +135,7 @@ export async function generateShareCardBlob(opts: ShareCardOptions): Promise<Blo
   );
 
   // Footer
-  const handle = opts.handle || '@nikunj.saraf.22';
+  const handle = opts.handle || '@Mafiasenator';
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.font = '600 34px system-ui, -apple-system, sans-serif';
   ctx.fillText(handle, W / 2, 1500);

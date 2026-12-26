@@ -7,7 +7,6 @@
     "providers": {
       "googleSignIn": {
         "oAuthBrandDisplayName": "GTA VI Tracker",
-        "supportEmail": "nikunjsaraf2001@gmail.com",
         "authorizedRedirectUris": [
           "https://gta6-tracker-ns26.firebaseapp.com/__/auth/handler",
           "https://gta-6-tracker.nikk22.workers.dev",

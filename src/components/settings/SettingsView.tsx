@@ -660,12 +660,12 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           action: 'Quote this version if you report a bug. No action needed otherwise.',
         }}>GTA VI Tracker · v{APP_VERSION} · {SW_CACHE_NAME}</Explainable>
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <span>Created by <strong className="text-[var(--text-primary)] font-semibold">Nikunj Saraf</strong></span>
+          <span>Created by <strong className="text-[var(--text-primary)] font-semibold">Nikunj</strong></span>
           <a href="https://www.instagram.com/nikunj.saraf.22/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[var(--accent-primary-ink)] hover:underline">Instagram</a>
           <a href="https://github.com/nikunjsaraf-oss/GTA-6-Tracker" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[var(--accent-primary-ink)] hover:underline">GitHub</a>
           <ExplainInfoButton className="-my-2" explanation={{
             title: 'Creator links',
-            meaning: 'This free fan app was made by Nikunj Saraf. Instagram is his gaming page; GitHub is where the app code lives and bugs can be reported.',
+            meaning: 'This free fan app was made by Nikunj. Instagram is his gaming page; GitHub is where the app code lives and bugs can be reported.',
             action: 'Tap a link to open it in a new tab. Following or starring is optional and free.',
           }} />
         </div>

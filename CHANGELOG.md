@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.4 — 2026-12-27
+- Privacy cleanup: creator shown by first name only, share-card default handle changed, support email removed from repo config.
+
 ## 1.3.3 — 2026-12-27
 - Cloudflare Web Analytics enabled (cookieless snippet before </body>); Legal privacy updated. Firebase App Check client wired (reCAPTCHA Enterprise, localhost debug token, not enforced server-side yet). CSP allows Cloudflare Insights + reCAPTCHA.
 
