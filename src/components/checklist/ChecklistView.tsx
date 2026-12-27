@@ -28,6 +28,7 @@ import { findPinIdForChecklist } from '../../data/pinLinks';
 import { TROPHY_MAP } from '../../data/trophies';
 import type { ChecklistCategory, ChecklistItem, RegionTag, TrackerState } from '../../types';
 import { CONFIDENCE_META, formatNumber, MISSABLE_META } from '../../utils/format';
+import { characterTag, type CharacterTag } from '../../utils/playPlus';
 import { getChecklistItemFraction, type TrackerAnalytics } from '../../utils/progress';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { GlassBadge } from '../common/GlassBadge';
@@ -121,6 +122,8 @@ export function ChecklistView({
   const [hideCompleted, setHideCompleted] = useState(false);
   const [missableOnly, setMissableOnly] = useState(false);
   const [numericalOnly, setNumericalOnly] = useState(false);
+  const [character, setCharacter] = useState<'all' | CharacterTag>('all');
+  const [upToChapter, setUpToChapter] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>('official');
   const [viewMode, setViewMode] = useState<'cards' | 'mirror'>('cards');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -145,6 +148,8 @@ export function ChecklistView({
     setHideCompleted(false);
     setMissableOnly(false);
     setNumericalOnly(false);
+    setCharacter('all');
+    setUpToChapter(false);
     setSortMode('official');
   };
 
@@ -173,6 +178,9 @@ export function ChecklistView({
       if (statusFilter === 'post_game' && (done || item.chapter !== 6)) return false;
       if (missableOnly && item.missableRisk === 'safe_post_game') return false;
       if (numericalOnly && !item.isNumerical) return false;
+      if (character !== 'all' && characterTag(item) !== character) return false;
+      // Spoiler-safe per chapter: hide future-chapter requirements on request.
+      if (upToChapter && item.chapter > state.settings.currentChapter && item.chapter !== 0) return false;
 
       if (q) {
         const hay = `${item.name} ${item.oneLiner} ${item.category} ${item.officialGroup} ${item.instructions.join(' ')} ${item.tips.join(' ')} ${item.subItems?.map((s) => s.label).join(' ') ?? ''}`.toLowerCase();
@@ -194,7 +202,7 @@ export function ChecklistView({
     });
 
     return items;
-  }, [search, category, region, chapter, hideCompleted, statusFilter, missableOnly, numericalOnly, sortMode, state.checklist]);
+  }, [search, category, region, chapter, hideCompleted, statusFilter, missableOnly, numericalOnly, character, upToChapter, sortMode, state.checklist, state.settings.currentChapter]);
 
   const activeFilterCount =
     (category !== 'All' ? 1 : 0) +
@@ -203,7 +211,7 @@ export function ChecklistView({
     (sortMode !== 'official' ? 1 : 0) +
     (hideCompleted ? 1 : 0) +
     (missableOnly ? 1 : 0) +
-    (numericalOnly ? 1 : 0);
+    (numericalOnly ? 1 : 0) + (character !== 'all' ? 1 : 0) + (upToChapter ? 1 : 0);
 
   const officialOrderedAll = useMemo(
     () => [...CHECKLIST_ITEMS].sort((a, b) => a.officialOrder - b.officialOrder),
@@ -407,6 +415,12 @@ export function ChecklistView({
               label="Missable"
               onClick={() => setMissableOnly((v) => !v)}
             />
+            {([['lucia', 'Lucia'], ['jason', 'Jason'], ['both', 'Both']] as ['lucia' | 'jason' | 'both', string][]).map(([val, label]) => (
+              <GlassChip key={val} active={character === val} label={label}
+                onClick={() => setCharacter(character === val ? 'all' : val)} />
+            ))}
+            <GlassChip active={upToChapter} label="Up to my chapter"
+              onClick={() => setUpToChapter((v) => !v)} />
             <ExplainInfoButton className="-my-2 -mx-1 shrink-0" explanation={{
               title: 'Quick filter chips',
               meaning: 'All shows every requirement. Remaining hides finished ones, Done shows only finished ones, Pinned shows ones you pinned, and Post-Game shows unfinished endgame requirements. Hide Done and Missable stack on top: Missable keeps only things you could permanently lose by advancing the story.',

@@ -35,6 +35,7 @@ import {
 } from '../ui/LiquidGlass';
 import { CloudSyncCard } from './CloudSyncCard';
 import { feedbackIssueUrl, CHANGELOG_URL } from '../../utils/feedback';
+import { decodeTransferCode, encodeTransferCode } from '../../utils/playPlus';
 import type { CloudSyncStatus } from '../../hooks/useCloudSync';
 import type { User } from 'firebase/auth';
 
@@ -95,6 +96,7 @@ export function SettingsView({
   onReplayTour,
 }: SettingsViewProps) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const [transferCode, setTransferCode] = useState('');
   const [tileCacheStats, setTileCacheStats] = useState<{ count: number; max: number } | null>(null);
   const [resetTarget, setResetTarget] = useState<'checklist' | 'trophies' | 'journal' | 'all' | null>(null);
   const [pendingImport, setPendingImport] = useState<{
@@ -606,6 +608,64 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               action: 'Tap it to free space or fix a broken-looking map. Tiles download again next time you open the map.',
             }} />
           </span>
+        </div>
+
+        <div className="space-y-2 rounded-2xl glass-well p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold">Transfer code (phone ↔ iPad, offline)</span>
+            <ExplainInfoButton className="-my-2" explanation={{
+              title: 'Transfer code',
+              meaning: 'A compact code with checklist counts, unlocked trophies and found pins. Copy it here, paste it on the other device, tap Apply. Applying only ever raises counts and adds ticks — it never removes progress. Journal/photos/settings are not in the code; use Export JSON for a full backup. A QR was skipped because real progress quickly exceeds QR capacity.',
+              action: 'Tap Copy my code, paste it on the other device, then Apply code there.',
+            }} />
+          </div>
+          <textarea value={transferCode} onChange={(e) => setTransferCode(e.target.value)}
+            aria-label="Transfer code" rows={3} placeholder="Paste a transfer code here, or copy yours below"
+            className="w-full rounded-2xl bg-slate-900/5 p-3 text-base outline-none dark:bg-white/10" />
+          <div className="flex gap-2">
+            <button type="button" className="glass-primary min-h-11 min-w-0 flex-1 whitespace-nowrap px-3 text-xs font-bold"
+              onClick={async () => {
+                const code = encodeTransferCode(state);
+                setTransferCode(code);
+                try { await navigator.clipboard.writeText(code); onNotify('Transfer code copied', 'Paste it on your other device.', 'success'); }
+                catch { onNotify('Transfer code ready', 'Copy it from the box above.', 'info'); }
+              }}>
+              Copy my code
+            </button>
+            <button type="button" className="glass-pill min-h-11 min-w-0 flex-1 whitespace-nowrap px-3 text-xs font-bold"
+              onClick={() => {
+                const decoded = decodeTransferCode(transferCode);
+                if (!decoded) { onNotify('Code not recognised', 'Check you pasted the whole GTA6- code.', 'warning'); return; }
+                const checklist = { ...state.checklist };
+                for (const [id, count] of Object.entries(decoded.checklist)) {
+                  const item = CHECKLIST_ITEMS.find((i) => i.id === id);
+                  if (!item || typeof count !== 'number') continue;
+                  const cur = checklist[id]?.current ?? 0;
+                  const next = Math.max(cur, Math.min(item.requiredCount, Math.round(count)));
+                  checklist[id] = {
+                    current: next,
+                    completed: next >= item.requiredCount,
+                    subChecked: checklist[id]?.subChecked ?? [],
+                    note: checklist[id]?.note ?? '',
+                    customStatus: checklist[id]?.customStatus,
+                  };
+                }
+                const trophies = { ...state.trophies };
+                for (const id of decoded.trophies) {
+                  if (trophies[id]) trophies[id] = { ...trophies[id], unlocked: true, status: 'completed' };
+                }
+                onImportState({
+                  ...state,
+                  checklist,
+                  trophies,
+                  hiddenPinIds: [...new Set([...state.hiddenPinIds, ...decoded.pins])],
+                  settings: { ...state.settings, currentChapter: Math.max(state.settings.currentChapter, Math.min(6, decoded.chapter)) as TrackerState['settings']['currentChapter'] },
+                });
+                onNotify('Transfer applied', 'Counts only went up — nothing was removed. Undo is available.', 'success');
+              }}>
+              Apply code
+            </button>
+          </div>
         </div>
 
         <div className="pt-3 border-t border-[var(--border-hairline)] space-y-2">

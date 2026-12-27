@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BellOff, Check, MapPin, Minus, Plus, RotateCcw, SlidersHorizontal, Smartphone, Sparkles, Undo2, Zap,
+  BellOff, Check, MapPin, Mic, Minus, Plus, RotateCcw, Share2, SlidersHorizontal, Smartphone, Sparkles, Trophy, Undo2, Zap,
 } from 'lucide-react';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
 import { DEFAULT_MAP_PINS } from '../../data/mapPins';
@@ -23,6 +23,7 @@ import {
   type CoachMemory,
 } from '../../utils/coach';
 import { CoachCard } from '../coach/CoachCard';
+import { categoryProgress, missableWarnings, parseVoiceCommand, trophyForChecklist, trophyProximity } from '../../utils/playPlus';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import {
   GlassBottomSheet, GlassCard, GlassSegmentedControl, GlassToggle, LiquidProgressRing, triggerHaptic,
@@ -57,12 +58,15 @@ interface CoachState {
   excludeHunting: boolean;
   excludeWeapons: boolean;
   excludeMainStory: boolean;
+  nearbyOnly: boolean;
+  huntMode: boolean;
+  lastActionLabel?: string;
 }
 
 const DEFAULT_COACH: CoachState = {
   history: [], cooldownUntil: {}, recentSkips: [], step: 0,
   intensity: 'balanced', sessionGain: 0, sessionChunks: 0,
-  excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false,
+  excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false, nearbyOnly: false, huntMode: false,
 };
 
 function loadCoach(): CoachState {
@@ -97,6 +101,8 @@ export function Fast100View({
     return () => { void lock?.release().catch(() => undefined); };
   }, [wakeLocked]);
   const [partial, setPartial] = useState<number | null>(null);
+  const [celebration, setCelebration] = useState<string | null>(null);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(coach)); } catch { /* private mode */ }
@@ -128,11 +134,15 @@ export function Fast100View({
     [platinum, state],
   );
 
+  const trophyNearIds = useMemo(
+    () => new Set(trophyProximity(state, 99).flatMap((t) => t.checklistIds)),
+    [state],
+  );
   const current = useMemo(
     () => pickNextChunk(tasks, {
       intensity: effectiveIntensity, history: coach.history,
       cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step,
-      platinumIds,
+      platinumIds, nearbyOnly: coach.nearbyOnly, huntMode: coach.huntMode, trophyNearIds,
     }),
     [tasks, coach, platinumIds, memory, effectiveIntensity, coachEnabled],
   );
@@ -147,6 +157,7 @@ export function Fast100View({
       intensity: effectiveIntensity, history: [...coach.history, hypothetical],
       cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step + 1,
       excludeItemId: current.task.item.id, platinumIds,
+      nearbyOnly: coach.nearbyOnly, huntMode: coach.huntMode, trophyNearIds,
     });
   }, [tasks, coach, current, platinumIds]);
 
@@ -175,9 +186,20 @@ export function Fast100View({
         return next;
       });
     }
+    if (doneCount > 0) {
+      const latest = state.checklist[item.id]?.current ?? current.task.current;
+      const finishesItem = latest + doneCount >= item.requiredCount;
+      const cat = categoryProgress(state).find((c) => c.category === item.category);
+      if (finishesItem && cat && cat.remainingItems.length === 1) {
+        setCelebration(`${item.category} complete!`);
+      } else if (finishesItem) {
+        setCelebration(`${item.name} complete!`);
+      }
+    }
     setCoach((c) => ({
       ...c,
       step: c.step + 1,
+      lastActionLabel: doneCount > 0 ? `${doneCount >= current.chunkCount ? 'Done' : 'Partial'}: ${item.name}` : c.lastActionLabel,
       sessionChunks: c.sessionChunks + (doneCount > 0 ? 1 : 0),
       sessionGain: c.sessionGain + (doneCount > 0 ? item.weightPercent * (doneCount / item.requiredCount) : 0),
       history: doneCount > 0
@@ -211,6 +233,47 @@ export function Fast100View({
         { itemId: current.task.item.id, category: current.task.item.category, step: c.step },
       ],
     }));
+  };
+
+  const voiceCheckOff = () => {
+    const Rec = (window as unknown as { SpeechRecognition?: new () => {
+      lang: string; interimResults: boolean; maxAlternatives: number;
+      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: (() => void) | null; start: () => void;
+    }; webkitSpeechRecognition?: unknown }).SpeechRecognition
+      ?? (window as unknown as { webkitSpeechRecognition?: new () => {
+      lang: string; interimResults: boolean; maxAlternatives: number;
+      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: (() => void) | null; start: () => void;
+    } }).webkitSpeechRecognition;
+    if (!Rec || !current) {
+      setVoiceNote('Voice is not available in this browser — tap Done, Partial or Skip instead.');
+      return;
+    }
+    setVoiceNote('Listening… say “done”, “partial”, “skip” or “map”.');
+    const rec = new Rec();
+    rec.lang = 'en-IN'; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.onerror = () => setVoiceNote('Did not catch that — tap a button instead.');
+    rec.onresult = (e) => {
+      const said = e.results[0]?.[0]?.transcript ?? '';
+      const cmd = parseVoiceCommand(said);
+      setVoiceNote(cmd ? `Heard “${said}”` : `Heard “${said}” — try done, partial, skip or map.`);
+      if (cmd === 'done') recordAndAdvance(current.chunkCount);
+      else if (cmd === 'partial') setPartial(Math.max(1, Math.floor(current.chunkCount / 2)));
+      else if (cmd === 'skip') skip();
+      else if (cmd === 'map' && current.task.linkedPin) onShowOnMap(current.task.linkedPin.id);
+      else if (cmd === 'undo' && canUndo) onUndo();
+    };
+    try { rec.start(); } catch { setVoiceNote('Voice could not start — tap a button instead.'); }
+  };
+
+  const shareRecap = async () => {
+    const text = `GTA 6 Tracker session: ${coach.sessionChunks} chunks, +${coach.sessionGain.toFixed(2)}% · now ${currentPct.toFixed(1)}%`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'GTA 6 session recap', text });
+      else await navigator.clipboard.writeText(text);
+      setVoiceNote('Session recap ready to share.');
+    } catch { /* cancelled */ }
   };
 
   const resetSession = () => setCoach((c) => ({ ...c, history: [], cooldownUntil: {}, recentSkips: [], step: 0, sessionGain: 0, sessionChunks: 0 }));
@@ -263,6 +326,31 @@ export function Fast100View({
       </GlassCard>
 
       <CoachCard state={state} analytics={analytics} compact />
+
+      {missableWarnings(state, 1).map((m) => (
+        <Explainable key={m.id} className="block w-full rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs" explanation={{
+          title: 'Missable warning',
+          meaning: `${m.title}: ${m.whatCanBeMissed} It can become unavailable ${m.whenUnavailable}.`,
+          action: m.howToPrevent,
+        }}>
+          <span className="font-bold text-amber-700 dark:text-amber-300">⚠ Missable: </span>
+          <span className="text-[var(--text-secondary)]">{m.title} — check before advancing the story.</span>
+        </Explainable>
+      ))}
+
+      {celebration && (
+        <div className="relative overflow-hidden rounded-3xl bg-[var(--accent-soft-primary)] px-4 py-4 text-center" role="status">
+          <div className="pointer-events-none absolute inset-0 flex items-start justify-around text-lg" aria-hidden>
+            {['🎉', '✨', '🏆', '✨', '🎉'].map((e, i) => (
+              <span key={i} className="animate-bounce" style={{ animationDelay: `${i * 120}ms` }}>{e}</span>
+            ))}
+          </div>
+          <div className="relative text-base font-bold">{celebration}</div>
+          <button type="button" onClick={() => setCelebration(null)} className="relative mt-2 min-h-11 rounded-full glass-pill px-4 text-xs font-bold">
+            Nice — keep going
+          </button>
+        </div>
+      )}
 
       <div className="space-y-2">
         <div className="flex items-center gap-2">
@@ -403,6 +491,17 @@ export function Fast100View({
             }}>{current.task.current.toLocaleString()}/{current.task.item.requiredCount.toLocaleString()} → {current.targetCount.toLocaleString()}</Explainable>
           </div>
 
+          {(() => { const near = trophyForChecklist(state, current.task.item.id); return near ? (
+            <Explainable className="flex w-full items-center gap-1.5 rounded-2xl bg-amber-500/10 px-3 py-2 text-xs font-semibold" explanation={{
+              title: 'Trophy proximity',
+              meaning: `This chunk feeds “${near.name}”, which is ${near.remaining} step${near.remaining === 1 ? '' : 's'} from unlocking.`,
+              action: 'Finish this chunk to get closer to that trophy.',
+            }}>
+              <Trophy className="h-4 w-4 shrink-0 text-amber-500" />
+              <span>{near.remaining} step{near.remaining === 1 ? '' : 's'} from “{near.name}”</span>
+            </Explainable>
+          ) : null; })()}
+
           <div className="h-2 rounded-full glass-well overflow-hidden" aria-hidden>
             <div
               className="h-full bg-[var(--accent-primary)] transition-all"
@@ -500,6 +599,26 @@ export function Fast100View({
         </Explainable>
       )}
 
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={voiceCheckOff} className="min-h-11 flex-1 whitespace-nowrap rounded-full glass-pill px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5">
+          <Mic className="h-4 w-4" /> Voice check-off
+        </button>
+        {canUndo && (
+          <button type="button" onClick={onUndo} className="min-h-11 flex-1 whitespace-nowrap rounded-full glass-pill px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5">
+            <Undo2 className="h-4 w-4" /> Undo{coach.lastActionLabel ? ` ${coach.lastActionLabel.split(':')[0]}` : ' last'}
+          </button>
+        )}
+        <button type="button" onClick={() => void shareRecap()} className="min-h-11 flex-1 whitespace-nowrap rounded-full glass-pill px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5">
+          <Share2 className="h-4 w-4" /> Session recap
+        </button>
+        <ExplainInfoButton explanation={{
+          title: 'Voice, undo & recap',
+          meaning: 'Voice check-off listens for “done”, “partial”, “skip” or “map” if your browser supports it. Undo reverses your last Done/Partial. Session recap shares your chunks and % gain as text.',
+          action: 'Tap Voice and speak, or just use the buttons — they do the same thing.',
+        }} />
+      </div>
+      {voiceNote && <p className="text-xs text-[var(--text-muted)]" role="status">{voiceNote}</p>}
+
       <div className="flex items-center gap-1">
         <button type="button" onClick={resetSession} className="min-h-[44px] min-w-0 flex-1 glass-pill text-xs font-semibold">
           Reset session rhythm
@@ -539,6 +658,8 @@ export function Fast100View({
             <GlassToggle label="Exclude hunting & wildlife" checked={coach.excludeHunting} onChange={(v) => setCoach((c) => ({ ...c, excludeHunting: v }))} />
             <GlassToggle label="Exclude weapons & robberies" checked={coach.excludeWeapons} onChange={(v) => setCoach((c) => ({ ...c, excludeWeapons: v }))} />
             <GlassToggle label="Exclude main story" checked={coach.excludeMainStory} onChange={(v) => setCoach((c) => ({ ...c, excludeMainStory: v }))} />
+            <GlassToggle label="Nearby only (From county)" checked={coach.nearbyOnly} onChange={(v) => setCoach((c) => ({ ...c, nearbyOnly: v }))} />
+            <GlassToggle label="Finish-it hunt (nearly done first)" checked={coach.huntMode} onChange={(v) => setCoach((c) => ({ ...c, huntMode: v }))} />
           </div>
           </div>
           <Explainable className="block w-full text-[11px] text-[var(--text-muted)] leading-relaxed" explanation={{

@@ -511,6 +511,7 @@ export function App() {
               onNotify={tracker.notify}
               onExitMap={() => navigateToSection('dashboard')}
               onOpenFast={() => navigateToSection('fast')}
+              onAddJournal={tracker.addJournalEntry}
             />
           )}
 

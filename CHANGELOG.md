@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 — 2026-12-27
+- Play+ pack: Fast Nearby-only + Finish-it hunt filters, trophy-proximity chip, missable banner, category/item celebration, voice check-off (browser permitting), explicit Undo + shareable session recap.
+- Home “Today in Leonida”: daily fun challenge, finish-it hunt, money fenced tracker, Lucia/Jason grouping, missable warnings, trophies close to unlocking; share card now shows streak + county.
+- Checklist Lucia/Jason/Both filters and “Up to my chapter” spoiler-safe filter. Sweep “Route: next 5 nearest”. Map remaining-pin heatmap in View.
+- Photo proof: attach a downscaled photo in Journal or from a Map pin card (stored locally with journal, synced/backed up with progress).
+- Settings transfer code for offline phone↔iPad progress (counts only ever rise on apply; full JSON backup unchanged). QR skipped: real progress exceeds QR capacity.
+
 ## 1.3.8 — 2026-12-27
 - Fixed Fast Done button rendering as a huge wrapped circle overlapping Partial: Done is now a full-width single-line pill, with Partial / Map / Skip as equal pills below. Same no-wrap guard added to similar flex buttons.
 

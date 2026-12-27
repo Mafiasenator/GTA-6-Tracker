@@ -57,6 +57,9 @@ import { feedbackIssueUrl } from '../../utils/feedback';
 import { exportStateAsJson } from '../../utils/storage';
 import { CategoryIcon, drawCategoryGlyph, resolveIconCategory } from './categoryIcons';
 import { isPinFound } from '../../utils/countySweep';
+import { heatmapCells } from '../../utils/playPlus';
+import { fileToProofDataUrl } from '../../utils/photo';
+import type { JournalEntry } from '../../types';
 import { isPlatinumFocus, platinumChecklistIds } from '../../utils/focus';
 import { Explainable, ExplainInfoButton, type Explanation } from '../common/Explain';
 
@@ -86,6 +89,7 @@ interface MapViewProps {
   onNotify: (title: string, detail?: string, tone?: 'info' | 'success' | 'warning') => void;
   onExitMap?: () => void;
   onOpenFast?: () => void;
+  onAddJournal?: (entry: Omit<JournalEntry, 'id' | 'createdAt'>) => void;
 }
 
 const ALL_CATEGORIES = Object.keys(PIN_CATEGORY_META) as MapPinCategory[];
@@ -665,6 +669,22 @@ export function MapView(props: MapViewProps) {
         ctx.setLineDash([]);
       }
 
+      /* Remaining-pin heatmap: warm glow where unfound pins cluster. */
+      if (prefs.heatmap) {
+        for (const cell of heatmapCells(allPins, state)) {
+          const cx = ((cell.x + 0.5) / 16) * MAP_WIDTH;
+          const cy = ((cell.y + 0.5) / 22) * MAP_HEIGHT;
+          if (cx < minX - 60 || cx > maxX + 60 || cy < minY - 60 || cy > maxY + 60) continue;
+          const pt = project(cx, cy);
+          const r = 34 + cell.intensity * 70;
+          const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, r);
+          grad.addColorStop(0, `rgba(255,${Math.round(120 - cell.intensity * 70)},40,${0.20 + cell.intensity * 0.45})`);
+          grad.addColorStop(1, 'rgba(255,80,40,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
       const group = prefs.clustering && onScreen.length >= CLUSTER_MIN_ON_SCREEN;
       if (group) {
         /* Plain count clusters, no coloured rings. */
@@ -815,7 +835,7 @@ export function MapView(props: MapViewProps) {
     }
 
     drawRef.current();
-  }, [visiblePins, foundSet, selectedPinId, prefs, namesOn, activeCounty, routeIds, routeIndex, pinsById, measurePts, state.settings.spoilerFree, revealedIds]);
+  }, [visiblePins, foundSet, selectedPinId, prefs, namesOn, activeCounty, routeIds, routeIndex, pinsById, measurePts, state, allPins, revealedIds]);
 
   /* Tile base style filter */
   useEffect(() => {
@@ -1475,6 +1495,18 @@ export function MapView(props: MapViewProps) {
               />
             </div>
 
+            <Seg
+              label="Remaining heatmap"
+              options={[['off', 'Off'], ['on', 'On']]}
+              value={prefs.heatmap ? 'on' : 'off'}
+              onChange={(v) => updatePrefs({ heatmap: v === 'on' })}
+              explanation={{
+                title: 'Remaining heatmap',
+                meaning: 'Warm glow where pins you have not found yet cluster together. Brighter means more remaining nearby, so you can pick a dense area to sweep.',
+                action: 'Turn On to spot busy areas, Off for the clean map. It never changes progress.',
+              }}
+            />
+
             <div className="mt-4 flex items-center text-[11px] font-bold uppercase tracking-wider text-white/60">
               Tools
               <ExplainInfoButton
@@ -1824,6 +1856,27 @@ export function MapView(props: MapViewProps) {
               className="mt-2 flex min-h-11 items-center justify-center rounded-full border border-white/15 px-3 text-xs font-semibold text-white/70">
               Report wrong pin
             </a>
+          )}
+          {props.onAddJournal && !selectedMasked && (
+            <label className="mt-2 flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-white/15 px-3 text-xs font-semibold text-white/80">
+              📷 Add photo proof to Journal
+              <input type="file" accept="image/*" className="sr-only" aria-label="Add photo proof for this pin"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  const imageDataUrl = await fileToProofDataUrl(f);
+                  if (!imageDataUrl) { onNotify('Photo not added', 'That image could not be read.', 'warning'); return; }
+                  props.onAddJournal?.({
+                    title: `Proof: ${selectedPin.title}`,
+                    body: `${PIN_CATEGORY_META[selectedPin.category].label}${selectedPin.region ? ` · ${selectedPin.region}` : ''}`,
+                    chapter: state.settings.currentChapter,
+                    tags: ['photo-proof'],
+                    imageDataUrl,
+                    pinId: selectedPin.id,
+                  });
+                  onNotify('Photo proof saved', 'Find it in Home → Journal.', 'success');
+                }} />
+            </label>
           )}
           {(selectedPin.checklistId || selectedPin.trophyId || selectedPin.isCustom) && (
             <div className="mt-2 flex items-center gap-2">

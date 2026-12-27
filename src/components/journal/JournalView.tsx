@@ -19,6 +19,7 @@ import { formatDateTime } from '../../utils/format';
 import { GlassBadge } from '../common/GlassBadge';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { GlassSegmentedControl, triggerHaptic } from '../ui/LiquidGlass';
+import { fileToProofDataUrl } from '../../utils/photo';
 
 interface JournalViewProps {
   state: TrackerState;
@@ -42,16 +43,18 @@ export function JournalView({
   const [body, setBody] = useState('');
   const [chapter, setChapter] = useState<ChapterId>(state.settings.currentChapter);
   const [tagInput, setTagInput] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !body.trim()) return;
     const tags = tagInput.split(',').map((t) => t.trim()).filter(Boolean);
     triggerHaptic('success');
-    onAddJournal({ title: title.trim(), body: body.trim(), chapter, tags });
+    onAddJournal({ title: title.trim(), body: body.trim(), chapter, tags, imageDataUrl: photo ?? undefined });
     setTitle('');
     setBody('');
     setTagInput('');
+    setPhoto(null);
   };
 
   const dualItems = CHECKLIST_ITEMS.filter((c) =>
@@ -159,6 +162,13 @@ export function JournalView({
               action: 'Write it like a note to future you. It is saved with your progress and included in backups and cloud sync.',
             }} />
             </div>
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-2xl glass-well px-3.5 text-xs font-semibold">
+              <span>{photo ? '📷 Photo proof attached' : '📷 Attach photo proof (optional)'}</span>
+              <span className="text-[var(--accent-primary-ink)]">{photo ? 'Change' : 'Add'}</span>
+              <input type="file" accept="image/*" className="sr-only" aria-label="Attach photo proof"
+                onChange={async (e) => { const f = e.target.files?.[0]; if (f) setPhoto(await fileToProofDataUrl(f)); }} />
+            </label>
+            {photo && <img src={photo} alt="Photo proof preview" className="max-h-48 w-full rounded-2xl object-cover" />}
             <div className="flex items-center gap-1">
               <button type="submit" className="min-h-11 min-w-0 flex-1 whitespace-nowrap glass-primary py-3 text-sm font-semibold">
                 Save Entry
@@ -211,6 +221,9 @@ export function JournalView({
                   <p className="text-xs text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed">
                     {entry.body}
                   </p>
+                  {entry.imageDataUrl && (
+                    <img src={entry.imageDataUrl} alt={`Photo proof for ${entry.title}`} className="max-h-64 w-full rounded-2xl object-cover" loading="lazy" />
+                  )}
                   {entry.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {entry.tags.map((tag, i) => (
