@@ -336,15 +336,15 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           />
         </div>
         {state.settings.deadlinePlanEnabled !== false && (
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <label className="block">
+        <div className="mt-3 grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
+          <label className="block min-w-0">
             <span className="text-xs font-semibold text-[var(--text-muted)]">Deadline date</span>
             <input type="date" aria-label="Deadline date"
               value={state.settings.deadlineDate ?? '2027-01-03'}
               onChange={(e) => { if (e.target.value) onUpdateSettings({ deadlineDate: e.target.value }); }}
-              className="mt-1 min-h-11 w-full rounded-2xl glass-well px-3 text-base font-semibold outline-none" />
+              className="mt-1 min-h-11 w-full min-w-0 rounded-2xl glass-well px-2 text-base font-semibold outline-none" />
           </label>
-          <label className="block">
+          <label className="block min-w-0">
             <span className="text-xs font-semibold text-[var(--text-muted)]">Hours per day</span>
             <input type="number" aria-label="Hours per day" min={1} max={16} step={1} inputMode="numeric"
               value={state.settings.deadlineHoursPerDay ?? 7}
@@ -352,7 +352,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
                 const v = Math.min(16, Math.max(1, Math.round(Number(e.target.value) || 7)));
                 onUpdateSettings({ deadlineHoursPerDay: v });
               }}
-              className="mt-1 min-h-11 w-full rounded-2xl glass-well px-3 text-base font-semibold outline-none" />
+              className="mt-1 min-h-11 w-full min-w-0 rounded-2xl glass-well px-2 text-base font-semibold outline-none" />
           </label>
         </div>
         )}

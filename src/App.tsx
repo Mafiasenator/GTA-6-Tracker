@@ -54,6 +54,9 @@ const MapView = lazy(() =>
 const Fast100View = lazy(() =>
   import('./components/fast/Fast100View').then((m) => ({ default: m.Fast100View }))
 );
+const CountySpotlightView = lazy(() =>
+  import('./components/spotlight/CountySpotlightView').then((m) => ({ default: m.CountySpotlightView }))
+);
 const CountySweepView = lazy(() =>
   import('./components/sweep/CountySweepView').then((m) => ({ default: m.CountySweepView }))
 );
@@ -65,6 +68,7 @@ const VALID_SECTIONS: NavSection[] = [
   'trophies',
   'map',
   'sweep',
+  'spotlight',
   'guides',
   'legal',
   'settings',
@@ -449,6 +453,24 @@ export function App() {
             />
           )}
 
+          {section === 'spotlight' && (
+            <CountySpotlightView
+              state={tracker.state}
+              onNavigate={navigate}
+              onShowOnMap={showOnMap}
+              onOpenCountyMap={(countyId) => {
+                navigateToSection('map');
+                try {
+                  const url = new URL(window.location.href);
+                  url.searchParams.set('county', countyId);
+                  window.history.replaceState({ section: 'map' }, '', `${url.pathname}${url.search}${url.hash}`);
+                } catch { /* ignore */ }
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+              onMigratePinIds={tracker.migratePinIds}
+            />
+          )}
+
           {section === 'legal' && <LegalView />}
 
           {section === 'checklist' && (
@@ -616,15 +638,15 @@ export function App() {
                     : 'Deadline Plan off — classic UI, no daily targets. Turn it on anytime in Settings.'}
                 </p>
                 {tracker.state.settings.deadlinePlanEnabled !== false && (
-                <div className="grid grid-cols-2 gap-2.5">
-                  <label className="block">
+                <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-2.5">
+                  <label className="block min-w-0">
                     <span className="text-xs font-semibold text-[var(--text-muted)]">Target date</span>
                     <input type="date" aria-label="Target date"
                       value={tracker.state.settings.deadlineDate ?? '2027-01-03'}
                       onChange={(e) => { if (e.target.value) tracker.updateSettings({ deadlineDate: e.target.value, deadlinePlanEnabled: true }); }}
-                      className="mt-1 min-h-11 w-full rounded-2xl glass-well px-3 text-base font-semibold outline-none" />
+                      className="mt-1 min-h-11 w-full min-w-0 rounded-2xl glass-well px-2 text-base font-semibold outline-none" />
                   </label>
-                  <label className="block">
+                  <label className="block min-w-0">
                     <span className="text-xs font-semibold text-[var(--text-muted)]">Hours per day</span>
                     <input type="number" aria-label="Hours per day" min={1} max={16} step={1} inputMode="numeric"
                       value={tracker.state.settings.deadlineHoursPerDay ?? 7}
@@ -632,7 +654,7 @@ export function App() {
                         deadlineHoursPerDay: Math.min(16, Math.max(1, Math.round(Number(e.target.value) || 7))),
                         deadlinePlanEnabled: true,
                       })}
-                      className="mt-1 min-h-11 w-full rounded-2xl glass-well px-3 text-base font-semibold outline-none" />
+                      className="mt-1 min-h-11 w-full min-w-0 rounded-2xl glass-well px-2 text-base font-semibold outline-none" />
                   </label>
                 </div>
                 )}

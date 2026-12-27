@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.0 — 2026-12-28
+- New County Spotlight tab (Spot): one original card per county with headline, vehicles/robberies/fronts/cards/collectibles/activities/trophy-pin counts and remaining, expandable mapped-item list with type filters, Map filtered to the county, Sweep jump, and a shareable county card. Daily rotating spotlight also on Home. Built only from tracker data with original copy.
+
 ## 1.6.1 — 2026-12-27
 - Settings Deadline Plan toggle now completely switches the concept off/on: OFF restores the older UI everywhere (no today target/list, banners, date ask, deadline sorts or chapter pace; Fast keeps anti-burnout shuffle/caps without deadline boosts), ON restores it with your saved date/hours preserved.
 

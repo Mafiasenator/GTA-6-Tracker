@@ -82,6 +82,7 @@ export type NavSection =
   | 'trophies'
   | 'map'
   | 'sweep'
+  | 'spotlight'
   | 'guides'
   | 'settings'
   | 'legal';
