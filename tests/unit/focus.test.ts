@@ -35,13 +35,12 @@ describe('focus mode toggle', () => {
     expect(platinumChecklistIds(st).size).toBe(0);
   });
 
-  it('platinum stats count remaining, percent, eta and missables', () => {
+  it('platinum stats count remaining, percent and missables', () => {
     const st = createInitialState();
     const stats = platinumStats(st);
     expect(stats.total).toBe(TROPHIES.length - 1);
     expect(stats.remaining).toBe(stats.total);
     expect(stats.percent).toBe(0);
-    expect(stats.etaMinutes).toBeGreaterThan(0);
     expect(stats.missableRemaining).toBeGreaterThan(0);
     const first = TROPHIES.find((t) => t.id !== PLATINUM_TROPHY_ID)!;
     st.trophies[first.id].unlocked = true;

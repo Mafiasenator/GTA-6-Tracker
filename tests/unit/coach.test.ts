@@ -9,20 +9,20 @@ import type { FastHistoryEntry } from '../../src/utils/fastScheduler';
 
 const entry = (over: Partial<FastHistoryEntry> = {}): FastHistoryEntry => ({
   itemId: 'x', category: 'Collectibles', kind: 'collectible',
-  minutes: 20, gainPercent: 0.2, at: Date.now(), ...over,
+  gainPercent: 0.2, at: Date.now(), ...over,
 });
 
 describe('coach engine', () => {
-  it('analyses fresh state: ETAs, county focus, missable alert, session plan', () => {
+  it('analyses fresh state: progress, county focus, missable alert, session plan', () => {
     const st = createInitialState();
     const coach = analyseCoach(st, computeAnalytics(st), EMPTY_COACH_MEMORY);
     expect(coach.enabled).toBe(true);
-    expect(coach.eta100Minutes).toBeGreaterThan(0);
-    expect(coach.etaPlatinumMinutes).toBeGreaterThan(0);
+    expect(coach.completionPercent).toBe(0);
+    expect(coach.chunksDone).toBe(0);
     expect(coach.trophiesRemaining).toBeGreaterThan(0);
     expect(coach.countyFocus?.name).toBeTruthy();
     expect(coach.alerts.some((a) => a.id === 'missable')).toBe(true);
-    expect(coach.sessionPlan.summary).toContain('min today');
+    expect(coach.sessionPlan.summary).toContain('One chunk at a time');
     expect(coach.fatigueLevel).toBe('fresh');
   });
 
@@ -34,22 +34,17 @@ describe('coach engine', () => {
     expect(analyseCoach(restored, computeAnalytics(restored), EMPTY_COACH_MEMORY).enabled).toBe(false);
   });
 
-  it('learns pace per category from actual vs estimated, clamped', () => {
+  it('records completions in history', () => {
     let memory: CoachMemory = EMPTY_COACH_MEMORY;
-    memory = recordCoachCompletion(memory, entry(), 40, 20); // 2x slower
-    expect(memory.paceByCategory.Collectibles).toBeGreaterThan(1);
-    expect(memory.paceByCategory.Collectibles).toBeLessThanOrEqual(2);
-    expect(memory.history).toHaveLength(1);
-    // No learning from implausibly fast taps.
-    const before = memory.paceByCategory.Collectibles;
-    memory = recordCoachCompletion(memory, entry(), 1, 20);
-    expect(memory.paceByCategory.Collectibles).toBe(before);
+    memory = recordCoachCompletion(memory, entry());
+    memory = recordCoachCompletion(memory, entry());
+    expect(memory.history).toHaveLength(2);
   });
 
   it('fatigue rises with same-kind streaks and skips; burnout forces chill', () => {
     const now = Date.now();
     const grind = Array.from({ length: 6 }, (_, i) =>
-      entry({ kind: 'grind', category: 'Robberies', minutes: 25, at: now - (6 - i) * 60000 }));
+      entry({ kind: 'grind', category: 'Robberies', at: now - (6 - i) * 60000 }));
     const { score } = fatigueFromHistory(grind, [], now);
     expect(score).toBeGreaterThanOrEqual(45);
     const st = createInitialState();
@@ -65,22 +60,17 @@ describe('coach engine', () => {
     expect(fatigueFromHistory([], skipped.skips, now).score).toBeGreaterThan(0);
   });
 
-  it('pace per hour and ETA react to history and progress', () => {
+  it('chunks/gain react to history and progress', () => {
     const st = createInitialState();
     const memory: CoachMemory = {
       ...EMPTY_COACH_MEMORY,
-      history: [entry({ minutes: 30, gainPercent: 0.3 }), entry({ minutes: 30, gainPercent: 0.3 })],
+      history: [entry({ gainPercent: 0.3 }), entry({ gainPercent: 0.3 })],
     };
     const coach = analyseCoach(st, computeAnalytics(st), memory);
-    expect(coach.pacePercentPerHour).toBeCloseTo(0.6, 5);
-    expect(coach.sessionPlan.projectedGainPercent).toBeCloseTo(0.6, 5);
-
-    const before = coach.eta100Minutes;
-    for (const item of Object.keys(st.checklist)) {
-      st.checklist[item].completed = true;
-    }
+    expect(coach.chunksDone).toBe(2);
+    expect(coach.sessionGainPercent).toBeCloseTo(0.6, 5);
+    for (const item of Object.keys(st.checklist)) st.checklist[item].completed = true;
     const done = analyseCoach(st, computeAnalytics(st), memory);
     expect(done.completionPercent).toBeGreaterThan(99);
-    expect(done.eta100Minutes).toBeLessThan(before);
   });
 });

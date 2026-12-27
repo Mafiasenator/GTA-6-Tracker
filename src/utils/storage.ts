@@ -92,7 +92,6 @@ export function createInitialState(): TrackerState {
     customPins: [],
     pinOverrides: {},
     hiddenPinIds: [],
-    fastEstimateOverrides: {},
     snoozedTaskIds: [],
     fastCurrentRegion: 'Leonida Keys',
   };
@@ -363,23 +362,11 @@ export function sanitizeAndMergeState(input: unknown): TrackerState {
     base.hiddenPinIds = obj.hiddenPinIds.filter((id): id is string => typeof id === 'string').slice(0, 20000);
   }
 
-  // Fast 100% overrides, snoozes & region (sanitized against prototype pollution & NaN)
+  // Fast snoozes & region (sanitized)
   const validRegions = new Set([
     'Leonida Keys', 'Port Gellhorn', 'Vice City', 'Kelly County', 'Balsero', 'Ambrosia', 'Moreau', 'Statewide',
   ]);
   const validChecklistIds = new Set(CHECKLIST_ITEMS.map((c) => c.id));
-  const cleanOverrides: Record<string, number> = {};
-  if (obj.fastEstimateOverrides && typeof obj.fastEstimateOverrides === 'object' && !Array.isArray(obj.fastEstimateOverrides)) {
-    for (const [k, v] of Object.entries(obj.fastEstimateOverrides as Record<string, unknown>).slice(0, 100)) {
-      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-      if (!validChecklistIds.has(k)) continue;
-      if (typeof v === 'number' && Number.isFinite(v) && v >= 1) {
-        cleanOverrides[k] = Math.max(1, Math.min(10_000, Math.round(v)));
-      }
-    }
-  }
-  base.fastEstimateOverrides = cleanOverrides;
-
   if (Array.isArray(obj.snoozedTaskIds)) {
     base.snoozedTaskIds = Array.from(
       new Set(

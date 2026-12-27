@@ -266,13 +266,13 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           <div>
             <h2 className="text-base font-bold tracking-tight">Coach</h2>
             <p className="text-xs text-[var(--text-muted)]">
-              On-device analysis only — no AI service, no API, works offline. Learns your pace per category,
+              On-device analysis only — no AI service, no API, works offline. Watches your chunk mix,
               watches burnout risk, predicts ETAs and reprioritises Fast, Sweep and Map as you tick or skip.
             </p>
           </div>
           <ExplainInfoButton className="-mr-2 -mt-2 shrink-0" explanation={{
             title: 'Coach',
-            meaning: 'A helper that runs only on this device — no AI service and nothing sent online. It learns how fast you finish each kind of task, warns if you may be burning out, estimates finish times, and reorders suggestions.',
+            meaning: 'A helper that runs only on this device — no AI service and nothing sent online. It watches your recent chunk mix, warns if you may be burning out, and reorders suggestions.',
             action: 'Leave it on for smarter suggestions, or turn it off below if you prefer a fixed order. It works offline either way.',
           }} />
         </div>

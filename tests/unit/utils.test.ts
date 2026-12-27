@@ -1,13 +1,12 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { CHECKLIST_ITEMS } from '../../src/data/checklist';
 import { COUNTY_MAP, getCountyBounds, getCountyForPin, isPointInPolygon, LEONIDA_COUNTIES } from '../../src/data/counties';
-import { getTaskEstimate } from '../../src/data/fastEstimates';
 import { DEFAULT_MAP_PINS, MAP_HEIGHT, MAP_WIDTH } from '../../src/data/mapPins';
 import { findPinIdForChecklist, findPinIdForTrophy } from '../../src/data/pinLinks';
 import { TROPHIES } from '../../src/data/trophies';
 import { resolveSwipeTarget, SWIPE_TAB_ORDER } from '../../src/hooks/useSwipeTabs';
-import { buildFastTaskQueue, formatMinutesCompact, groupFastQueue, solveKnapsackSession, estimateTravelMinutes } from '../../src/utils/fastQueue';
-import { formatDateTime, formatDuration, formatNumber, formatRelativeTime } from '../../src/utils/format';
+import { buildFastTaskQueue, groupFastQueue } from '../../src/utils/fastQueue';
+import { formatDateTime, formatNumber, formatRelativeTime } from '../../src/utils/format';
 import { clearGuestState, hasMeaningfulProgress, readGuestState, writeGuestState } from '../../src/utils/guestStorage';
 import { LruCache } from '../../src/utils/lruCache';
 import { buildGtadbTileUrl, buildWorkerQuadtree, MAP_LAYER_PRESETS, runFilterAndClusterPipeline } from '../../src/utils/mapPipeline';
@@ -96,11 +95,11 @@ describe('storage, merge, guestStorage & swrCache', () => {
     const dirty = createInitialState() as unknown as Record<string, unknown>;
     dirty.lastSavedAt = 'not-a-date';
     dirty.fastCurrentRegion = 'Atlantis';
+    // Legacy saved state with removed fields must still load cleanly.
     dirty.fastEstimateOverrides = { 'mini-golf': 25, bad: 10 };
     const clean = sanitizeAndMergeState(dirty);
     expect(clean.fastCurrentRegion).toBe('Leonida Keys');
-    expect(clean.fastEstimateOverrides?.['mini-golf']).toBe(25);
-    expect(clean.fastEstimateOverrides?.bad).toBeUndefined();
+    expect('fastEstimateOverrides' in clean).toBe(false);
   });
 
   it('merges cloud + guest keeping max counters & unioning unlocks/journal', () => {
@@ -212,9 +211,6 @@ describe('spatial, search, routing, LRU & format utils', () => {
 
     expect(formatNumber(12345)).toBe('12,345');
     expect(formatNumber(500, true)).toBe('$500');
-    expect(formatDuration(45)).toBe('~45m');
-    expect(formatDuration(120)).toBe('~2h');
-    expect(formatDuration(0)).toBeNull();
     expect(formatDateTime('2026-12-25T12:00:00Z')).not.toBe('—');
     expect(formatDateTime('bad')).toBe('—');
     expect(formatRelativeTime()).toBe('Never');
@@ -238,12 +234,7 @@ describe('spatial, search, routing, LRU & format utils', () => {
 });
 
 describe('Fast 100%, PWA & swipe hooks', () => {
-  it('ranks tasks by ROI, groups queue, runs DP knapsack, and formats durations', () => {
-    expect(estimateTravelMinutes('Vice City', ['Vice City'])).toBe(0);
-    expect(estimateTravelMinutes('Vice City', ['Leonida Keys'])).toBeGreaterThan(0);
-    expect(formatMinutesCompact(45)).toBe('45m');
-    expect(formatMinutesCompact(125)).toBe('2h 5m');
-    expect(getTaskEstimate(CHECKLIST_ITEMS[0]).estMinutes).toBeGreaterThan(0);
+  it('ranks tasks by gain/proximity and groups queue', () => {
 
     const st = createInitialState();
     const queue = buildFastTaskQueue(CHECKLIST_ITEMS, st.checklist, DEFAULT_MAP_PINS, {
@@ -262,8 +253,8 @@ describe('Fast 100%, PWA & swipe hooks', () => {
     expect(queue.length).toBe(CHECKLIST_ITEMS.length);
     const groups = groupFastQueue(queue);
     expect(groups.doNext).toBeTruthy();
-    const plan = solveKnapsackSession(queue, 120, 'Leonida Keys');
-    expect(plan.totalMinutes).toBeLessThanOrEqual(120);
+    expect(groups.next5.length).toBe(5);
+    expect(queue[0].proximity).toBeLessThanOrEqual(queue[queue.length - 1].proximity);
     const filtered = buildFastTaskQueue(CHECKLIST_ITEMS, st.checklist, DEFAULT_MAP_PINS, {
       currentChapter: 2,
       currentRegion: 'Vice City',

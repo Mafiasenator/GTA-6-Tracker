@@ -4,7 +4,7 @@ import { DEFAULT_MAP_PINS } from '../../src/data/mapPins';
 import { buildFastTaskQueue } from '../../src/utils/fastQueue';
 import {
   FAST_SKIP_COOLDOWN_STEPS, chunkForTask, pickNextChunk, recentSkipPenalty,
-  skipCooldownUntil, updatePace, type FastSkipRecord,
+  skipCooldownUntil, type FastSkipRecord,
 } from '../../src/utils/fastScheduler';
 import { createInitialState } from '../../src/utils/storage';
 
@@ -18,13 +18,13 @@ function tasks() {
 }
 
 describe('fast scheduler chunking', () => {
-  it('breaks big requirements into small chunks with estimate ranges', () => {
+  it('breaks big requirements into small count-based chunks', () => {
     const all = tasks();
     for (const t of all) {
       const c = chunkForTask(t, 'balanced', 1);
       expect(c.chunkCount).toBeLessThanOrEqual(c.remainingCount);
-      expect(c.estimateLow).toBeLessThanOrEqual(c.estimateHigh);
-      expect(c.estimateMid).toBeLessThanOrEqual(90);
+      expect(c.chunkCount).toBeGreaterThan(0);
+      expect(c.gainPercent).toBeGreaterThan(0);
       if (!t.item.isCurrency && t.item.requiredCount > 20) {
         expect(c.chunkCount).toBeLessThan(t.item.requiredCount);
       }
@@ -39,7 +39,7 @@ describe('fast scheduler chunking', () => {
     expect(first).toBeTruthy();
     const second = pickNextChunk(all, {
       intensity: 'balanced',
-      history: [{ itemId: first.task.item.id, category: first.task.item.category, kind: first.kind, minutes: 30, gainPercent: 1, at: 0 }],
+      history: [{ itemId: first.task.item.id, category: first.task.item.category, kind: first.kind, gainPercent: 1, at: 0 }],
       cooldownUntil: { [first.task.item.id]: 5 },
       step: 1,
     })!;
@@ -93,9 +93,4 @@ describe('fast scheduler chunking', () => {
       .toBe(pickNextChunk(all, opts)!.task.item.id);
   });
 
-  it('learns pace with clamping', () => {
-    expect(updatePace(1, 30, 15)).toBeCloseTo(1.3);
-    expect(updatePace(1, 1000, 10)).toBeLessThanOrEqual(1.3);
-    expect(updatePace(1, 0, 10)).toBe(1);
-  });
 });

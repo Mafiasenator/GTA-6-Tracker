@@ -11,7 +11,7 @@ Standard close (✕) buttons and dismiss scrims are intentionally unexplained.
 ## Home (`DashboardView`, `CoachCard`)
 Hero chapter chip, hero shortcuts, hero stat cards, "What do I do now?",
 backup reminder, daily goal/streak, Platinum focus, Coach card (headline,
-burnout risk + bar, ETA 100%/Platinum, pace, county focus, alerts, actions),
+burnout risk + bar, 100%/Platinum progress, chunks done, county focus, alerts, actions),
 Up Next, Almost There, Story/Platinum rings, Overall Index, group stats,
 chapter selector + save advice, Save Strategy + 15-slot milestones, Trophy
 Breakdown + grade rows + hidden count, Recommended Next, Recent Activity
@@ -21,7 +21,7 @@ rows, Journal & Notes heading.
 Ring %, Session, After this session, session-time line, Coach strip, From
 county, Filters, Wake, next chunk title/why reasons/gain/time/region/count
 chips, Done/Partial/Skip/Map action row, partial stepper, After that, Undo,
-snoozed/Restore, queue-clear, Reset session, settings sheet (session length,
+snoozed/Restore, queue-clear, Reset session, settings sheet (chunk size,
 intensity, exclusions, estimates note).
 
 ## 100% (`ChecklistView`, `GranularTrackers`)

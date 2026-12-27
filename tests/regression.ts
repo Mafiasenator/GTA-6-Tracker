@@ -57,13 +57,7 @@ import { APP_VERSION, SW_CACHE_NAME } from '../src/constants/version';
 import { DEFAULT_VISUAL_THEME, isValidVisualTheme, VISUAL_THEMES } from '../src/constants/themes';
 import { hasMeaningfulProgress } from '../src/utils/guestStorage';
 import { mergeTrackerStates, statesHaveProgressDiff } from '../src/utils/merge';
-import { getTaskEstimate } from '../src/data/fastEstimates';
-import {
-  buildFastTaskQueue,
-  groupFastQueue,
-  solveKnapsackSession,
-  type FastTaskEntry,
-} from '../src/utils/fastQueue';
+import { buildFastTaskQueue, groupFastQueue } from '../src/utils/fastQueue';
 import { getKeyboardInset } from '../src/utils/pwa';
 import { resolveSwipeTarget, SWIPE_TAB_ORDER } from '../src/hooks/useSwipeTabs';
 import { applyChecklistToTrophySync, AUTO_SYNC_RULES } from '../src/utils/sync';
@@ -580,17 +574,12 @@ check(
   `tabs=${SWIPE_TAB_ORDER.join(',')}`
 );
 
-// Phase 9 — Fast 100% ROI Queue, Estimates, 0/1 DP Knapsack & Sanitization
-const allEstimatesValid = CHECKLIST_ITEMS.every((item) => {
-  const e = getTaskEstimate(item);
-  return Number.isFinite(e.estMinutes) && e.estMinutes >= 1 && ['easy', 'medium', 'hard'].includes(e.difficulty);
-});
-const overrideEst = getTaskEstimate(CHECKLIST_ITEMS[0], { [CHECKLIST_ITEMS[0].id]: 45 });
+// Phase 9 — Fast queue (gain/proximity, no time model) & Sanitization
 check(
   'TC-FAST-01',
-  'All 35 checklist items have valid estMinutes + difficulty and support overrides',
-  allEstimatesValid && overrideEst.estMinutes === 45 && overrideEst.isUserOverride,
-  `items=${CHECKLIST_ITEMS.length}, override=${overrideEst.estMinutes}m`
+  'Checklist items carry no time-estimate fields',
+  CHECKLIST_ITEMS.every((item) => !('estimatedMinutes' in item)),
+  `items=${CHECKLIST_ITEMS.length}`
 );
 
 const blankFastState = createInitialState();
@@ -608,7 +597,7 @@ const fastQueueAll = buildFastTaskQueue(CHECKLIST_ITEMS, blankFastState.checklis
   snoozedIds: new Set(['unique-playlists']),
 });
 const sortedDesc = fastQueueAll.every(
-  (t, i) => i === 0 || fastQueueAll[i - 1].roi + 1e-9 >= t.roi
+  (t, i) => i === 0 || fastQueueAll[i - 1].proximity <= t.proximity
 );
 const groupedFast = groupFastQueue(fastQueueAll);
 const ch1Only = buildFastTaskQueue(CHECKLIST_ITEMS, blankFastState.checklist, DEFAULT_MAP_PINS, {
@@ -626,7 +615,7 @@ const ch1Only = buildFastTaskQueue(CHECKLIST_ITEMS, blankFastState.checklist, DE
 });
 check(
   'TC-FAST-02',
-  'Fast 100% queue strictly sorted by ROI desc and enforces snooze/chapter/exclusions',
+  'Fast queue sorted by proximity and enforces snooze/chapter/exclusions',
   sortedDesc &&
     !fastQueueAll.some((t) => t.item.id === 'unique-playlists') &&
     Boolean(groupedFast.doNext) &&
@@ -641,38 +630,12 @@ check(
   `total=${fastQueueAll.length}, top=${groupedFast.doNext?.item.id}, ch1Filtered=${ch1Only.length}`
 );
 
-// Prove DP knapsack optimality over a classic greedy trap (budget=60: greedy picks A(31m, 4.0%) leaving 29m; optimal picks B(30m,3.8%)+C(30m,3.8%)=7.6%)
-const makeSynth = (id: string, mins: number, pct: number): FastTaskEntry => ({
-  item: { ...CHECKLIST_ITEMS[0], id, name: id },
-  current: 0,
-  remainingFraction: 1,
-  gainPercent: pct,
-  totalEstMinutes: mins,
-  isUserOverride: false,
-  baseRemainingMinutes: mins,
-  travelMinutes: 0,
-  effectiveMinutes: mins,
-  roi: pct / mins,
-  difficulty: 'easy',
-  tags: [],
-  primaryRegion: 'Vice City',
-  linkedPin: null,
-});
-const dpTest = solveKnapsackSession(
-  [makeSynth('trap-greedy', 31, 4.0), makeSynth('opt-1', 30, 3.8), makeSynth('opt-2', 30, 3.8)],
-  60,
-  'Vice City'
-);
-const realPlan60 = solveKnapsackSession(fastQueueAll, 60, 'Vice City');
 check(
   'TC-FAST-03',
-  '0/1 DP Knapsack beats greedy trap and respects 60m budget strictly',
-  dpTest.totalMinutes === 60 &&
-    Math.abs(dpTest.totalGainPercent - 7.6) < 1e-6 &&
-    realPlan60.totalMinutes <= 60 &&
-    Number.isFinite(realPlan60.routeMiles) &&
-    new Set(realPlan60.orderedTasks.map((t) => t.item.id)).size === realPlan60.orderedTasks.length,
-  `dpOpt=${dpTest.totalGainPercent.toFixed(1)}%, real60=${realPlan60.orderedTasks.length} tasks / ${realPlan60.totalMinutes}m / +${realPlan60.totalGainPercent.toFixed(1)}%`
+  'Fast queue groups expose do-next, next 5 and big-gain tasks',
+  Boolean(groupedFast.doNext) && groupedFast.next5.length === 5 &&
+    groupedFast.bigChunks.every((t) => t.gainPercent >= 2),
+  `next5=${groupedFast.next5.length}, big=${groupedFast.bigChunks.length}`
 );
 
 const dirtyFastPayload = createInitialState() as unknown as Record<string, any>;
@@ -683,12 +646,10 @@ const cleanFast = sanitizeAndMergeState(dirtyFastPayload);
 check(
   'TC-FAST-04',
   'Fast 100% persistence sanitizer blocks pollution, NaN, duplicates & invalid region',
-  cleanFast.fastEstimateOverrides?.['unique-playlists'] === 20 &&
-    cleanFast.fastEstimateOverrides?.['mini-golf'] === undefined &&
-    cleanFast.fastEstimateOverrides?.['badId'] === undefined &&
+  !('fastEstimateOverrides' in cleanFast) &&
     cleanFast.snoozedTaskIds?.length === 1 &&
     cleanFast.fastCurrentRegion === 'Leonida Keys',
-  `overrides=${JSON.stringify(cleanFast.fastEstimateOverrides)}, snoozed=${JSON.stringify(cleanFast.snoozedTaskIds)}`
+  `snoozed=${JSON.stringify(cleanFast.snoozedTaskIds)}`
 );
 
 check(

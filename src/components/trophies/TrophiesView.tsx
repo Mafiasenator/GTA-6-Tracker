@@ -35,7 +35,6 @@ import type {
 import {
   CONFIDENCE_META,
   formatDateTime,
-  formatDuration,
   GRADE_META,
   MISSABLE_META,
 } from '../../utils/format';
@@ -632,7 +631,6 @@ function TrophyDetailSheet({
   const gradeMeta = GRADE_META[trophy.grade];
   const confMeta = CONFIDENCE_META[trophy.confidence];
   const isMasked = spoilerFree && trophy.hidden && !progress?.spoilerRevealed && !unlocked;
-  const est = formatDuration(trophy.estimatedMinutes);
   const subChecklist = TROPHY_SUB_CHECKLISTS[trophy.id] ?? [];
   const subChecked = progress?.subChecked ?? [];
 
@@ -641,7 +639,7 @@ function TrophyDetailSheet({
       open
       onClose={onClose}
       title={trophy.name}
-      subtitle={`${gradeMeta.label} · ${trophy.category}${est ? ` · ${est}` : ''}`}
+      subtitle={`${gradeMeta.label} · ${trophy.category}`}
       initialSnap="full"
     >
       <div className="space-y-4 text-xs">

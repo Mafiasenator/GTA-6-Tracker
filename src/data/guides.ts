@@ -18,7 +18,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
     phaseLabel: 'Overview',
     title: 'How GTA VI Story 100% Actually Works',
     chapter: 0,
-    estimatedHours: '150–200 hrs total',
     summary:
       'Unlike GTA V or RDR2, GTA VI\'s official 35-item checklist is forgiving (~60% true game completion). It stays hidden until after credits roll under Pause > Progress > Stats > 100% Completion, though everything counts retroactively.',
     steps: [
@@ -42,7 +41,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
     phaseLabel: 'Chapter 1',
     title: 'Just Like Paradise — Leonida Keys Foundations',
     chapter: 1,
-    estimatedHours: '12–16 hrs',
     summary:
       'Focus on learning passive scanning habits, securing Lucia\'s disputed balcony meditation prompt, grabbing early video game launches, and preparing for the end-of-chapter cash reset.',
     steps: [
@@ -63,7 +61,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
     phaseLabel: 'Chapter 2',
     title: 'Paradise Lost — Port Gellhorn Unlocks',
     chapter: 2,
-    estimatedHours: '8–12 hrs',
     summary:
       'A shorter transitional chapter that unlocks key systems: free character switching ("Coffee Break"), Kenton diving sets, Bret\'s hunting quests, Scooter Bros, and Vice City Real Estate garages.',
     steps: [
@@ -86,7 +83,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
     phaseLabel: 'Chapter 3',
     title: 'T**s Ass Drug Money — Vice City Expansion',
     chapter: 3,
-    estimatedHours: '20–24 hrs',
     summary:
       'The longest chapter (~25–26 missions) opens Vice City fully, along with the Snap Gun for stealth jewelry robberies, Payday Loan access, and a surge of Gang Operations.',
     steps: [
@@ -107,7 +103,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
     phaseLabel: 'Chapters 4–5',
     title: 'Vice City, Baby! & The Finale',
     chapter: 4,
-    estimatedHours: '22–28 hrs',
     summary:
       'Complete late-game robbery unlocks (Large Bank Vaults), safeguard the permanent "Find Felipe" choice, and cross the finish line to reveal the official 100% checklist.',
     steps: [
@@ -129,7 +124,6 @@ export const STORY_100_GUIDE: GuideSection[] = [
     phaseLabel: 'Post-Game Cleanup',
     title: 'Efficient 35-Item Sweep for "A Long Road"',
     chapter: 6,
-    estimatedHours: '70–100+ hrs',
     summary:
       'Open Pause > Progress > Stats > 100% Completion to see exact live counters. Knock out clustered open-world items region-by-region to avoid unnecessary cross-map driving.',
     steps: [
@@ -164,7 +158,6 @@ export const PLATINUM_GUIDE: GuideSection[] = [
     phaseLabel: 'Roadmap Overview',
     title: 'Platinum Trophy Roadmap (55 Trophies, 0 Online)',
     chapter: 0,
-    estimatedHours: '180–200+ hrs',
     summary:
       'PS5 Breakdown: 1 Platinum, 2 Gold, 6 Silver, 46 Bronze (28 hidden / 27 visible). Difficulty is rated 4/10 by PowerPyx and 7/10 by PlayStationTrophies due to Shooting Range golds and Drone Time Trials.',
     steps: [
@@ -209,7 +202,6 @@ export const PLATINUM_GUIDE: GuideSection[] = [
     phaseLabel: 'Hardest Trophies',
     title: 'Conquering Shooting Ranges, Drone Trials & Stunts',
     chapter: 6,
-    estimatedHours: '20–30 hrs',
     summary:
       'These three activities separate a casual 100% attempt from the Platinum trophy. Save them for post-game when you have max weapon stats, cash, and upgraded vehicles.',
     steps: [

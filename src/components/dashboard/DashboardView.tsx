@@ -31,7 +31,6 @@ import { formatRelativeTime, GRADE_META } from '../../utils/format';
 import { getChecklistItemFraction, PLATINUM_TROPHY_ID, type TrackerAnalytics } from '../../utils/progress';
 import { shareOrDownloadProgressCard } from '../../utils/shareCard';
 import { isPlatinumFocus, platinumStats } from '../../utils/focus';
-import { formatMinutesCompact } from '../../utils/fastQueue';
 import { GlassBadge } from '../common/GlassBadge';
 import { ScrollReveal, useScrollMetrics } from '../common/ScrollReveal';
 import { LiquidProgressRing, triggerHaptic } from '../ui/LiquidGlass';
@@ -100,11 +99,9 @@ export function DashboardView({
         const cur = state.checklist[item.id]?.current ?? 0;
         const fracLeft = Math.max(0, 1 - getChecklistItemFraction(item, cur));
         const pctLeft = item.weightPercent * fracLeft;
-        const estMin = Math.max(10, Math.round((item.estimatedMinutes ?? 90) * fracLeft));
-        const roi = pctLeft / (estMin / 60);
-        return { item, cur, pctLeft, estMin, roi, pinId: findPinIdForChecklist(item.id) ?? null };
+        return { item, cur, pctLeft, pinId: findPinIdForChecklist(item.id) ?? null };
       })
-      .sort((a, b) => b.roi - a.roi || b.pctLeft - a.pctLeft)
+      .sort((a, b) => b.pctLeft - a.pctLeft)
       .slice(0, 8);
   }, [state.checklist]);
 
@@ -375,15 +372,14 @@ export function DashboardView({
             <div className="flex items-center justify-between gap-3">
               <Explainable className="min-w-0" explanation={{
                 title: 'Platinum focus',
-                meaning: `The whole app is prioritising trophies: ${ps.percent.toFixed(1)}% there, ${ps.remaining} trophies left, about ${formatMinutesCompact(ps.etaMinutes)} at your pace. Progress is shared with 100% mode.`,
+                meaning: `The whole app is prioritising trophies: ${ps.percent.toFixed(1)}% there, ${ps.remaining} trophies left. Progress is shared with 100% mode.`,
                 action: '“Trophy roadmap” opens trophies in safe order; “Next trophy chunk” opens Fast for one trophy task. Turn Platinum focus off anytime in Settings.',
               }}>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-secondary-ink)]">Platinum focus</div>
                 <div className="text-2xl font-bold tabular-nums">{ps.percent.toFixed(1)}% <span className="text-sm font-medium text-[var(--text-muted)]">· {ps.remaining} trophies left</span></div>
-                <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                  ~{formatMinutesCompact(ps.etaMinutes)} estimated to Platinum
-                  {ps.missableRemaining > 0 ? ` · ⚠ ${ps.missableRemaining} missable-risk trophies remaining` : ''}
-                </div>
+                {ps.missableRemaining > 0 && (
+                  <div className="text-xs text-[var(--text-muted)] tabular-nums">⚠ {ps.missableRemaining} missable-risk trophies remaining</div>
+                )}
               </Explainable>
               <Trophy className="h-8 w-8 shrink-0 text-[var(--accent-secondary-ink)]" />
             </div>
@@ -400,7 +396,7 @@ export function DashboardView({
 
       <CoachCard state={state} analytics={analytics} onNavigate={onNavigate} />
 
-      {/* Next Best Thing + Pace */}
+      {/* Next Best Thing */}
       {activeNbt && (
         <ScrollReveal>
           <section className="grid grid-cols-1 gap-4">
@@ -431,12 +427,10 @@ export function DashboardView({
               <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-[var(--text-muted)]">
                 <ExplainInfoButton className="-my-2" explanation={{
                   title: 'Up Next · Best Value',
-                  meaning: `This task gives +${activeNbt.pctLeft.toFixed(1)}% completion for about ${activeNbt.estMin} minutes — good value for time. “Weight” is how much of the 100% this requirement counts for. The count shows how far through it you are.`,
+                  meaning: `This task gives +${activeNbt.pctLeft.toFixed(1)}% completion. “Weight” is how much of the 100% this requirement counts for. The count shows how far through it you are.`,
                   action: '“Next” shows another suggestion. “Mark Done” ticks the whole goal, “Details” opens it, “Map” shows its pins, and “Fast Coach” chunks it into small tasks.',
                 }} />
                 <GlassBadge tone="platinum">+{activeNbt.pctLeft.toFixed(1)}% weight</GlassBadge>
-                <span>~{activeNbt.estMin}m left</span>
-                <span>·</span>
                 <span>{activeNbt.item.regions[0] ?? 'Statewide'}</span>
                 <span>·</span>
                 <span>{activeNbt.cur}/{activeNbt.item.requiredCount.toLocaleString()}</span>

@@ -1041,9 +1041,7 @@ export function useTrackerState() {
         .sort((a, b) => {
           const aLeft = a.weightPercent * (1 - (prev.checklist[a.id]?.current ?? 0) / a.requiredCount);
           const bLeft = b.weightPercent * (1 - (prev.checklist[b.id]?.current ?? 0) / b.requiredCount);
-          const aRoi = aLeft / ((a.estimatedMinutes ?? 120) / 60);
-          const bRoi = bLeft / ((b.estimatedMinutes ?? 120) / 60);
-          return bRoi - aRoi;
+          return bLeft - aLeft;
         })
         .slice(0, 5)
         .map((c) => c.id);
@@ -1053,7 +1051,7 @@ export function useTrackerState() {
         session: { ...prev.session, focusChecklistIds: picks },
       };
     });
-    notify('Focus queue filled', 'Added top 5 highest-ROI tasks.', 'info');
+    notify('Focus queue filled', 'Added top 5 highest-gain tasks.', 'info');
   }, [notify]);
 
   const setChecklistNote = useCallback((itemId: string, note: string) => {
@@ -1306,22 +1304,6 @@ export function useTrackerState() {
     [notify, stashUndo, undoLastAction]
   );
 
-  const setFastEstimateOverride = useCallback(
-    (checklistId: string, minutes: number | null) => {
-      if (!CHECKLIST_MAP[checklistId]) return;
-      setState((prev) => {
-        const nextOverrides = { ...(prev.fastEstimateOverrides ?? {}) };
-        if (minutes === null || !Number.isFinite(minutes) || minutes < 1) {
-          delete nextOverrides[checklistId];
-        } else {
-          nextOverrides[checklistId] = Math.max(1, Math.min(10_000, Math.round(minutes)));
-        }
-        return { ...prev, fastEstimateOverrides: nextOverrides, lastSavedAt: new Date().toISOString() };
-      });
-    },
-    []
-  );
-
   const toggleSnoozeTask = useCallback(
     (checklistId: string) => {
       const meta = CHECKLIST_MAP[checklistId];
@@ -1381,7 +1363,6 @@ export function useTrackerState() {
     setChecklistValue,
     toggleChecklistComplete,
     toggleChecklistSubItem,
-    setFastEstimateOverride,
     toggleSnoozeTask,
     clearSnoozedTasks,
     setFastCurrentRegion,

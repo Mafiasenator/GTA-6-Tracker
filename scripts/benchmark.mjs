@@ -41,7 +41,7 @@ import { BKTree, SearchIndex } from ${JSON.stringify(resolve('src/utils/searchIn
 import { optimizeRoute2Opt } from ${JSON.stringify(resolve('src/utils/routing.ts'))};
 import { computeAnalyticsMemoized } from ${JSON.stringify(resolve('src/utils/progress.ts'))};
 import { createInitialState } from ${JSON.stringify(resolve('src/utils/storage.ts'))};
-import { buildFastTaskQueue, solveKnapsackSession } from ${JSON.stringify(resolve('src/utils/fastQueue.ts'))};
+import { buildFastTaskQueue, groupFastQueue } from ${JSON.stringify(resolve('src/utils/fastQueue.ts'))};
 
 export function runBench() {
   const results = [];
@@ -96,15 +96,15 @@ export function runBench() {
   for (let i = 0; i < 1000; i++) computeAnalyticsMemoized(st);
   rec('computeAnalyticsMemoized (1000x hit)', performance.now() - t0, 10);
 
-  // 0/1 DP Knapsack (35 tasks, 240m budget)
+  // Fast queue build + grouping (35 tasks)
   const q = buildFastTaskQueue(CHECKLIST_ITEMS, st.checklist, DEFAULT_MAP_PINS, {
     currentChapter: 6, currentRegion: 'Vice City', countyFilter: 'all', categoryFilter: 'all',
     excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false,
     currentChapterOnly: false, spoilerSafe: true, snoozedIds: new Set(),
   });
   t0 = performance.now();
-  const plan = solveKnapsackSession(q, 240, 'Vice City');
-  rec('solveKnapsackSession (35 items, 240m)', performance.now() - t0, 25, 'gain=+' + plan.totalGainPercent.toFixed(1) + '%');
+  const groups = groupFastQueue(q);
+  rec('groupFastQueue (35 items)', performance.now() - t0, 25, 'next5=' + groups.next5.length);
 
 
   return results;
