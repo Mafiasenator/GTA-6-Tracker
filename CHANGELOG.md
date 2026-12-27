@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.6 — 2026-12-27
+- Fast snooze fix: skipping a task now snoozes it for 15 assignments (was 4) with a decaying variety penalty for recently skipped tasks/categories, so repeatedly snoozing surfaces fresh tasks instead of rotating the same 4–5.
+
 ## 1.3.4 — 2026-12-27
 - Privacy cleanup: creator shown by first name only, share-card default handle changed, support email removed from repo config.
 

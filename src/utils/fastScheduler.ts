@@ -111,11 +111,53 @@ export function chunkForTask(
   };
 }
 
+/** Assignments a skipped task stays hidden for. Long enough that repeatedly
+ *  snoozing digs well past the usual top 4–5 deterministic picks. */
+export const FAST_SKIP_COOLDOWN_STEPS = 15;
+
+export interface FastSkipRecord {
+  itemId: string;
+  category?: string;
+  /** Scheduler step at which the task was skipped/shown and snoozed. */
+  step: number;
+}
+
+/** Cooldown expiry step for a skip made at `step`. */
+export function skipCooldownUntil(step: number): number {
+  return step + FAST_SKIP_COOLDOWN_STEPS;
+}
+
+/**
+ * Decaying variety penalty for recently skipped tasks. The hard cooldown
+ * hides a task first; after it expires this penalty (strongest for the exact
+ * task, weaker for its category) fades over ~30 steps so the scheduler keeps
+ * digging deeper instead of snapping straight back to the same top picks.
+ * Pure/deterministic: same inputs always give the same penalty.
+ */
+export function recentSkipPenalty(
+  task: FastTaskEntry,
+  recentSkips: readonly FastSkipRecord[] | undefined,
+  step: number,
+): number {
+  if (!recentSkips?.length) return 0;
+  let penalty = 0;
+  for (const skip of recentSkips) {
+    const age = step - skip.step;
+    if (age < 0) continue;
+    const decay = Math.exp(-age / 12);
+    if (skip.itemId === task.item.id) penalty += 30 * decay;
+    else if (skip.category && skip.category === task.item.category) penalty += 6 * decay;
+  }
+  return Math.min(36, penalty);
+}
+
 export interface SchedulerOptions {
   intensity: FastIntensity;
   history: FastHistoryEntry[];
   /** itemId -> assignment step until which it is cooled down (skip) */
   cooldownUntil: Record<string, number>;
+  /** Recently skipped/shown tasks, for the decaying variety penalty. */
+  recentSkips?: readonly FastSkipRecord[];
   step: number;
   paceByKind?: Partial<Record<ActivityKind, number>>;
   /** Learned pace per checklist category (Coach engine); wins over kind pace. */
@@ -159,6 +201,15 @@ export function pickNextChunk(tasks: FastTaskEntry[], opts: SchedulerOptions): F
     score -= Math.min(10, kindFatigue * 0.18);
     if (catFatigue > 20) reasons.push('Category cooled down to avoid burnout');
 
+    // Snooze variety: recently skipped tasks (and their category) stay
+    // deprioritised with a decaying penalty even after the hard cooldown,
+    // so repeated snoozing surfaces fresh tasks instead of rotating 4–5.
+    const skipPenalty = recentSkipPenalty(task, opts.recentSkips, opts.step);
+    if (skipPenalty > 0) {
+      score -= skipPenalty;
+      if (skipPenalty >= 4) reasons.push('Recently skipped — showing something different');
+    }
+
     // Proximity: nearby county wins ties.
     score -= task.travelMinutes * 0.7;
     if (task.travelMinutes === 0) reasons.push(`Already in ${task.primaryRegion}`);
@@ -190,9 +241,18 @@ export function pickNextChunk(tasks: FastTaskEntry[], opts: SchedulerOptions): F
       best = { ...chunk, score, reasons: reasons.slice(0, 3) };
     }
   }
-  // If everything is cooled down, ignore cooldown rather than dead-end.
+  // If everything is cooled down, don't dead-end: fast-forward to the
+  // earliest cooldown expiry so the longest-snoozed task returns first
+  // (instead of ignoring cooldowns and snapping back to the top pick).
   if (!best && tasks.length) {
-    return pickNextChunk(tasks, { ...opts, cooldownUntil: {} });
+    const expiries = tasks
+      .filter((t) => t.item.id !== opts.excludeItemId)
+      .map((t) => opts.cooldownUntil[t.item.id] ?? -1)
+      .filter((until) => until > opts.step);
+    if (expiries.length) {
+      return pickNextChunk(tasks, { ...opts, step: Math.min(...expiries) });
+    }
+    return pickNextChunk(tasks, { ...opts, cooldownUntil: {}, excludeItemId: undefined });
   }
   return best;
 }
