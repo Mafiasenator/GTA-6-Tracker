@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { CHECKLIST_ITEMS } from '../../src/data/checklist';
 import { DEFAULT_MAP_PINS } from '../../src/data/mapPins';
 import { buildFastTaskQueue } from '../../src/utils/fastQueue';
-import { chunkForTask, pickNextChunk, updatePace } from '../../src/utils/fastScheduler';
+import {
+  FAST_SKIP_COOLDOWN_STEPS, chunkForTask, pickNextChunk, recentSkipPenalty,
+  skipCooldownUntil, updatePace, type FastSkipRecord,
+} from '../../src/utils/fastScheduler';
 import { createInitialState } from '../../src/utils/storage';
 
 function tasks() {
@@ -42,6 +45,52 @@ describe('fast scheduler chunking', () => {
     })!;
     expect(second.task.item.id).not.toBe(first.task.item.id);
     expect(second.kind).not.toBe(first.kind);
+  });
+
+  it('snoozing repeatedly surfaces new tasks beyond the first 5', () => {
+    const all = tasks();
+    expect(FAST_SKIP_COOLDOWN_STEPS).toBe(15);
+    expect(skipCooldownUntil(3)).toBe(18);
+    const cooldownUntil: Record<string, number> = {};
+    const recentSkips: FastSkipRecord[] = [];
+    const seen: string[] = [];
+    // Simulate tapping Skip on every suggestion, completing nothing.
+    for (let step = 0; step < FAST_SKIP_COOLDOWN_STEPS; step++) {
+      const pick = pickNextChunk(all, {
+        intensity: 'balanced', history: [], cooldownUntil, recentSkips, step,
+      })!;
+      expect(pick).toBeTruthy();
+      // A snoozed task must not return within its cooldown.
+      expect(seen).not.toContain(pick.task.item.id);
+      seen.push(pick.task.item.id);
+      cooldownUntil[pick.task.item.id] = skipCooldownUntil(step);
+      recentSkips.push({ itemId: pick.task.item.id, category: pick.task.item.category, step });
+    }
+    // All 15 snoozed picks are distinct — well beyond the old 4–5 rotation.
+    expect(new Set(seen).size).toBe(FAST_SKIP_COOLDOWN_STEPS);
+    const firstFive = new Set(seen.slice(0, 5));
+    expect(seen.slice(5).some((id) => !firstFive.has(id))).toBe(true);
+    expect(seen.slice(5).every((id) => !firstFive.has(id))).toBe(true);
+  });
+
+  it('recent-skip penalty decays deterministically and favours variety', () => {
+    const all = tasks();
+    const top = pickNextChunk(all, { intensity: 'balanced', history: [], cooldownUntil: {}, step: 0 })!;
+    const skips: FastSkipRecord[] = [{ itemId: top.task.item.id, category: top.task.item.category, step: 0 }];
+    const fresh = recentSkipPenalty(top.task, skips, 0);
+    const afterCooldown = recentSkipPenalty(top.task, skips, FAST_SKIP_COOLDOWN_STEPS);
+    const muchLater = recentSkipPenalty(top.task, skips, 60);
+    expect(fresh).toBeGreaterThan(afterCooldown);
+    expect(afterCooldown).toBeGreaterThan(muchLater);
+    expect(afterCooldown).toBeGreaterThan(0);
+    // Deterministic: identical inputs, identical penalty and pick.
+    expect(recentSkipPenalty(top.task, skips, FAST_SKIP_COOLDOWN_STEPS)).toBe(afterCooldown);
+    const opts = {
+      intensity: 'balanced' as const, history: [], cooldownUntil: {},
+      recentSkips: skips, step: FAST_SKIP_COOLDOWN_STEPS,
+    };
+    expect(pickNextChunk(all, opts)!.task.item.id)
+      .toBe(pickNextChunk(all, opts)!.task.item.id);
   });
 
   it('learns pace with clamping', () => {

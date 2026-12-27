@@ -13,8 +13,8 @@ import { DEFAULT_MAP_PINS } from '../../data/mapPins';
 import type { RegionTag, TrackerState } from '../../types';
 import { buildFastTaskQueue, formatMinutesCompact } from '../../utils/fastQueue';
 import {
-  pickNextChunk, updatePace,
-  type ActivityKind, type FastHistoryEntry, type FastIntensity,
+  pickNextChunk, skipCooldownUntil, updatePace,
+  type ActivityKind, type FastHistoryEntry, type FastIntensity, type FastSkipRecord,
 } from '../../utils/fastScheduler';
 import type { TrackerAnalytics } from '../../utils/progress';
 import { isPlatinumFocus, platinumChecklistIds, platinumStats } from '../../utils/focus';
@@ -49,6 +49,7 @@ const STORAGE_KEY = 'fast-coach-v1';
 interface CoachState {
   history: FastHistoryEntry[];
   cooldownUntil: Record<string, number>;
+  recentSkips: FastSkipRecord[];
   step: number;
   paceByKind: Partial<Record<ActivityKind, number>>;
   intensity: FastIntensity;
@@ -62,7 +63,7 @@ interface CoachState {
 }
 
 const DEFAULT_COACH: CoachState = {
-  history: [], cooldownUntil: {}, step: 0, paceByKind: {},
+  history: [], cooldownUntil: {}, recentSkips: [], step: 0, paceByKind: {},
   intensity: 'balanced', sessionMinutes: 60, sessionGain: 0, sessionChunks: 0,
   excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false,
 };
@@ -136,7 +137,7 @@ export function Fast100View({
   const current = useMemo(
     () => pickNextChunk(tasks, {
       intensity: effectiveIntensity, history: coach.history, paceByCategory: coachEnabled ? memory.paceByCategory : undefined,
-      cooldownUntil: coach.cooldownUntil, step: coach.step, paceByKind: coach.paceByKind,
+      cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step, paceByKind: coach.paceByKind,
       platinumIds,
     }),
     [tasks, coach, platinumIds, memory, effectiveIntensity, coachEnabled],
@@ -150,7 +151,7 @@ export function Fast100View({
     };
     return pickNextChunk(tasks, {
       intensity: effectiveIntensity, history: [...coach.history, hypothetical], paceByCategory: coachEnabled ? memory.paceByCategory : undefined,
-      cooldownUntil: coach.cooldownUntil, step: coach.step + 1,
+      cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step + 1,
       paceByKind: coach.paceByKind, excludeItemId: current.task.item.id, platinumIds,
     });
   }, [tasks, coach, current, platinumIds]);
@@ -215,11 +216,17 @@ export function Fast100View({
     setCoach((c) => ({
       ...c,
       step: c.step + 1,
-      cooldownUntil: { ...c.cooldownUntil, [current.task.item.id]: c.step + 4 },
+      // Long snooze (15 assignments) + decaying variety penalty, so
+      // repeatedly skipping digs past the usual top 4–5 tasks.
+      cooldownUntil: { ...c.cooldownUntil, [current.task.item.id]: skipCooldownUntil(c.step) },
+      recentSkips: [
+        ...(c.recentSkips ?? []).slice(-39),
+        { itemId: current.task.item.id, category: current.task.item.category, step: c.step },
+      ],
     }));
   };
 
-  const resetSession = () => setCoach((c) => ({ ...c, history: [], cooldownUntil: {}, step: 0, sessionGain: 0, sessionChunks: 0 }));
+  const resetSession = () => setCoach((c) => ({ ...c, history: [], cooldownUntil: {}, recentSkips: [], step: 0, sessionGain: 0, sessionChunks: 0 }));
 
   return (
     <div className="space-y-4">
@@ -362,14 +369,14 @@ export function Fast100View({
             <Explainable className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft-primary)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent-primary-ink)]" explanation={{
               title: 'Do this next',
               meaning: `Fast picked one small chunk for you: ${current.label}. It mixes task types (${current.kind} now) so you never grind one thing back-to-back.`,
-              action: 'Do it in game, then tap “Done — next task”. Only did part? Tap Partial. Not in the mood? Tap the bell to skip it for a few tasks.',
+              action: 'Do it in game, then tap “Done — next task”. Only did part? Tap Partial. Not in the mood? Tap the bell to skip it for the next 15 tasks.',
             }}>
               <Zap className="h-3 w-3" /> DO THIS NEXT · {current.kind.toUpperCase()}
             </Explainable>
             <ExplainInfoButton className="-my-2" explanation={{
               title: 'Next chunk',
               meaning: `One small piece of a bigger requirement: ${current.label}, about ${current.estimateLow}–${current.estimateHigh} minutes for +${current.gainPercent.toFixed(2)}%. You do not need to finish the whole category.`,
-              action: '“Done — next task” ticks the whole chunk. “Partial” lets you enter how much you did, then “Save partial & next”. “Map” shows its pins. The bell skips it for a few tasks (Skip). Tapping the title opens the checklist item.',
+              action: '“Done — next task” ticks the whole chunk. “Partial” lets you enter how much you did, then “Save partial & next”. “Map” shows its pins. The bell skips it for the next 15 tasks (Skip). Tapping the title opens the checklist item.',
             }} />
           </div>
           <div className="flex items-start gap-1">
@@ -423,7 +430,7 @@ export function Fast100View({
                   <Explainable className="flex w-full items-start gap-1.5" explanation={{
                     title: 'Why this chunk?',
                     meaning: `Fast picked this chunk partly because: ${r} It balances progress per minute, travel, variety and burnout risk.`,
-                    action: 'Trust it and do the chunk, or tap the bell to skip it for a few tasks.',
+                    action: 'Trust it and do the chunk, or tap the bell to skip it for the next 15 tasks.',
                   }}>
                     <Sparkles className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[var(--accent-secondary-ink)]" /> <span>{r}</span>
                   </Explainable>
@@ -480,12 +487,12 @@ export function Fast100View({
             )}
             <button type="button" onClick={skip}
               className="min-h-[48px] min-w-[48px] glass-pill inline-flex items-center justify-center text-[var(--text-muted)] active:scale-95 transition"
-              aria-label={`Skip ${current.task.item.name} for now`} title="Skip — cools down for a few tasks">
+              aria-label={`Skip ${current.task.item.name} for now`} title="Skip — snoozes for the next 15 tasks">
               <BellOff className="h-4 w-4" />
             </button>
             <ExplainInfoButton className="-mx-2" explanation={{
               title: 'Done, Partial & Skip',
-              meaning: 'Done ticks the whole chunk and gives you the next task. Partial is for when you only did some of it. Map shows where it is. The bell is Skip: it cools this task down for a few chunks without ticking anything.',
+              meaning: 'Done ticks the whole chunk and gives you the next task. Partial is for when you only did some of it. Map shows where it is. The bell is Skip: it snoozes this task for the next 15 chunks without ticking anything.',
               action: 'Finished it? Done. Did some? Partial. Not in the mood? Skip — it will come back later.',
             }} />
           </div>
