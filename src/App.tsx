@@ -600,6 +600,33 @@ export function App() {
                   Free, no account needed — try everything without signing in. Progress saves automatically on this device; sign in anytime only to sync across devices.
                 </p>
               </div>
+              <div className="glass-well rounded-2xl p-3.5 space-y-2.5">
+                <div className="text-sm font-bold">🎯 When do you want Platinum + 100%?</div>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  Pick a target date and hours per day. The whole app — Fast, Home, Sweep,
+                  Trophies and missables — prioritises around it with daily targets.
+                  Change it anytime in Settings.
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="block">
+                    <span className="text-xs font-semibold text-[var(--text-muted)]">Target date</span>
+                    <input type="date" aria-label="Target date"
+                      value={tracker.state.settings.deadlineDate ?? '2027-01-03'}
+                      onChange={(e) => { if (e.target.value) tracker.updateSettings({ deadlineDate: e.target.value, deadlinePlanEnabled: true }); }}
+                      className="mt-1 min-h-11 w-full rounded-2xl glass-well px-3 text-base font-semibold outline-none" />
+                  </label>
+                  <label className="block">
+                    <span className="text-xs font-semibold text-[var(--text-muted)]">Hours per day</span>
+                    <input type="number" aria-label="Hours per day" min={1} max={16} step={1} inputMode="numeric"
+                      value={tracker.state.settings.deadlineHoursPerDay ?? 7}
+                      onChange={(e) => tracker.updateSettings({
+                        deadlineHoursPerDay: Math.min(16, Math.max(1, Math.round(Number(e.target.value) || 7))),
+                        deadlinePlanEnabled: true,
+                      })}
+                      className="mt-1 min-h-11 w-full rounded-2xl glass-well px-3 text-base font-semibold outline-none" />
+                  </label>
+                </div>
+              </div>
               <div className="space-y-2.5">
                 <button
                   onClick={() => {

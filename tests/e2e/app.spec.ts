@@ -65,7 +65,7 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await prepareGuest(page, 'dark');
     await page.goto('/?tab=fast');
     await expect(page.getByText(/DO THIS NEXT/i)).toBeVisible();
-    await expect(page.getByText(/After that:/i)).toBeVisible();
+    await expect(page.getByText(/Deadline Plan/i).first()).toBeVisible();
 
     await page.getByRole('button', { name: /Done — next task/i }).click();
     await expect(page.getByText(/1 chunks/i).first()).toBeVisible();
@@ -271,6 +271,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     expect(og).toContain('14,159');
     await page.goto('/?tab=settings');
     await expect(page.getByText(/What's new/)).toBeVisible();
-    await expect(page.getByText(/v1.5.0/).first()).toBeVisible();
+    await expect(page.getByText(/v1.6.0/).first()).toBeVisible();
   });
 });

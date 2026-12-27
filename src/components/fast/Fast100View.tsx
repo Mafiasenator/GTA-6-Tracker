@@ -6,14 +6,14 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BellOff, Check, MapPin, Mic, Minus, Plus, RotateCcw, Share2, SlidersHorizontal, Smartphone, Sparkles, Trophy, Undo2, Zap,
+  BellOff, Check, MapPin, Mic, Minus, Plus, RotateCcw, Share2, Shuffle, SlidersHorizontal, Smartphone, Sparkles, Trophy, Undo2, Zap,
 } from 'lucide-react';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
 import { DEFAULT_MAP_PINS } from '../../data/mapPins';
 import type { RegionTag, TrackerState } from '../../types';
 import { buildFastTaskQueue } from '../../utils/fastQueue';
 import {
-  pickNextChunk, skipCooldownUntil,
+  burnoutMeter, dailySeed, pickNextChunk, previewMix, skipCooldownUntil,
   type FastHistoryEntry, type FastIntensity, type FastSkipRecord,
 } from '../../utils/fastScheduler';
 import type { TrackerAnalytics } from '../../utils/progress';
@@ -23,6 +23,8 @@ import {
   type CoachMemory,
 } from '../../utils/coach';
 import { CoachCard } from '../coach/CoachCard';
+import { DeadlinePlanCard } from '../coach/DeadlinePlanCard';
+import { computeDeadlinePlan } from '../../utils/deadlinePlan';
 import { categoryProgress, missableWarnings, parseVoiceCommand, trophyForChecklist, trophyProximity } from '../../utils/playPlus';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { playSfx } from '../../utils/sfx';
@@ -64,20 +66,27 @@ interface CoachState {
   /** Categories skipped via "I'm stuck" for this session. */
   stuckCategories: string[];
   lastActionLabel?: string;
+  shuffleNonce: number;
+  sessionSeed: string;
+  mutedToday: { date: string; categories: string[] };
+  /** Deadline Plan progress for today (local date key). */
+  todayPlan: { date: string; chunks: number; gain: number };
 }
 
 const DEFAULT_COACH: CoachState = {
   history: [], cooldownUntil: {}, recentSkips: [], step: 0,
   intensity: 'balanced', sessionGain: 0, sessionChunks: 0,
   excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false, nearbyOnly: false, huntMode: false,
-  stuckCategories: [],
+  stuckCategories: [], shuffleNonce: 0, sessionSeed: '', mutedToday: { date: '', categories: [] }, todayPlan: { date: '', chunks: 0, gain: 0 },
 };
 
 function loadCoach(): CoachState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_COACH;
-    return { ...DEFAULT_COACH, ...(JSON.parse(raw) as Partial<CoachState>) };
+    const merged = { ...DEFAULT_COACH, ...(JSON.parse(raw) as Partial<CoachState>) };
+    if (!merged.sessionSeed) merged.sessionSeed = Math.random().toString(36).slice(2, 9);
+    return merged;
   } catch {
     return DEFAULT_COACH;
   }
@@ -86,7 +95,7 @@ function loadCoach(): CoachState {
 export function Fast100View({
   state, analytics, onSetValue, onClearSnoozed, onSetCurrentRegion, onShowOnMap, onJumpToChecklist, canUndo, onUndo,
 }: Fast100ViewProps) {
-  const [coach, setCoach] = useState<CoachState>(loadCoach);
+  const [coach, setCoach] = useState<CoachState>(() => { const c = loadCoach(); return c.sessionSeed ? c : { ...c, sessionSeed: Math.random().toString(36).slice(2, 9) }; });
   const [memory, setMemory] = useState<CoachMemory>(loadCoachMemory);
   const coachEnabled = state.settings.coachEnabled !== false;
   const analysis = useMemo(
@@ -140,37 +149,53 @@ export function Fast100View({
   );
 
   const platinum = isPlatinumFocus(state);
-  const platinumIds = useMemo(
-    () => (platinum ? platinumChecklistIds(state) : undefined),
-    [platinum, state],
+  // Deadline Plan chases Platinum + 100% together: trophy tasks always boost,
+  // and only narrow the pool in Platinum focus mode.
+  const platinumIds = useMemo(() => platinumChecklistIds(state), [state]);
+  const plan = useMemo(
+    () => computeDeadlinePlan(state, analytics, tasks, effectiveIntensity),
+    [state, analytics, tasks, effectiveIntensity],
   );
+  const todayPlan = coach.todayPlan?.date === dailySeed()
+    ? coach.todayPlan : { date: dailySeed(), chunks: 0, gain: 0 };
 
   const trophyNearIds = useMemo(
     () => new Set(trophyProximity(state, 99).flatMap((t) => t.checklistIds)),
     [state],
   );
+  const mutedCategories = coach.mutedToday?.date === dailySeed() ? coach.mutedToday.categories : [];
+  const schedOpts = {
+    intensity: effectiveIntensity, history: coach.history,
+    cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step,
+    platinumIds, platinumFocus: platinum, deadlinePhase: plan.enabled ? plan.phase : undefined,
+    nearbyOnly: coach.nearbyOnly, huntMode: coach.huntMode, trophyNearIds,
+    seed: `${dailySeed()}:${coach.sessionSeed}`, shuffleNonce: coach.shuffleNonce ?? 0,
+    mutedCategories,
+  };
   const current = useMemo(
-    () => pickNextChunk(tasks, {
-      intensity: effectiveIntensity, history: coach.history,
-      cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step,
-      platinumIds, nearbyOnly: coach.nearbyOnly, huntMode: coach.huntMode, trophyNearIds,
-    }),
+    () => pickNextChunk(tasks, schedOpts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [tasks, coach, platinumIds, memory, effectiveIntensity, coachEnabled],
   );
-
-  const nextPreview = useMemo(() => {
-    if (!current) return null;
-    const hypothetical: FastHistoryEntry = {
-      itemId: current.task.item.id, category: current.task.item.category, kind: current.kind,
-      gainPercent: current.gainPercent, at: Date.now(),
-    };
-    return pickNextChunk(tasks, {
-      intensity: effectiveIntensity, history: [...coach.history, hypothetical],
-      cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step + 1,
-      excludeItemId: current.task.item.id, platinumIds,
-      nearbyOnly: coach.nearbyOnly, huntMode: coach.huntMode, trophyNearIds,
-    });
-  }, [tasks, coach, current, platinumIds]);
+  const mixPreview = useMemo(
+    () => previewMix(tasks, schedOpts, 5),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tasks, coach, platinumIds, effectiveIntensity],
+  );
+  const dayList = useMemo(
+    () => (plan.enabled ? previewMix(tasks, schedOpts, Math.min(12, Math.max(1, plan.chunksPerDay))) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tasks, coach, platinumIds, effectiveIntensity, plan.chunksPerDay, plan.enabled],
+  );
+  const burnout = burnoutMeter(coach.history);
+  const shuffle = () => { triggerHaptic('light'); setCoach((c) => ({ ...c, shuffleNonce: (c.shuffleNonce ?? 0) + 1 })); };
+  const muteTypeToday = () => {
+    if (!current) return;
+    const cat = current.task.item.category;
+    setCoach((c) => ({ ...c, step: c.step + 1,
+      mutedToday: { date: dailySeed(), categories: [...new Set([...(c.mutedToday?.date === dailySeed() ? c.mutedToday.categories : []), cat])] } }));
+    setVoiceNote(`No ${cat} today — Fast will mix other types.`);
+  };
 
   useEffect(() => { setPartial(null); }, [current?.task.item.id, coach.step]);
 
@@ -213,6 +238,14 @@ export function Fast100View({
       lastActionLabel: doneCount > 0 ? `${doneCount >= current.chunkCount ? 'Done' : 'Partial'}: ${item.name}` : c.lastActionLabel,
       sessionChunks: c.sessionChunks + (doneCount > 0 ? 1 : 0),
       sessionGain: c.sessionGain + (doneCount > 0 ? item.weightPercent * (doneCount / item.requiredCount) : 0),
+      todayPlan: doneCount > 0
+        ? {
+            date: dailySeed(),
+            chunks: (c.todayPlan?.date === dailySeed() ? c.todayPlan.chunks : 0) + 1,
+            gain: (c.todayPlan?.date === dailySeed() ? c.todayPlan.gain : 0)
+              + item.weightPercent * (doneCount / item.requiredCount),
+          }
+        : c.todayPlan,
       history: doneCount > 0
         ? [...c.history.slice(-29), {
             itemId: item.id, category: item.category, kind: current.kind,
@@ -299,7 +332,7 @@ export function Fast100View({
     } catch { /* cancelled */ }
   };
 
-  const resetSession = () => setCoach((c) => ({ ...c, history: [], cooldownUntil: {}, recentSkips: [], stuckCategories: [], step: 0, sessionGain: 0, sessionChunks: 0 }));
+  const resetSession = () => setCoach((c) => ({ ...c, history: [], cooldownUntil: {}, recentSkips: [], stuckCategories: [], step: 0, sessionGain: 0, sessionChunks: 0, shuffleNonce: 0, sessionSeed: Math.random().toString(36).slice(2, 9) }));
 
   return (
     <div className="space-y-4">
@@ -349,6 +382,8 @@ export function Fast100View({
       </GlassCard>
 
       <CoachCard state={state} analytics={analytics} compact />
+
+      <DeadlinePlanCard plan={plan} chunksDoneToday={todayPlan.chunks} gainToday={todayPlan.gain} dayList={dayList} />
 
       {missableWarnings(state, 1).map((m) => (
         <Explainable key={m.id} className="block w-full rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs" explanation={{
@@ -404,7 +439,7 @@ export function Fast100View({
         </button>
         <ExplainInfoButton className="-mx-2.5" explanation={{
           title: 'Fast Filters',
-          meaning: 'Chunk size (Small / Medium / Big), and things to exclude like cars, hunting, weapons or main story.',
+          meaning: 'Mood (Chill / Mixed / Grind), and things to exclude like cars, hunting, weapons or main story.',
           action: 'Tap Filters to change them. Excluded things are never assigned until you turn them back on.',
         }} />
         <button type="button" onClick={() => setWakeLocked((v) => !v)} aria-pressed={wakeLocked}
@@ -449,6 +484,65 @@ export function Fast100View({
           </span>
         </div>
       )}
+
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <GlassSegmentedControl fullWidth ariaLabel="Mood mode"
+              options={[{ value: 'chill', label: 'Chill' }, { value: 'balanced', label: 'Mixed' }, { value: 'grind', label: 'Grind' }]}
+              value={coach.intensity}
+              onChange={(v) => setCoach((c) => ({ ...c, intensity: v as FastIntensity, shuffleNonce: (c.shuffleNonce ?? 0) + 1 }))} />
+          </div>
+          <button type="button" onClick={shuffle} aria-label="Shuffle next task"
+            className="flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full glass-pill px-3 text-xs font-bold active:scale-95 transition">
+            <Shuffle className="h-4 w-4" /> Shuffle
+          </button>
+          <ExplainInfoButton className="-mx-2.5" explanation={{
+            title: 'Mood & Shuffle',
+            meaning: 'Chill = tiny chunks, max variety. Mixed = max 3 of a collectible, 1–2 activities, kinds rotate. Grind = up to 5, still never back-to-back same type. Shuffle re-rolls the pick with a weighted mix of variety, county, trophy and your skip/done history.',
+            action: 'Not feeling this task? Shuffle. Tired? Chill.',
+          }} />
+        </div>
+        <Explainable className="glass-well block w-full rounded-2xl px-3.5 py-2.5" explanation={{
+          title: 'Burnout meter',
+          meaning: `Burnout is ${burnout.label.toLowerCase()} (${burnout.score}/100) based on how repetitive your recent chunks were. Fast auto-switches kinds and gives a reward chunk after 3 grinds.${burnout.breakSuggested ? ' A short break would help.' : ''}`,
+          action: burnout.breakSuggested ? 'Consider a break, or switch to Chill.' : 'Nothing to do — Fast keeps the mix varied.',
+        }}>
+          <span className="flex items-center justify-between text-[11px] font-semibold">
+            <span>Burnout meter</span><span>{burnout.label}{burnout.breakSuggested ? ' · break?' : ''}</span>
+          </span>
+          <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-black/20">
+            <span className="block h-full rounded-full bg-[var(--accent-primary)] transition-all" style={{ width: `${Math.max(4, burnout.score)}%` }} />
+          </span>
+        </Explainable>
+        {mixPreview.length > 1 && (
+          <div className="flex items-center gap-1.5">
+            <Explainable className="glass-well flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-2xl px-3 py-2 text-[11px] font-semibold" explanation={{
+              title: 'Session mix preview',
+              meaning: `Your next ${mixPreview.length} chunk types: ${mixPreview.map((m) => m.kind).join(' → ')}. Kinds rotate so nothing repeats back-to-back.`,
+              action: 'Tap Shuffle to reshuffle the mix.',
+            }}>
+              <span className="text-[var(--text-muted)]">Mix:</span>
+              {mixPreview.map((m, i) => (
+                <span key={i} className="rounded-full bg-[var(--accent-soft-primary)] px-2 py-0.5 capitalize">{m.kind}</span>
+              ))}
+            </Explainable>
+            <button type="button" onClick={shuffle} aria-label="Reshuffle session mix"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full glass-pill active:scale-95 transition">
+              <Shuffle className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+        {mutedCategories.length > 0 && (
+          <div className="glass-well flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-xs">
+            <span className="min-w-0 truncate text-[var(--text-muted)]">Not today: {mutedCategories.join(', ')}</span>
+            <button type="button" onClick={() => setCoach((c) => ({ ...c, mutedToday: { date: dailySeed(), categories: [] } }))}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-[var(--accent-primary-ink)]">
+              <RotateCcw className="h-3.5 w-3.5" /> Restore
+            </button>
+          </div>
+        )}
+      </div>
 
       {!current ? (
         <GlassCard className="p-6 text-center space-y-2">
@@ -499,8 +593,8 @@ export function Fast100View({
             }}>+{current.gainPercent.toFixed(2)}%</Explainable>
             <Explainable className="rounded-full glass-well px-2 py-0.5 tabular-nums" explanation={{
               title: 'Chunk size',
-              meaning: `This chunk is ${current.chunkCount.toLocaleString()} ${current.task.item.unit}. Change chunk size in Filters (Small / Medium / Big).`,
-              action: 'Too big? Skip it, or set chunk size to Small in Filters.',
+              meaning: `This chunk is ${current.chunkCount.toLocaleString()} ${current.task.item.unit}. Change mood above: Chill smaller, Grind bigger (max 5).`,
+              action: 'Too big? Skip it, or switch mood to Chill.',
             }}>{current.chunkCount.toLocaleString()} {current.task.item.unit}</Explainable>
             <Explainable className="rounded-full glass-well px-2 py-0.5 text-[var(--text-muted)]" explanation={{
               title: 'Where it is',
@@ -618,6 +712,10 @@ export function Fast100View({
                 action: 'Tap it when a whole type is frustrating you. Restore parked types anytime, or reset the session.',
               }} />
             </div>
+            <button type="button" onClick={muteTypeToday}
+              className="flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold text-[var(--text-muted)] underline decoration-dotted underline-offset-4 active:scale-95 transition">
+              Not {current.task.item.category} today
+            </button>
           </div>
         </GlassCard>
       )}
@@ -639,16 +737,6 @@ export function Fast100View({
         </div>
       )}
 
-      {nextPreview && (
-        <Explainable className="glass-well block w-full rounded-2xl px-3.5 py-2.5 text-xs text-[var(--text-muted)]" explanation={{
-          title: 'After that',
-          meaning: `A preview of the next chunk Fast will probably give you: ${nextPreview.label}. It can change if you skip or partly finish the current one.`,
-          action: 'Ignore it for now — just do the current chunk. It is only there so nothing surprises you.',
-        }}>
-          <span className="font-semibold text-[var(--text-secondary)]">After that: </span>
-          {nextPreview.label} · +{nextPreview.gainPercent.toFixed(2)}%
-        </Explainable>
-      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={voiceCheckOff} className="min-h-11 flex-1 whitespace-nowrap rounded-full glass-pill px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5">
@@ -687,12 +775,12 @@ export function Fast100View({
             <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Chunk size
               <ExplainInfoButton className="-my-2" explanation={{
                 title: 'Intensity',
-                meaning: 'Small gives little chunks, Medium is the normal mix, Big gives larger chunks. If burnout risk gets high, Fast temporarily forces Small.',
-                action: 'Pick Small on tired days, Big when you want to push.',
+                meaning: 'Chill gives tiny chunks (max 2 collectibles), Mixed max 3 with kind rotation, Grind up to 5 — never 11 of one type, never same type back-to-back. High burnout forces Chill.',
+                action: 'Pick Chill on tired days, Grind when you want to push.',
               }} />
             </span>
             <GlassSegmentedControl fullWidth ariaLabel="Chunk size"
-              options={[{ value: 'chill', label: 'Small' }, { value: 'balanced', label: 'Medium' }, { value: 'grind', label: 'Big' }]}
+              options={[{ value: 'chill', label: 'Chill' }, { value: 'balanced', label: 'Mixed' }, { value: 'grind', label: 'Grind' }]}
               value={coach.intensity}
               onChange={(v) => setCoach((c) => ({ ...c, intensity: v as FastIntensity }))} />
           </div>

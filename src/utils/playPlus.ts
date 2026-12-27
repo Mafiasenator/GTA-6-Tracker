@@ -3,7 +3,7 @@ import { MISSABLE_ENTRIES } from '../data/missables';
 import { TROPHIES } from '../data/trophies';
 import type { ChecklistItem, MapPin, TrackerState } from '../types';
 import { dayKey } from './dailyGoal';
-import { isPinFound } from './countySweep';
+import { deadlinePinRank, isPinFound } from './countySweep';
 
 export type CharacterTag = 'lucia' | 'jason' | 'both' | 'any';
 
@@ -133,16 +133,18 @@ export function trophyForChecklist(state: TrackerState, checklistId: string): Tr
 }
 
 /** Nearest-neighbour route of next N remaining pins from a point. */
-export function nearestRoute(pins: MapPin[], state: TrackerState, from: { x: number; y: number }, count = 5): MapPin[] {
+export function nearestRoute(pins: MapPin[], state: TrackerState, from: { x: number; y: number }, count = 5, deadline = false): MapPin[] {
   const pool = pins.filter((p) => !isPinFound(p, state));
   const out: MapPin[] = [];
   let cursor = from;
   while (pool.length && out.length < count) {
     let best = 0;
-    let bestD = Infinity;
+    let bestScore = Infinity;
     pool.forEach((p, i) => {
       const d = Math.hypot(p.x - cursor.x, p.y - cursor.y);
-      if (d < bestD) { bestD = d; best = i; }
+      // Deadline: missable/trophy pins pull the route toward them.
+      const score = deadline ? d + deadlinePinRank(p) * 60 : d;
+      if (score < bestScore) { bestScore = score; best = i; }
     });
     const [picked] = pool.splice(best, 1);
     out.push(picked);

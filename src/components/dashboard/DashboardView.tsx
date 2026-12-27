@@ -3,7 +3,7 @@
  * FILE: src/components/dashboard/DashboardView.tsx — Liquid Glass Overview
  * ============================================================================
  */
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -35,7 +35,14 @@ import { GlassBadge } from '../common/GlassBadge';
 import { ScrollReveal, useScrollMetrics } from '../common/ScrollReveal';
 import { LiquidProgressRing, triggerHaptic } from '../ui/LiquidGlass';
 import { JournalView } from '../journal/JournalView';
-import { CoachCard } from '../coach/CoachCard';
+import { dailySeed } from '../../utils/fastScheduler';
+
+const DeadlinePlanCard = lazy(() =>
+  import('../coach/DeadlinePlanCard').then((m) => ({ default: m.DeadlinePlanCard })),
+);
+const CoachCard = lazy(() =>
+  import('../coach/CoachCard').then((m) => ({ default: m.CoachCard })),
+);
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { dailyGoalState, loadDailyActivity } from '../../utils/dailyGoal';
 import { characterSummary, dailyChallenge, missableWarnings, moneySummary, nearlyDoneItems, trophyProximity } from '../../utils/playPlus';
@@ -92,17 +99,25 @@ export function DashboardView({
   });
   const showBackupReminder = !backupDismissed && backupReminderDue(state, { isLocalOnly });
 
-  const nextChunkPreview = useMemo(() => {
-    const tasks = buildFastTaskQueue(CHECKLIST_ITEMS, state.checklist, [], {
+  const fastTasks = useMemo(() => buildFastTaskQueue(CHECKLIST_ITEMS, state.checklist, [], {
       currentChapter: state.settings.currentChapter,
       currentRegion: state.fastCurrentRegion ?? 'Leonida Keys',
       countyFilter: 'all', categoryFilter: 'all',
       excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false,
       currentChapterOnly: false, spoilerSafe: state.settings.spoilerFree,
       snoozedIds: new Set(state.snoozedTaskIds ?? []),
-    });
-    return pickNextChunk(tasks, { intensity: 'balanced', history: [], cooldownUntil: {}, recentSkips: [], step: 0 });
-  }, [state.checklist, state.settings.currentChapter, state.settings.spoilerFree, state.fastCurrentRegion, state.snoozedTaskIds]);
+    }), [state.checklist, state.settings.currentChapter, state.settings.spoilerFree, state.fastCurrentRegion, state.snoozedTaskIds]);
+  const nextChunkPreview = useMemo(
+    () => pickNextChunk(fastTasks, { intensity: 'balanced', history: [], cooldownUntil: {}, recentSkips: [], step: 0 }),
+    [fastTasks],
+  );
+  const todayPlan = (() => {
+    try {
+      const raw = window.localStorage.getItem('fast-coach-v1');
+      const parsed = raw ? JSON.parse(raw) as { todayPlan?: { date: string; chunks: number; gain: number } } : null;
+      return parsed?.todayPlan?.date === dailySeed() ? parsed.todayPlan : { chunks: 0, gain: 0 };
+    } catch { return { chunks: 0, gain: 0 }; }
+  })();
 
   const nextBestOptions = useMemo(() => {
     return CHECKLIST_ITEMS.filter((item) => !state.checklist[item.id]?.completed)
@@ -442,7 +457,12 @@ export function DashboardView({
         );
       })()}
 
-      <CoachCard state={state} analytics={analytics} onNavigate={onNavigate} />
+      <Suspense fallback={null}>
+        <DeadlinePlanCard computeFrom={{ state, analytics, tasks: fastTasks }}
+          chunksDoneToday={todayPlan.chunks} gainToday={todayPlan.gain} compact />
+      </Suspense>
+
+      <Suspense fallback={null}><CoachCard state={state} analytics={analytics} onNavigate={onNavigate} /></Suspense>
 
       {(() => {
         const challenge = dailyChallenge(state);
@@ -800,6 +820,9 @@ export function DashboardView({
                   </li>
                 ))}
               </ol>
+              <Suspense fallback={null}>
+                <DeadlinePlanCard variant="pace" computeFrom={{ state, analytics, tasks: fastTasks }} />
+              </Suspense>
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-2.5">

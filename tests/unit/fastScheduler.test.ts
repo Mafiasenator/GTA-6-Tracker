@@ -94,3 +94,71 @@ describe('fast scheduler chunking', () => {
   });
 
 });
+
+import { burnoutMeter, chunkCap, previewMix, type FastHistoryEntry } from '../../src/utils/fastScheduler';
+
+describe('anti-burnout shuffle', () => {
+  it('hard caps chunks: Mixed collectibles <=3, activities <=2, never 11', () => {
+    expect(chunkCap('collectible', 'balanced')).toBe(3);
+    expect(chunkCap('activity', 'balanced')).toBeLessThanOrEqual(2);
+    expect(chunkCap('collectible', 'chill')).toBe(2);
+    expect(chunkCap('collectible', 'grind')).toBe(5);
+    for (const mood of ['chill', 'balanced', 'grind'] as const) {
+      for (const t of tasks()) {
+        if (t.item.isCurrency) continue;
+        const c = chunkForTask(t, mood, 3);
+        expect(c.chunkCount).toBeLessThanOrEqual(5);
+        expect(c.chunkCount).toBeLessThanOrEqual(Math.max(chunkCap(c.kind, mood), t.item.stepSize ?? 1));
+      }
+    }
+    const decks = tasks().find((t) => /deck/i.test(t.item.name));
+    if (decks) expect(chunkForTask(decks, 'balanced', 0).chunkCount).toBeLessThanOrEqual(3);
+  });
+
+  it('20 simulated picks: variety, no back-to-back category/kind', () => {
+    const all = tasks();
+    let history: FastHistoryEntry[] = [];
+    const picks = [];
+    for (let step = 0; step < 20; step++) {
+      const pick = pickNextChunk(all, {
+        intensity: 'balanced', history, cooldownUntil: {}, step, seed: 'test-day:session',
+      })!;
+      if (picks.length) {
+        expect(pick.task.item.category).not.toBe(picks[picks.length - 1].task.item.category);
+        expect(pick.kind).not.toBe(picks[picks.length - 1].kind);
+      }
+      picks.push(pick);
+      history = [...history, { itemId: pick.task.item.id, category: pick.task.item.category, kind: pick.kind, gainPercent: pick.gainPercent, at: step }];
+    }
+    expect(new Set(picks.map((p) => p.kind)).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(picks.map((p) => p.task.item.category)).size).toBeGreaterThanOrEqual(5);
+  });
+
+  it('shuffle changes pick; same seed+step is reload-stable', () => {
+    const all = tasks();
+    const base = { intensity: 'balanced' as const, history: [], cooldownUntil: {}, step: 0, seed: 'd:s' };
+    expect(pickNextChunk(all, base)!.task.item.id).toBe(pickNextChunk(all, base)!.task.item.id);
+    const shuffled = new Set(Array.from({ length: 12 }, (_, n) =>
+      pickNextChunk(all, { ...base, shuffleNonce: n })!.task.item.id));
+    expect(shuffled.size).toBeGreaterThan(1);
+  });
+
+  it('mood caps, muted type, reward chunk, burnout, mix preview', () => {
+    const all = tasks();
+    const mix = previewMix(all, { intensity: 'balanced', history: [], cooldownUntil: {}, step: 0, seed: 'd:s' }, 5);
+    expect(mix).toHaveLength(5);
+    for (let i = 1; i < mix.length; i++) expect(mix[i].kind).not.toBe(mix[i - 1].kind);
+    const first = pickNextChunk(all, { intensity: 'balanced', history: [], cooldownUntil: {}, step: 0, seed: 'd:s' })!;
+    const muted = pickNextChunk(all, {
+      intensity: 'balanced', history: [], cooldownUntil: {}, step: 0, seed: 'd:s',
+      mutedCategories: [first.task.item.category],
+    })!;
+    expect(muted.task.item.category).not.toBe(first.task.item.category);
+    const grindHist: FastHistoryEntry[] = [0, 1, 2].map((i) => ({
+      itemId: `x${i}`, category: 'Collectibles', kind: 'collectible' as const, gainPercent: 0.1, at: i,
+    }));
+    const reward = pickNextChunk(all, { intensity: 'balanced', history: grindHist, cooldownUntil: {}, step: 3, seed: 'd:s' })!;
+    expect(['activity', 'story']).toContain(reward.kind);
+    expect(burnoutMeter(grindHist).score).toBeGreaterThan(burnoutMeter([]).score);
+  });
+});

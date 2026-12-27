@@ -41,6 +41,9 @@ import {
 import { PLATINUM_TROPHY_ID, type TrackerAnalytics } from '../../utils/progress';
 import { isPlatinumFocus, platinumStats, roadmapStage, ROADMAP_STAGE_LABEL, sortRoadmap } from '../../utils/focus';
 import { GlassBadge } from '../common/GlassBadge';
+import { computeDeadlinePlan, sortDeadlineTrophies } from '../../utils/deadlinePlan';
+import { buildFastTaskQueue } from '../../utils/fastQueue';
+import { CHECKLIST_ITEMS } from '../../data/checklist';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { ScrollReveal } from '../common/ScrollReveal';
 import {
@@ -50,7 +53,7 @@ import {
   triggerHaptic,
 } from '../ui/LiquidGlass';
 
-type SortMode = 'order' | 'grade' | 'alpha' | 'missable' | 'incomplete_first' | 'completed_first' | 'roadmap';
+type SortMode = 'order' | 'grade' | 'alpha' | 'missable' | 'incomplete_first' | 'completed_first' | 'roadmap' | 'deadline';
 
 interface TrophiesViewProps {
   state: TrackerState;
@@ -99,8 +102,18 @@ export function TrophiesView({
   const [storyOnly, setStoryOnly] = useState(false);
   const [postGameOnly, setPostGameOnly] = useState(false);
   const platinum = isPlatinumFocus(state);
-  const [sortMode, setSortMode] = useState<SortMode>(platinum ? 'roadmap' : 'order');
-  useEffect(() => { setSortMode(platinum ? 'roadmap' : 'order'); }, [platinum]);
+  const deadlinePlan = useMemo(() => computeDeadlinePlan(
+    state, analytics,
+    buildFastTaskQueue(CHECKLIST_ITEMS, state.checklist, [], {
+      currentChapter: state.settings.currentChapter, currentRegion: state.fastCurrentRegion ?? 'Leonida Keys',
+      countyFilter: 'all', categoryFilter: 'all', excludeCars: false, excludeHunting: false,
+      excludeWeapons: false, excludeMainStory: false, currentChapterOnly: false,
+      spoilerSafe: state.settings.spoilerFree, snoozedIds: new Set(state.snoozedTaskIds ?? []),
+    }), 'balanced',
+  ), [state, analytics]);
+  const deadlineOn = deadlinePlan.enabled;
+  const [sortMode, setSortMode] = useState<SortMode>(deadlineOn ? 'deadline' : platinum ? 'roadmap' : 'order');
+  useEffect(() => { setSortMode(deadlineOn ? 'deadline' : platinum ? 'roadmap' : 'order'); }, [platinum, deadlineOn]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -159,6 +172,7 @@ export function TrophiesView({
       return true;
     });
 
+    if (sortMode === 'deadline') return sortDeadlineTrophies(items, state, deadlinePlan.phase);
     if (sortMode === 'roadmap') return sortRoadmap(items, state);
     items.sort((a, b) => {
       const aDone = a.id === PLATINUM_TROPHY_ID ? analytics.platinumUnlocked : Boolean(state.trophies[a.id]?.unlocked);
@@ -183,6 +197,7 @@ export function TrophiesView({
     storyOnly,
     postGameOnly,
     sortMode,
+    deadlinePlan.phase,
     state,
     analytics.platinumUnlocked,
   ]);
@@ -253,6 +268,20 @@ export function TrophiesView({
           })}
         </div>
       </div>
+
+      {deadlineOn && (
+        <Explainable className="glass-card block w-full p-4 space-y-1" ariaLabel="Explain Deadline trophy priority" explanation={{
+          title: 'Deadline trophy priority',
+          meaning: `${deadlinePlan.daysLeft} days to ${deadlinePlan.deadlineDate}: about ${deadlinePlan.trophiesPerDay} trophies a day clears the ${deadlinePlan.remainingTrophies} left. The list is sorted Deadline first: locked trophies, missable risk, then ${deadlinePlan.phaseLabel.toLowerCase()}, then nearly-done. ${deadlinePlan.warning ?? ''}`,
+          action: 'Work from the top. Change date/hours in Settings and this reprioritises instantly; pick another sort in Filters anytime.',
+        }}>
+          <div className="text-sm font-bold">🎯 Deadline {deadlinePlan.deadlineDate} · {deadlinePlan.trophiesPerDay} trophies/day · {deadlinePlan.daysLeft} days left</div>
+          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+            Sorted: missable first → {deadlinePlan.phaseLabel.toLowerCase()} → nearly done.
+            {deadlinePlan.warning ? <> ⚠ {deadlinePlan.warning}</> : null}
+          </p>
+        </Explainable>
+      )}
 
       {platinum && (() => {
         const ps = platinumStats(state);
@@ -429,7 +458,7 @@ export function TrophiesView({
               <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Sort By
                 <ExplainInfoButton className="-my-2" explanation={{
                   title: 'Sort trophies',
-                  meaning: 'Recommended Order is the guide order. By Grade puts Platinum/Gold first. Remaining/Unlocked First groups by your progress. Missable Risk puts losable trophies first. Platinum Roadmap orders Story → Missables → Collectibles → Grind. Alphabetical is A–Z.',
+                  meaning: 'Deadline Priority puts missable and phase trophies first for your target date. Recommended Order is the guide order. By Grade puts Platinum/Gold first. Remaining/Unlocked First groups by your progress. Missable Risk puts losable trophies first. Platinum Roadmap orders Story → Missables → Collectibles → Grind. Alphabetical is A–Z.',
                   action: 'Hunting Platinum? Use Platinum Roadmap or Missable Risk.',
                 }} />
               </span>
@@ -444,6 +473,7 @@ export function TrophiesView({
                 <option value="incomplete_first" className="bg-white dark:bg-slate-900">Remaining First</option>
                 <option value="completed_first" className="bg-white dark:bg-slate-900">Unlocked First</option>
                 <option value="missable" className="bg-white dark:bg-slate-900">Missable Risk</option>
+                <option value="deadline" className="bg-white dark:bg-slate-900">Deadline Priority</option>
                 <option value="roadmap" className="bg-white dark:bg-slate-900">Platinum Roadmap</option>
                 <option value="alpha" className="bg-white dark:bg-slate-900">Alphabetical</option>
               </select>

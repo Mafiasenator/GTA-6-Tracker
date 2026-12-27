@@ -304,6 +304,57 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
       <section className="glass-card p-5">
         <div className="flex items-start justify-between gap-2">
           <div>
+            <h2 className="text-base font-bold tracking-tight">Deadline Plan</h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Daily targets for Platinum + 100% by your date. Quotas recalculate from your
+              real progress every day — behind today means a bigger target tomorrow.
+            </p>
+          </div>
+          <ExplainInfoButton className="-mr-2 -mt-2 shrink-0" explanation={{
+            title: 'Deadline Plan',
+            meaning: 'Splits what is left — story %, trophies, pins and Fast chunks — over the playing days to your deadline, and shows today\'s target on Home and Fast. Fast mixes task types and puts missable and trophy-critical chunks first.',
+            action: 'Set your date and hours per day below. Turn it off to hide the plan everywhere.',
+          }} />
+        </div>
+        <div className="divide-y divide-[var(--border-hairline)]">
+          <ExplainedToggle
+            explanation={{
+              title: 'Deadline Plan on/off',
+              meaning: 'On shows the daily target card on Home and Fast and boosts story, missable and trophy tasks in the shuffle. Off hides it and Fast goes back to plain variety.',
+              action: 'Tap the switch to turn the plan on or off. Progress is never changed.',
+            }}
+            label="Deadline Plan"
+            description={state.settings.deadlinePlanEnabled !== false
+              ? 'On: daily chunk / % / trophy targets on Home and Fast.'
+              : 'Off: no daily targets.'}
+            checked={state.settings.deadlinePlanEnabled !== false}
+            onChange={(val) => onUpdateSettings({ deadlinePlanEnabled: val })}
+          />
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">Deadline date</span>
+            <input type="date" aria-label="Deadline date"
+              value={state.settings.deadlineDate ?? '2027-01-03'}
+              onChange={(e) => { if (e.target.value) onUpdateSettings({ deadlineDate: e.target.value }); }}
+              className="mt-1 min-h-11 w-full rounded-2xl glass-well px-3 text-base font-semibold outline-none" />
+          </label>
+          <label className="block">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">Hours per day</span>
+            <input type="number" aria-label="Hours per day" min={1} max={16} step={1} inputMode="numeric"
+              value={state.settings.deadlineHoursPerDay ?? 7}
+              onChange={(e) => {
+                const v = Math.min(16, Math.max(1, Math.round(Number(e.target.value) || 7)));
+                onUpdateSettings({ deadlineHoursPerDay: v });
+              }}
+              className="mt-1 min-h-11 w-full rounded-2xl glass-well px-3 text-base font-semibold outline-none" />
+          </label>
+        </div>
+      </section>
+
+      <section className="glass-card p-5">
+        <div className="flex items-start justify-between gap-2">
+          <div>
             <h2 className="text-base font-bold tracking-tight">Help</h2>
             <p className="text-xs text-[var(--text-muted)]">
               30-second tour of Home, Fast, Sweep and Map. Tip: tap any stat or the ? icons anywhere to see what it means.
