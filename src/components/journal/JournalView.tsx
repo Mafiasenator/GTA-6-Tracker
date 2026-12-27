@@ -160,7 +160,7 @@ export function JournalView({
             }} />
             </div>
             <div className="flex items-center gap-1">
-              <button type="submit" className="min-h-11 flex-1 glass-primary py-3 text-sm font-semibold">
+              <button type="submit" className="min-h-11 min-w-0 flex-1 whitespace-nowrap glass-primary py-3 text-sm font-semibold">
                 Save Entry
               </button>
               <ExplainInfoButton className="-mr-2 shrink-0" explanation={{

@@ -76,7 +76,7 @@ export function OnboardingTour({
           )}
           <button type="button"
             onClick={() => (step === STEPS.length - 1 ? finish() : setStep(step + 1))}
-            className="glass-primary min-h-11 flex-1 px-4 text-sm font-bold">
+            className="glass-primary min-h-11 min-w-0 flex-1 whitespace-nowrap px-4 text-sm font-bold">
             {step === STEPS.length - 1 ? 'Start playing' : 'Next'}
           </button>
         </div>
