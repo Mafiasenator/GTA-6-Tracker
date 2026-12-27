@@ -18,6 +18,7 @@
 import { DEFAULT_VISUAL_THEME, isValidVisualTheme } from '../constants/themes';
 import { CHECKLIST_ITEMS } from '../data/checklist';
 import { TROPHIES } from '../data/trophies';
+import { isProofDataUrl } from './photo';
 import type {
   ChecklistProgressState,
   TrackerState,
@@ -306,6 +307,11 @@ export function sanitizeAndMergeState(input: unknown): TrackerState {
     ? obj.journal
         .filter((j) => j && typeof j === 'object' && typeof j.id === 'string' && typeof j.title === 'string')
         .slice(0, 200)
+        .map((j) => ({
+          ...j,
+          imageDataUrl: isProofDataUrl(j.imageDataUrl) ? j.imageDataUrl : undefined,
+          pinId: typeof j.pinId === 'string' ? j.pinId.slice(0, 120) : undefined,
+        }))
     : [];
 
   if (obj.droneMatrix && typeof obj.droneMatrix === 'object') {

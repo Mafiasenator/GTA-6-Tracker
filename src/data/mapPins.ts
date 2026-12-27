@@ -133,6 +133,7 @@ export interface MapPreferences {
   countyLabels: boolean;
   cityLabels: CityLabelMode;
   openWhereLeftOff: boolean;
+  heatmap: boolean;
 }
 
 const MAP_PREFS_KEY = 'gta6-map-prefs-v4'; // v4: map rebuild — group nearby Auto + found Dim by default
@@ -152,6 +153,7 @@ export const DEFAULT_MAP_PREFS: MapPreferences = {
   countyLabels: true,
   cityLabels: 'main',
   openWhereLeftOff: true,
+  heatmap: false,
 };
 
 export function loadMapPrefs(): MapPreferences {
@@ -195,6 +197,7 @@ export function loadMapPrefs(): MapPreferences {
         parsed.cityLabels === 'all' || parsed.cityLabels === 'main' || parsed.cityLabels === 'off'
           ? parsed.cityLabels : DEFAULT_MAP_PREFS.cityLabels,
       openWhereLeftOff: typeof parsed.openWhereLeftOff === 'boolean' ? parsed.openWhereLeftOff : DEFAULT_MAP_PREFS.openWhereLeftOff,
+      heatmap: typeof parsed.heatmap === 'boolean' ? parsed.heatmap : false,
     };
   } catch {
     return DEFAULT_MAP_PREFS;

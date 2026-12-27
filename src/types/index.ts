@@ -342,6 +342,9 @@ export interface JournalEntry {
   title: string;
   body: string;
   tags: string[];
+  /** Optional local photo proof (small JPEG data URL). */
+  imageDataUrl?: string;
+  pinId?: string;
 }
 
 export interface TrackerSettings {

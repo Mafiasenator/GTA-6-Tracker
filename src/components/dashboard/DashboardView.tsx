@@ -38,6 +38,7 @@ import { JournalView } from '../journal/JournalView';
 import { CoachCard } from '../coach/CoachCard';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { dailyGoalState, loadDailyActivity } from '../../utils/dailyGoal';
+import { characterSummary, dailyChallenge, missableWarnings, moneySummary, nearlyDoneItems, trophyProximity } from '../../utils/playPlus';
 
 interface DashboardViewProps {
   state: TrackerState;
@@ -128,6 +129,8 @@ export function DashboardView({
         regionsSwept: state.completedRegions.length,
         totalRegions: 7,
         handle: handleName,
+        streak: daily.streak,
+        county: currentChapter.location,
       });
       onNotify?.(
         ok ? 'Progress card ready' : 'Could not create card',
@@ -395,6 +398,87 @@ export function DashboardView({
       })()}
 
       <CoachCard state={state} analytics={analytics} onNavigate={onNavigate} />
+
+      {(() => {
+        const challenge = dailyChallenge(state);
+        const hunt = nearlyDoneItems(state, 3);
+        const money = moneySummary(state);
+        const chars = characterSummary(state);
+        const warnings = missableWarnings(state, 2);
+        const trophiesNear = trophyProximity(state, 2);
+        return (
+          <section className="glass-card p-4 space-y-3" aria-label="Today in Leonida">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold tracking-tight">Today in Leonida</h2>
+              <ExplainInfoButton className="-my-2" explanation={{
+                title: 'Today in Leonida',
+                meaning: 'A daily fun challenge, things nearly finished, money progress, Lucia/Jason grouping, missable warnings and trophies close to unlocking. All from your saved progress.',
+                action: 'Tap any row to jump to it. Nothing here ticks anything by itself.',
+              }} />
+            </div>
+            <Explainable className="block w-full rounded-2xl glass-well px-3.5 py-3 text-left" explanation={{
+              title: 'Daily fun challenge',
+              meaning: `Today: ${challenge.fun}${challenge.item ? ` Tracker pick: ${challenge.item.name}.` : ''} It changes daily and is just for fun.`,
+              action: challenge.item ? 'Tap to open the tracker pick, or just do the fun bit in game.' : 'Do it in game for fun.',
+            }}>
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary-ink)]">Daily challenge</span>
+              <span className="mt-1 block text-sm font-semibold">{challenge.fun}</span>
+              {challenge.item && (
+                <button type="button" onClick={() => onJumpToChecklist(challenge.item!.id)} className="mt-1 min-h-11 text-left text-xs font-semibold text-[var(--accent-secondary-ink)]">
+                  Tracker pick: {challenge.item.name} →
+                </button>
+              )}
+            </Explainable>
+            {warnings.map((m) => (
+              <div key={m.id} className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs">
+                <span className="font-bold text-amber-700 dark:text-amber-300">⚠ Missable: </span>{m.title}
+              </div>
+            ))}
+            {hunt.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Finish-it hunt</div>
+                {hunt.map(({ item, remaining }) => (
+                  <button key={item.id} type="button" onClick={() => onJumpToChecklist(item.id)}
+                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl glass-well px-3.5 text-left text-xs font-semibold">
+                    <span className="min-w-0 truncate">{item.name}</span>
+                    <span className="shrink-0 text-[var(--accent-primary-ink)]">{remaining === 1 ? 'Only 1 left!' : `${remaining} left`}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <Explainable className="glass-well rounded-2xl px-3 py-2.5 w-full" explanation={{
+                title: 'Money tracker',
+                meaning: `Fencing/laundering progress from your checklist: $${money.fenced.toLocaleString()} of $${money.fenceTarget.toLocaleString()} fenced, ${money.done}/${money.total} money requirements done. Property data is not in the tracker yet, so no property income is guessed.`,
+                action: 'Tick fencing/laundering in 100% or Fast and this updates.',
+              }}>
+                <span className="block text-[10px] font-semibold text-[var(--text-muted)]">Money fenced</span>
+                <span className="block text-sm font-bold tabular-nums">${money.fenced.toLocaleString()}</span>
+                <span className="block text-[var(--text-muted)]">of ${money.fenceTarget.toLocaleString()} · {money.done}/{money.total} done</span>
+              </Explainable>
+              <Explainable className="glass-well rounded-2xl px-3 py-2.5 w-full" explanation={{
+                title: 'Lucia / Jason',
+                meaning: 'Grouped only where tracker text explicitly names Lucia or Jason; everything else is Both/Any, so nothing is guessed.',
+                action: 'Use the character filter in 100% to see each list.',
+              }}>
+                <span className="block text-[10px] font-semibold text-[var(--text-muted)]">Lucia / Jason</span>
+                <span className="block text-sm font-bold tabular-nums">{chars.lucia.done}/{chars.lucia.total} · {chars.jason.done}/{chars.jason.total}</span>
+                <span className="block text-[var(--text-muted)]">Both/any {chars.both.done + chars.any.done}/{chars.both.total + chars.any.total}</span>
+              </Explainable>
+            </div>
+            {trophiesNear.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {trophiesNear.map((t) => (
+                  <button key={t.trophyId} type="button" onClick={() => onJumpToTrophy(t.trophyId)}
+                    className="min-h-11 rounded-full glass-pill px-3 text-xs font-semibold">
+                    🏆 {t.name} · {t.remaining} step{t.remaining === 1 ? '' : 's'} away
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Next Best Thing */}
       {activeNbt && (

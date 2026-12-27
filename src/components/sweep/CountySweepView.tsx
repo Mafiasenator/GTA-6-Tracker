@@ -11,6 +11,7 @@ import { isPlatinumFocus, isPlatinumPin, platinumChecklistIds } from '../../util
 import { analyseCoach, loadCoachMemory } from '../../utils/coach';
 import { computeAnalyticsMemoized } from '../../utils/progress';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
+import { nearestRoute } from '../../utils/playPlus';
 
 interface Props {
   state: TrackerState;
@@ -125,6 +126,10 @@ export function CountySweepView(props: Props) {
   };
 
   const next = current ? nextStop(current, state, resume.x != null ? { x: resume.x, y: resume.y ?? 0 } : null) : null;
+  const route5 = useMemo(
+    () => (current && next ? nearestRoute(current.pins, state, { x: next.x, y: next.y }, 5) : []),
+    [current, next, state],
+  );
 
   if (!dataPins.length) {
     return (
@@ -201,6 +206,31 @@ export function CountySweepView(props: Props) {
             </button>
           </div>
         </div>
+      )}
+
+      {route5.length > 1 && current && (
+        <section className="glass-card rounded-3xl p-4" aria-label="Next 5 route">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-bold">Route: next {route5.length} nearest</h2>
+            <ExplainInfoButton className="-my-2" explanation={{
+              title: 'Next 5 route',
+              meaning: `The ${route5.length} nearest remaining stops in ${current.name}, ordered nearest-first from your next stop so you zig-zag less.`,
+              action: 'Do them in order, ticking each in Sweep or Map. Tap a stop to see it on the Map.',
+            }} />
+          </div>
+          <ol className="mt-2 space-y-1.5">
+            {route5.map((pin, i) => (
+              <li key={pin.id}>
+                <button type="button" onClick={() => props.onShowOnMap(pin.id)}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-2xl glass-well px-3 text-left text-xs font-semibold">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full glass-primary text-[11px] font-bold">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate">{pin.title}</span>
+                  <span className="shrink-0 text-[var(--text-muted)]">{PIN_CATEGORY_META[pin.category].label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
 
       <div className="glass-card space-y-2 rounded-3xl p-3">

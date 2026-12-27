@@ -16,6 +16,8 @@ export interface ShareCardOptions {
   regionsSwept: number;
   totalRegions: number;
   handle?: string;
+  streak?: number;
+  county?: string;
 }
 
 export async function generateShareCardBlob(opts: ShareCardOptions): Promise<Blob | null> {
@@ -138,11 +140,20 @@ export async function generateShareCardBlob(opts: ShareCardOptions): Promise<Blo
   const handle = opts.handle || '@Mafiasenator';
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.font = '600 34px system-ui, -apple-system, sans-serif';
-  ctx.fillText(handle, W / 2, 1500);
+  ctx.fillText(handle, W / 2, 1460);
+  const extras = [
+    opts.streak ? `${opts.streak}-day streak` : '',
+    opts.county ? `Sweeping ${opts.county}` : '',
+  ].filter(Boolean).join('  ·  ');
+  if (extras) {
+    ctx.fillStyle = '#fde047';
+    ctx.font = '700 34px system-ui, -apple-system, sans-serif';
+    ctx.fillText(extras, W / 2, 1524);
+  }
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
   ctx.font = '500 26px ui-monospace, monospace';
-  ctx.fillText('gta-6-tracker.nikk22.workers.dev', W / 2, 1556);
-  ctx.fillText(new Date().toLocaleDateString(), W / 2, 1612);
+  ctx.fillText('gta-6-tracker.nikk22.workers.dev', W / 2, 1588);
+  ctx.fillText(new Date().toLocaleDateString(), W / 2, 1644);
 
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'));
 }

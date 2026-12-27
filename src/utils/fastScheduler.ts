@@ -135,6 +135,12 @@ export interface SchedulerOptions {
   excludeItemId?: string;
   /** Platinum focus: checklist ids feeding a locked trophy get priority. */
   platinumIds?: Set<string>;
+  /** Only tasks in the From county (proximity 0; statewide as fallback pool). */
+  nearbyOnly?: boolean;
+  /** Finish-it hunt: strongly prefer started, nearly-done requirements. */
+  huntMode?: boolean;
+  /** Checklist ids within a few steps of a trophy. */
+  trophyNearIds?: Set<string>;
 }
 
 export function pickNextChunk(tasks: FastTaskEntry[], opts: SchedulerOptions): FastChunk | null {
@@ -148,8 +154,14 @@ export function pickNextChunk(tasks: FastTaskEntry[], opts: SchedulerOptions): F
     fatigueByCategory.set(h.category, (fatigueByCategory.get(h.category) ?? 0) + decay);
   });
 
+  let pool = tasks;
+  if (opts.nearbyOnly) {
+    const near = tasks.filter((t) => t.proximity === 0);
+    pool = near.length ? near : tasks.filter((t) => t.proximity <= 1);
+    if (!pool.length) pool = tasks;
+  }
   let best: FastChunk | null = null;
-  for (const task of tasks) {
+  for (const task of pool) {
     if (task.item.id === opts.excludeItemId) continue;
     if ((opts.cooldownUntil[task.item.id] ?? -1) > opts.step) continue;
     const chunk = chunkForTask(task, opts.intensity, opts.step);
@@ -177,7 +189,18 @@ export function pickNextChunk(tasks: FastTaskEntry[], opts: SchedulerOptions): F
       if (skipPenalty >= 4) reasons.push('Recently skipped — showing something different');
     }
 
-    score -= task.proximity * 4;
+    score -= task.proximity * (opts.nearbyOnly ? 25 : 4);
+    if (opts.huntMode) {
+      const frac = task.item.requiredCount ? task.current / task.item.requiredCount : 0;
+      if (task.current > 0 && (frac >= 0.75 || task.remainingCount <= 2)) {
+        score += 35 + frac * 20;
+        reasons.unshift(task.remainingCount === 1 ? 'Only 1 left — finish it' : 'Nearly done — finish-it hunt');
+      } else if (task.current === 0) score -= 12;
+    }
+    if (opts.trophyNearIds?.has(task.item.id)) {
+      score += 18;
+      reasons.unshift('Close to a trophy');
+    }
     if (task.proximity === 0) reasons.push(`Already in ${task.primaryRegion}`);
 
     // Finishing a nearly-done category feels good and clears the board.
