@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.7.1 — 2026-12-28
-- County Spotlight (Spot) is now map-first: interactive county map fills the first screen with the selected county highlighted/zoomed, valuable pins (vehicles/robberies/fronts/cards/collectibles/activities/trophy) drawn with icons (dense areas as dots, icons on zoom/filter), bucket filter chips and remaining counts as map overlays, tap a pin for its card. County headline/share/Full Map/Sweep sit compact below; the item list is a small collapsed secondary sheet.
+- County Spotlight (Spot) is now swipeable carousel slides: each slide is a full map zoomed to the county/city/area (white outline, dashed area circle for cities) with ONLY one category family's pins, huge condensed title (Standout Vehicles / Robberies / Illegal Operations / Collectible Cards / Exploration / WAiNK Locations / Activities / Trophy Pins), yellow 'N IN <PLACE>' subtitle, slide counter and dots. Selector includes counties plus cities/towns/areas from tracker district data (radius-based, no invented boundaries). Swipe/arrows between slides, tap a pin for its card; headline/share/Full Map/Sweep compact below, list collapsed secondary.
 
 ## 1.7.0 — 2026-12-28
 - New County Spotlight tab (Spot): one original card per county with headline, vehicles/robberies/fronts/cards/collectibles/activities/trophy-pin counts and remaining, expandable mapped-item list with type filters, Map filtered to the county, Sweep jump, and a shareable county card. Daily rotating spotlight also on Home. Built only from tracker data with original copy.
