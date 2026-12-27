@@ -97,7 +97,9 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await page.getByRole('button', { name: 'Open filters' }).click();
     const dialog = page.getByRole('dialog', { name: 'Map filters' });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText(/locations in Leonida Keys/);
+    await expect(dialog).toContainText(/shown · Leonida Keys/);
+    await expect(dialog.getByRole('button', { name: /Cards filters/ })).toBeVisible();
+    await expect(dialog.getByRole('tab', { name: 'Full list' })).toBeVisible();
     await expect(dialog.getByRole('combobox', { name: 'Select county filter' })).toHaveValue('keys');
     await dialog.getByRole('textbox', { name: 'Search places and categories' }).fill('vault');
     await expect(dialog).toContainText('Vaults');
@@ -271,6 +273,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     expect(og).toContain('14,159');
     await page.goto('/?tab=settings');
     await expect(page.getByText(/What's new/)).toBeVisible();
-    await expect(page.getByText(/v1.7.0/).first()).toBeVisible();
+    await expect(page.getByText(/v1.7.1/).first()).toBeVisible();
   });
 });
