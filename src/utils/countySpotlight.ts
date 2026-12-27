@@ -39,7 +39,7 @@ export interface CountySpotlight {
   pins: MapPin[];
 }
 
-const BUCKET_DEFS: { id: string; label: string; categories: MapPinCategory[] }[] = [
+export const SPOTLIGHT_BUCKET_DEFS: { id: string; label: string; categories: MapPinCategory[] }[] = [
   { id: 'vehicles', label: 'Vehicles', categories: ['vehicle', 'garage'] },
   { id: 'robberies', label: 'Robberies', categories: ['vault', 'small_bank', 'payday', 'gang', 'smash', 'kittylab', 'tow_atm', 'safe'] },
   { id: 'fronts', label: 'Fronts & drop-offs', categories: ['dropoff', 'safehouse', 'shop', 'clothing'] },
@@ -55,7 +55,7 @@ const BUCKET_DEFS: { id: string; label: string; categories: MapPinCategory[] }[]
 export function buildCountySpotlights(pins: MapPin[], state: TrackerState): CountySpotlight[] {
   const hidden = new Set(state.hiddenPinIds);
   return groupPinsByCounty(pins, state).map((g) => {
-    const buckets = BUCKET_DEFS.map((def) => {
+    const buckets = SPOTLIGHT_BUCKET_DEFS.map((def) => {
       const list = g.pins.filter((p) => def.categories.includes(p.category));
       const found = list.filter((p) => isPinFound(p, state, hidden)).length;
       return { id: def.id, label: def.label, total: list.length, found, remaining: list.length - found };
@@ -90,4 +90,14 @@ export function dailySpotlight(spotlights: CountySpotlight[], date = new Date())
   if (!real.length) return spotlights[0] ?? null;
   const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
   return real[((day % real.length) + real.length) % real.length];
+}
+
+/** Pins shown on the Spot map for a bucket filter ('all' | bucket id | 'trophy'). */
+export function spotlightPinsForBucket(spot: CountySpotlight, bucket: string): MapPin[] {
+  if (bucket === 'all') return spot.pins;
+  if (bucket === 'trophy') return spot.pins.filter((p) => p.trophyId);
+  const def = SPOTLIGHT_BUCKET_DEFS.find((d) => d.id === bucket);
+  if (!def) return spot.pins;
+  const cats = new Set<MapPinCategory>(def.categories);
+  return spot.pins.filter((p) => cats.has(p.category));
 }

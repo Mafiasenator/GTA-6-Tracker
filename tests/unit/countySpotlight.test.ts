@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCountySpotlights, dailySpotlight } from '../../src/utils/countySpotlight';
+import { buildCountySpotlights, dailySpotlight, spotlightPinsForBucket } from '../../src/utils/countySpotlight';
 import type { MapPin, TrackerState } from '../../src/types';
 
 const pin = (patch: Partial<MapPin>): MapPin => ({
@@ -39,5 +39,20 @@ describe('county spotlight', () => {
     expect(d1?.id).not.toBe('other');
     expect(dailySpotlight(spots, new Date(2026, 11, 28))?.id).toBe(d1?.id);
     expect(d2?.id).not.toBe(d1?.id);
+  });
+
+  it('bucket filter drives the Spot map pins', () => {
+    const spots = buildCountySpotlights([
+      pin({ id: 'a', category: 'vehicle' }),
+      pin({ id: 'b', category: 'vault', trophyId: 't1' }),
+      pin({ id: 'c', category: 'card' }),
+    ], state());
+    const amb = spots.find((x) => x.id === 'ambrosia')!;
+    expect(spotlightPinsForBucket(amb, 'all')).toHaveLength(3);
+    expect(spotlightPinsForBucket(amb, 'vehicles').map((x) => x.id)).toEqual(['a']);
+    expect(spotlightPinsForBucket(amb, 'robberies').map((x) => x.id)).toEqual(['b']);
+    expect(spotlightPinsForBucket(amb, 'cards').map((x) => x.id)).toEqual(['c']);
+    expect(spotlightPinsForBucket(amb, 'trophy').map((x) => x.id)).toEqual(['b']);
+    expect(spotlightPinsForBucket(amb, 'nope')).toHaveLength(3);
   });
 });

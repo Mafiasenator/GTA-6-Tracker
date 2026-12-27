@@ -50,7 +50,7 @@ Show more, loading/empty states.
 
 ## County Spotlight (`CountySpotlightView`, `DailySpotlightCard`)
 Tab intro ?, per-county mapped-items ? in expanded card, Home daily
-spotlight ?; county cards (headline/buckets/%/left), type filter chips,
+spotlight ?; county map (headline/buckets/%/left overlays), type filter chips,
 item rows (tap = Map), Map/Sweep/Share buttons.
 
 ## Map (`MapView`)
