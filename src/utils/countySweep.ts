@@ -104,16 +104,32 @@ export function currentCounty(groups: CountySweepGroup[]): CountySweepGroup | nu
 
 /** Nearest remaining pin in the county to `from` (last completed / resume
  * point), else the first remaining in route order. Missables win ties. */
+/** Deadline priority: missable pins first, then trophy-linked, then the rest. */
+export function deadlinePinRank(pin: MapPin): number {
+  if (isMissablePin(pin)) return 0;
+  if (pin.trophyId) return 1;
+  const linked = pin.checklistId ?? PIN_CATEGORY_META[pin.category]?.linkedChecklistId;
+  if (linked && CHECKLIST_MAP[linked]?.relatedTrophyIds.length) return 2;
+  return 3;
+}
+
 export function nextStop(
   group: CountySweepGroup,
   state: TrackerState,
   from?: { x: number; y: number } | null,
+  deadline = false,
 ): MapPin | null {
   const hidden = new Set(state.hiddenPinIds);
   const remaining = group.pins.filter((p) => !isPinFound(p, state, hidden));
   if (!remaining.length) return null;
-  const missables = remaining.filter(isMissablePin);
-  const pool = missables.length ? missables : remaining;
+  let pool = remaining;
+  if (deadline) {
+    const best = Math.min(...remaining.map(deadlinePinRank));
+    pool = remaining.filter((p) => deadlinePinRank(p) === best);
+  } else {
+    const missables = remaining.filter(isMissablePin);
+    pool = missables.length ? missables : remaining;
+  }
   if (!from) return pool[0];
   return [...pool].sort(
     (a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y),

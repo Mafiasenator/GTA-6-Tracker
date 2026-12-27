@@ -70,6 +70,9 @@ export function createInitialState(): TrackerState {
       celebrationsEnabled: true,
       autoSyncEnabled: true,
       soundEnabled: true,
+      deadlinePlanEnabled: true,
+      deadlineDate: '2027-01-03',
+      deadlineHoursPerDay: 7,
     },
     trophies,
     checklist,
@@ -222,7 +225,20 @@ export function sanitizeAndMergeState(input: unknown): TrackerState {
       soundEnabled:
         typeof s.soundEnabled === 'boolean' ? s.soundEnabled : true,
       fontSize:
-        s.fontSize === 'sm' || s.fontSize === 'md' || s.fontSize === 'lg' ? s.fontSize : 'md',
+        s.fontSize === 'sm' || s.fontSize === 'md' || s.fontSize === 'lg' || s.fontSize === 'xl' ? s.fontSize : 'md',
+      vibrationEnabled:
+        typeof s.vibrationEnabled === 'boolean' ? s.vibrationEnabled : true,
+      backupReminderEnabled:
+        typeof s.backupReminderEnabled === 'boolean' ? s.backupReminderEnabled : true,
+      deadlinePlanEnabled: s.deadlinePlanEnabled !== false,
+      deadlineDate:
+        typeof s.deadlineDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.deadlineDate)
+          ? s.deadlineDate
+          : '2027-01-03',
+      deadlineHoursPerDay:
+        typeof s.deadlineHoursPerDay === 'number' && Number.isFinite(s.deadlineHoursPerDay)
+          ? Math.min(16, Math.max(1, Math.round(s.deadlineHoursPerDay)))
+          : 7,
       highContrast:
         typeof s.highContrast === 'boolean' ? s.highContrast : false,
       reducedTransparency:

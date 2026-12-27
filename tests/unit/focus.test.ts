@@ -76,7 +76,7 @@ describe('focus mode toggle', () => {
     });
     const ids = platinumChecklistIds(st);
     const pick = pickNextChunk(tasks, {
-      intensity: 'balanced', history: [], cooldownUntil: {}, step: 0, platinumIds: ids,
+      intensity: 'balanced', history: [], cooldownUntil: {}, step: 0, platinumIds: ids, platinumFocus: true,
     })!;
     expect(ids.has(pick.task.item.id)).toBe(true);
     expect(pick.reasons[0]).toContain('Platinum focus');

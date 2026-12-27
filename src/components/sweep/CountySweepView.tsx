@@ -4,7 +4,7 @@ import { loadAllMapPins, PIN_CATEGORY_META } from '../../data/mapPins';
 import { CHECKLIST_MAP } from '../../data/checklist';
 import type { MapPin, MapPinCategory, TrackerState } from '../../types';
 import {
-  currentCounty, groupPinsByCounty, isMissablePin, isPinFound, nextStop,
+  currentCounty, deadlinePinRank, groupPinsByCounty, isMissablePin, isPinFound, nextStop,
 } from '../../utils/countySweep';
 import { CategoryIcon } from '../map/categoryIcons';
 import { isPlatinumFocus, isPlatinumPin, platinumChecklistIds } from '../../utils/focus';
@@ -12,6 +12,9 @@ import { analyseCoach, loadCoachMemory } from '../../utils/coach';
 import { computeAnalyticsMemoized } from '../../utils/progress';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { nearestRoute } from '../../utils/playPlus';
+import { computeDeadlinePlan } from '../../utils/deadlinePlan';
+import { buildFastTaskQueue } from '../../utils/fastQueue';
+import { CHECKLIST_ITEMS } from '../../data/checklist';
 
 interface Props {
   state: TrackerState;
@@ -125,10 +128,20 @@ export function CountySweepView(props: Props) {
     return true;
   };
 
-  const next = current ? nextStop(current, state, resume.x != null ? { x: resume.x, y: resume.y ?? 0 } : null) : null;
+  const deadlinePlan = useMemo(() => computeDeadlinePlan(
+    state, computeAnalyticsMemoized(state),
+    buildFastTaskQueue(CHECKLIST_ITEMS, state.checklist, [], {
+      currentChapter: state.settings.currentChapter, currentRegion: state.fastCurrentRegion ?? 'Leonida Keys',
+      countyFilter: 'all', categoryFilter: 'all', excludeCars: false, excludeHunting: false,
+      excludeWeapons: false, excludeMainStory: false, currentChapterOnly: false,
+      spoilerSafe: state.settings.spoilerFree, snoozedIds: new Set(state.snoozedTaskIds ?? []),
+    }), 'balanced',
+  ), [state]);
+  const deadlineOn = deadlinePlan.enabled;
+  const next = current ? nextStop(current, state, resume.x != null ? { x: resume.x, y: resume.y ?? 0 } : null, deadlineOn) : null;
   const route5 = useMemo(
-    () => (current && next ? nearestRoute(current.pins, state, { x: next.x, y: next.y }, 5) : []),
-    [current, next, state],
+    () => (current && next ? nearestRoute(current.pins, state, { x: next.x, y: next.y }, 5, deadlineOn) : []),
+    [current, next, state, deadlineOn],
   );
 
   if (!dataPins.length) {
@@ -163,6 +176,20 @@ export function CountySweepView(props: Props) {
           <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${totalPins ? (totalFound / totalPins) * 100 : 0}%` }} />
         </div>
       </Explainable>
+
+      {deadlineOn && (
+        <Explainable className="glass-well block w-full rounded-2xl px-3.5 py-2.5 text-xs" explanation={{
+          title: 'Deadline Plan in Sweep',
+          meaning: `${deadlinePlan.daysLeft} days to ${deadlinePlan.deadlineDate}: ${deadlinePlan.chunksPerDay} chunks/day, ${deadlinePlan.pinsPerDay.toLocaleString()} pins/day would clear every pin. Sweep order now puts missable pins first, then trophy pins, then the rest — next stop and route follow that. ${deadlinePlan.warning ?? ''}`,
+          action: 'Follow Next stop / Route. Change date or hours in Settings and this reorders instantly.',
+        }}>
+          <span className="font-semibold">🎯 Deadline {deadlinePlan.deadlineDate}: </span>
+          <span className="text-[var(--text-muted)]">
+            {deadlinePlan.daysLeft} days left · {deadlinePlan.chunksPerDay} chunks/day · missable &amp; trophy pins first
+            {deadlinePlan.warning ? ` · ⚠ ${deadlinePlan.warning}` : ''}
+          </span>
+        </Explainable>
+      )}
 
       {coach.enabled && coach.countyFocus && (
         <Explainable className="glass-well block w-full rounded-2xl px-3.5 py-2.5 text-xs" ariaLabel="Explain Coach county focus" explanation={{
@@ -280,7 +307,12 @@ export function CountySweepView(props: Props) {
 
       {groups.map((group) => {
         const isOpen = expandedId === group.id;
-        const filtered = isOpen ? group.pins.filter(matches) : [];
+        const filtered = isOpen
+          ? [...group.pins.filter(matches)].sort((a, b) => deadlineOn
+              ? deadlinePinRank(a) - deadlinePinRank(b)
+                || Number(isPinFound(a, state, hiddenSet)) - Number(isPinFound(b, state, hiddenSet))
+              : 0)
+          : [];
         const shown = filtered.slice(0, visibleCount);
         return (
           <section key={group.id} className="glass-card overflow-hidden rounded-3xl" aria-label={group.name}>

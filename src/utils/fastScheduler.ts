@@ -37,20 +37,67 @@ const KIND_BY_CATEGORY: Record<string, ActivityKind> = {
   'Character-Specific': 'exploration',
 };
 
-const CHUNK_CAPS: Record<ActivityKind, number> = {
-  story: 2,
-  grind: 5,
-  activity: 5,
-  collectible: 15,
-  exploration: 10,
+/** Hard same-type caps per mood. NEVER a big grind in one chunk:
+ *  Mixed collectibles max 3, activities/races 1–2, even Grind max 5. */
+export const CHUNK_CAPS_BY_MOOD: Record<FastIntensity, Record<ActivityKind, number>> = {
+  chill:    { story: 1, grind: 2, activity: 1, collectible: 2, exploration: 2 },
+  balanced: { story: 2, grind: 3, activity: 2, collectible: 3, exploration: 3 },
+  grind:    { story: 2, grind: 5, activity: 2, collectible: 5, exploration: 5 },
 };
+export function chunkCap(kind: ActivityKind, intensity: FastIntensity): number {
+  return CHUNK_CAPS_BY_MOOD[intensity][kind];
+}
+
+/** Daily seed: same day + same step = same pick on reload; new day reshuffles. */
+export function dailySeed(date = new Date()): string {
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+function hashSeed(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+/** Seeded RNG (mulberry32) — locally intelligent shuffle, stable per seed. */
+export function seededRng(seed: string | number): () => number {
+  let a = typeof seed === 'number' ? seed >>> 0 : hashSeed(seed);
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Burnout 0–100 from recent repetition (same kind/category streaks). */
+export function burnoutMeter(history: FastHistoryEntry[]): { score: number; label: string; breakSuggested: boolean } {
+  const recent = history.slice(-8);
+  if (!recent.length) return { score: 0, label: 'Fresh', breakSuggested: false };
+  let score = 0;
+  const kindCounts = new Map<string, number>();
+  const catCounts = new Map<string, number>();
+  recent.forEach((h, i) => {
+    const w = 0.6 + (i / recent.length) * 0.8;
+    kindCounts.set(h.kind, (kindCounts.get(h.kind) ?? 0) + w);
+    catCounts.set(h.category, (catCounts.get(h.category) ?? 0) + w);
+  });
+  score += Math.max(0, Math.max(...kindCounts.values()) - 1) * 22;
+  score += Math.max(0, Math.max(...catCounts.values()) - 1) * 26;
+  let streak = 1;
+  for (let i = recent.length - 1; i > 0 && recent[i].kind === recent[i - 1].kind; i--) streak++;
+  score += Math.max(0, streak - 1) * 18;
+  score = Math.min(100, Math.round(score));
+  return {
+    score,
+    label: score >= 65 ? 'High — switch it up' : score >= 35 ? 'Building' : 'Fresh',
+    breakSuggested: score >= 65,
+  };
+}
 
 export function activityKind(task: FastTaskEntry): ActivityKind {
   return KIND_BY_CATEGORY[task.item.category] ?? 'activity';
 }
 
-/** Chunk sizes by count only: kind cap scaled by intensity + rhythm. */
-const INTENSITY_SCALE: Record<FastIntensity, number> = { chill: 0.5, balanced: 1, grind: 1.6 };
 
 export function chunkForTask(
   task: FastTaskEntry,
@@ -59,15 +106,14 @@ export function chunkForTask(
 ): Omit<FastChunk, 'score' | 'reasons'> {
   const kind = activityKind(task);
   const remainingCount = Math.max(0, task.item.requiredCount - task.current);
-  const rhythm = [0.7, 1, 0.7, 1.3][rhythmStep % 4];
+  void rhythmStep;
   const step = task.item.stepSize && task.item.stepSize > 0 ? task.item.stepSize : 1;
   let chunkCount: number;
   if (task.item.isCurrency) {
-    const base = intensity === 'chill' ? 100000 : intensity === 'grind' ? 400000 : 250000;
-    chunkCount = Math.max(25000, Math.round((base * rhythm) / 25000) * 25000);
+    chunkCount = intensity === 'chill' ? 100000 : intensity === 'grind' ? 400000 : 250000;
   } else {
-    chunkCount = Math.max(step, Math.round(CHUNK_CAPS[kind] * INTENSITY_SCALE[intensity] * rhythm));
-    chunkCount = Math.round(chunkCount / step) * step;
+    // Hard cap — a chunk is a taste, never 11 of the same thing.
+    chunkCount = Math.max(step, Math.floor(chunkCap(kind, intensity) / step) * step);
   }
   chunkCount = Math.max(step, Math.min(remainingCount, chunkCount));
   const gainPercent = task.item.weightPercent * (chunkCount / Math.max(1, task.item.requiredCount));
@@ -135,109 +181,175 @@ export interface SchedulerOptions {
   excludeItemId?: string;
   /** Platinum focus: checklist ids feeding a locked trophy get priority. */
   platinumIds?: Set<string>;
+  /** True only in Platinum focus mode: narrow to trophy tasks. Otherwise
+   *  platinumIds only boost (Deadline Plan chases Platinum + 100% together). */
+  platinumFocus?: boolean;
+  /** Deadline Plan endgame phase: boosts, never narrows (variety preserved). */
+  deadlinePhase?: 'story' | 'activities' | 'collectibles' | 'cleanup';
   /** Only tasks in the From county (proximity 0; statewide as fallback pool). */
   nearbyOnly?: boolean;
   /** Finish-it hunt: strongly prefer started, nearly-done requirements. */
   huntMode?: boolean;
   /** Checklist ids within a few steps of a trophy. */
   trophyNearIds?: Set<string>;
+  /** Seed for weighted shuffle (daily + session). Reload-stable per step. */
+  seed?: string;
+  /** Increment to reshuffle the current pick. */
+  shuffleNonce?: number;
+  /** "Not this type today" muted categories/kinds. */
+  mutedCategories?: readonly string[];
+  mutedKinds?: readonly ActivityKind[];
 }
 
 export function pickNextChunk(tasks: FastTaskEntry[], opts: SchedulerOptions): FastChunk | null {
-  const recent = opts.history.slice(-6);
+  const recent = opts.history.slice(-8);
   const last = recent[recent.length - 1];
   const fatigueByKind = new Map<ActivityKind, number>();
   const fatigueByCategory = new Map<string, number>();
   recent.forEach((h, i) => {
-    const decay = Math.pow(0.65, recent.length - 1 - i);
+    const decay = Math.pow(0.6, recent.length - 1 - i);
     fatigueByKind.set(h.kind, (fatigueByKind.get(h.kind) ?? 0) + decay);
     fatigueByCategory.set(h.category, (fatigueByCategory.get(h.category) ?? 0) + decay);
   });
+  const burnout = burnoutMeter(opts.history);
+  // Reward chunk: after 3 grind-ish chunks, force a fun switch.
+  const grindish = new Set<ActivityKind>(['grind', 'collectible', 'exploration']);
+  const rewardDue = recent.length >= 3 && recent.slice(-3).every((h) => grindish.has(h.kind));
 
-  let pool = tasks;
-  if (opts.nearbyOnly) {
-    const near = tasks.filter((t) => t.proximity === 0);
-    pool = near.length ? near : tasks.filter((t) => t.proximity <= 1);
-    if (!pool.length) pool = tasks;
+  let pool = tasks.filter((t) => t.item.id !== opts.excludeItemId
+    && (opts.cooldownUntil[t.item.id] ?? -1) <= opts.step);
+  const narrow = (fn: (t: FastTaskEntry) => boolean) => {
+    const next = pool.filter(fn);
+    if (next.length) pool = next;
+  };
+  if (opts.mutedCategories?.length) narrow((t) => !opts.mutedCategories!.includes(t.item.category));
+  if (opts.mutedKinds?.length) narrow((t) => !opts.mutedKinds!.includes(activityKind(t)));
+  if (opts.nearbyOnly) narrow((t) => t.proximity === 0);
+  if (opts.platinumFocus && opts.platinumIds?.size) narrow((t) => opts.platinumIds!.has(t.item.id));
+  if (opts.huntMode) narrow((t) => t.current > 0
+    && (t.remainingCount <= 2 || t.current / Math.max(1, t.item.requiredCount) >= 0.75));
+  if (rewardDue) narrow((t) => ['activity', 'story'].includes(activityKind(t)));
+  // Hard variety: never same category or kind back-to-back if alternatives exist.
+  if (last) {
+    narrow((t) => t.item.category !== last.category);
+    narrow((t) => activityKind(t) !== last.kind);
+    narrow((t) => t.item.id !== last.itemId);
   }
-  let best: FastChunk | null = null;
+
+  const scored: FastChunk[] = [];
   for (const task of pool) {
-    if (task.item.id === opts.excludeItemId) continue;
-    if ((opts.cooldownUntil[task.item.id] ?? -1) > opts.step) continue;
     const chunk = chunkForTask(task, opts.intensity, opts.step);
     const reasons: string[] = [];
-    let score = Math.log1p(chunk.gainPercent * 100) * 10;
+    let score = Math.log1p(chunk.gainPercent * 100) * 8;
     if (chunk.gainPercent >= 0.1) reasons.push('Good % gain for one chunk');
-
-    // Variety: reward switching kind, punish repeating category/kind.
     if (last && chunk.kind !== last.kind) {
-      score += 6;
+      score += 8;
       reasons.push(`Switches it up after ${last.kind}`);
     }
-    const catFatigue = fatigueByCategory.get(task.item.category) ?? 0;
-    const kindFatigue = fatigueByKind.get(chunk.kind) ?? 0;
-    score -= Math.min(18, catFatigue * 6);
-    score -= Math.min(10, kindFatigue * 3);
-    if (catFatigue > 1.5) reasons.push('Category cooled down to avoid burnout');
-
-    // Snooze variety: recently skipped tasks (and their category) stay
-    // deprioritised with a decaying penalty even after the hard cooldown,
-    // so repeated snoozing surfaces fresh tasks instead of rotating 4–5.
+    // Learn from completed grind: repeated kind/category strongly deprioritised.
+    score -= Math.min(30, (fatigueByCategory.get(task.item.category) ?? 0) * 14);
+    score -= Math.min(22, (fatigueByKind.get(chunk.kind) ?? 0) * 9);
+    if (burnout.score >= 35 && chunk.kind !== last?.kind) {
+      score += 6;
+      reasons.push('Burnout guard — forcing a switch');
+    }
+    if (rewardDue && ['activity', 'story'].includes(chunk.kind)) {
+      score += 20;
+      reasons.unshift('Reward chunk after the grind');
+    }
     const skipPenalty = recentSkipPenalty(task, opts.recentSkips, opts.step);
     if (skipPenalty > 0) {
       score -= skipPenalty;
       if (skipPenalty >= 4) reasons.push('Recently skipped — showing something different');
     }
-
     score -= task.proximity * (opts.nearbyOnly ? 25 : 4);
-    if (opts.huntMode) {
-      const frac = task.item.requiredCount ? task.current / task.item.requiredCount : 0;
-      if (task.current > 0 && (frac >= 0.75 || task.remainingCount <= 2)) {
-        score += 35 + frac * 20;
-        reasons.unshift(task.remainingCount === 1 ? 'Only 1 left — finish it' : 'Nearly done — finish-it hunt');
-      } else if (task.current === 0) score -= 12;
+    if (task.proximity === 0) reasons.push(`Already in ${task.primaryRegion}`);
+    if (opts.huntMode && task.current > 0) {
+      const frac = task.current / Math.max(1, task.item.requiredCount);
+      score += 20 + frac * 15;
+      reasons.unshift(task.remainingCount === 1 ? 'Only 1 left — finish it' : 'Nearly done — finish-it hunt');
     }
     if (opts.trophyNearIds?.has(task.item.id)) {
       score += 18;
       reasons.unshift('Close to a trophy');
     }
-    if (task.proximity === 0) reasons.push(`Already in ${task.primaryRegion}`);
-
-    // Finishing a nearly-done category feels good and clears the board.
     if (chunk.chunkCount >= chunk.remainingCount) {
       score += 5;
       reasons.push('Finishes this requirement completely');
     }
     if (task.item.missableRisk === 'confirmed_missable') {
-      score += 8;
-      reasons.push('Missable — do it before advancing');
+      score += 14;
+      reasons.unshift('Missable — do it before advancing');
     }
-    // Platinum focus: trophy-feeding chunks first, pure 100% grind waits.
-    if (opts.platinumIds) {
-      if (opts.platinumIds.has(task.item.id)) {
-        score += 30;
-        reasons.unshift('Feeds a locked trophy — Platinum focus');
-      } else {
-        score -= 30;
-      }
+    if (opts.platinumIds?.has(task.item.id)) {
+      score += opts.platinumFocus ? 30 : 16;
+      reasons.unshift(opts.platinumFocus
+        ? 'Feeds a locked trophy — Platinum focus'
+        : 'Trophy-critical — counts for Platinum + 100%');
     }
-    if (!best || score > best.score) {
-      best = { ...chunk, score, reasons: reasons.slice(0, 3) };
+    // Deadline Plan endgame order (boost only; shuffle/variety still rules).
+    if (opts.deadlinePhase === 'story' && chunk.kind === 'story') {
+      score += 16; reasons.unshift('Deadline plan: story & missables first');
+    } else if (opts.deadlinePhase === 'activities' && ['activity', 'grind'].includes(chunk.kind)) {
+      score += 10; reasons.unshift('Deadline plan: activities & trophy tasks');
+    } else if (opts.deadlinePhase === 'collectibles' && ['collectible', 'exploration'].includes(chunk.kind)) {
+      score += 10; reasons.unshift('Deadline plan: collectible sweep');
+    } else if (opts.deadlinePhase === 'cleanup' && task.current > 0) {
+      const frac = task.current / Math.max(1, task.item.requiredCount);
+      score += 8 + frac * 14;
+      if (frac >= 0.5) reasons.unshift('Deadline cleanup: nearly done — finish it');
     }
+    if (opts.deadlinePhase && task.item.missableRisk === 'confirmed_missable') score += 10;
+    scored.push({ ...chunk, score, reasons: reasons.slice(0, 3) });
   }
-  // If everything is cooled down, don't dead-end: fast-forward to the
-  // earliest cooldown expiry so the longest-snoozed task returns first
-  // (instead of ignoring cooldowns and snapping back to the top pick).
-  if (!best && tasks.length) {
+
+  if (!scored.length && tasks.length) {
     const expiries = tasks
       .filter((t) => t.item.id !== opts.excludeItemId)
       .map((t) => opts.cooldownUntil[t.item.id] ?? -1)
       .filter((until) => until > opts.step);
-    if (expiries.length) {
-      return pickNextChunk(tasks, { ...opts, step: Math.min(...expiries) });
+    if (expiries.length) return pickNextChunk(tasks, { ...opts, step: Math.min(...expiries) });
+    if (Object.keys(opts.cooldownUntil).length || opts.excludeItemId) {
+      return pickNextChunk(tasks, { ...opts, cooldownUntil: {}, excludeItemId: undefined });
     }
-    return pickNextChunk(tasks, { ...opts, cooldownUntil: {}, excludeItemId: undefined });
+    return null;
   }
-  return best;
+  if (!scored.length) return null;
+
+  // Locally intelligent weighted shuffle: top candidates sampled by weight,
+  // seeded daily+session+step so reload is stable but picks aren't always #1.
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 12);
+  const max = top[0].score;
+  const weights = top.map((c) => Math.exp((c.score - max) / 7));
+  const total = weights.reduce((a, b) => a + b, 0);
+  const rng = seededRng(`${opts.seed ?? dailySeed()}:${opts.step}:${opts.shuffleNonce ?? 0}:${opts.history.length}:${last?.itemId ?? ''}`);
+  let roll = rng() * total;
+  for (let i = 0; i < top.length; i++) {
+    roll -= weights[i];
+    if (roll <= 0) return top[i];
+  }
+  return top[top.length - 1];
 }
 
+/** Session mix preview: simulate the next N picks (kinds rotate, no repeats). */
+export function previewMix(tasks: FastTaskEntry[], opts: SchedulerOptions, count = 5): FastChunk[] {
+  const out: FastChunk[] = [];
+  let history = [...opts.history];
+  const cooldownUntil = { ...opts.cooldownUntil };
+  for (let i = 0; i < count; i++) {
+    const pick = pickNextChunk(tasks, {
+      ...opts, history, cooldownUntil, step: opts.step + i,
+      shuffleNonce: (opts.shuffleNonce ?? 0) + i * 101,
+      excludeItemId: out[out.length - 1]?.task.item.id,
+    });
+    if (!pick) break;
+    out.push(pick);
+    history = [...history, {
+      itemId: pick.task.item.id, category: pick.task.item.category, kind: pick.kind,
+      gainPercent: pick.gainPercent, at: i,
+    }];
+    cooldownUntil[pick.task.item.id] = opts.step + i + FAST_SKIP_COOLDOWN_STEPS;
+  }
+  return out;
+}

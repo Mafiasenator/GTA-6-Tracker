@@ -369,6 +369,10 @@ export interface TrackerSettings {
   vibrationEnabled?: boolean;
   /** Weekly backup reminder on Home. Default on. */
   backupReminderEnabled?: boolean;
+  /** Deadline Plan daily targets. Default on, 2027-01-03, 7 h/day. */
+  deadlinePlanEnabled?: boolean;
+  deadlineDate?: string; // YYYY-MM-DD
+  deadlineHoursPerDay?: number;
   lastExportedAt?: string;
 }
 

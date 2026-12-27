@@ -106,7 +106,8 @@ describe('Fast100View component', () => {
       />
     );
     expect(screen.getByText(/DO THIS NEXT/i)).toBeInTheDocument();
-    expect(screen.getByText(/After that:/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Deadline Plan/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Burnout meter/i).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Filters', exact: true }));
     expect(screen.getByRole('dialog', { name: 'Fast 100% Filters' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close Fast 100% Filters' }));
@@ -136,8 +137,8 @@ describe('Fast Partial syncs to checklist', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Partial', exact: true }));
     // Partial counter shows "done / chunk"; default must be at least 1.
-    const counter = screen.getByText(/^\d+ \/ \d+$/);
-    const [done, chunk] = counter.textContent!.split('/').map((x) => Number(x.trim()));
+    const counter = screen.getByText(/^[\d,]+ \/ [\d,]+$/);
+    const [done, chunk] = counter.textContent!.split('/').map((x) => Number(x.replace(/,/g, '').trim()));
     expect(done).toBeGreaterThanOrEqual(1);
     expect(done).toBeLessThanOrEqual(chunk);
     fireEvent.click(screen.getByRole('button', { name: /Save partial & next/i }));

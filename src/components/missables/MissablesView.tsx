@@ -20,6 +20,7 @@ import type { TrackerAnalytics } from '../../utils/progress';
 import { GlassBadge } from '../common/GlassBadge';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { CheckBounce, GlassChip } from '../ui/LiquidGlass';
+import { computeDeadlinePlan } from '../../utils/deadlinePlan';
 
 interface MissablesViewProps {
   state: TrackerState;
@@ -39,21 +40,49 @@ const FILTER_OPTIONS: { id: 'all' | MissableRisk; label: string }[] = [
 
 export function MissablesView({
   state,
+  analytics,
   onToggleSaveSlot,
   onJumpToTrophy,
   onJumpToChecklist,
 }: MissablesViewProps) {
   const [filter, setFilter] = useState<'all' | MissableRisk>('all');
 
+  const deadlinePlan = useMemo(
+    () => computeDeadlinePlan(state, analytics, [], 'balanced'),
+    [state, analytics],
+  );
   const filtered = useMemo(() => {
-    if (filter === 'all') return MISSABLE_ENTRIES;
-    return MISSABLE_ENTRIES.filter((m) => m.classification === filter);
-  }, [filter]);
+    const base = filter === 'all' ? MISSABLE_ENTRIES : MISSABLE_ENTRIES.filter((m) => m.classification === filter);
+    if (!deadlinePlan.enabled) return base;
+    // Deadline: current/upcoming chapter risks first, confirmed missables first.
+    const risk: Record<string, number> = {
+      confirmed_missable: 0, story_decision: 1, disputed_potential: 2, time_sensitive: 3, safe_post_game: 4,
+    };
+    const chapter = state.settings.currentChapter;
+    return [...base].sort((a, b) => {
+      const aWhen = a.chapter === 0 || a.chapter === chapter ? 0 : a.chapter > chapter ? 1 : 2;
+      const bWhen = b.chapter === 0 || b.chapter === chapter ? 0 : b.chapter > chapter ? 1 : 2;
+      return aWhen - bWhen || (risk[a.classification] ?? 4) - (risk[b.classification] ?? 4) || a.chapter - b.chapter;
+    });
+  }, [filter, deadlinePlan.enabled, state.settings.currentChapter]);
 
   const savesChecked = state.settings.manualSavesCreated.length;
 
   return (
     <div className="space-y-4">
+      {deadlinePlan.enabled && (
+        <Explainable className="glass-well block w-full rounded-2xl px-3.5 py-2.5 text-xs" explanation={{
+          title: 'Deadline Plan: missables',
+          meaning: `${deadlinePlan.daysLeft} days to ${deadlinePlan.deadlineDate}. This list is reordered for the deadline: risks in your current chapter first, confirmed missables before safer ones. ${deadlinePlan.warning ?? ''}`,
+          action: 'Clear the top entries before advancing the story, and keep the manual saves below up to date.',
+        }}>
+          <span className="font-semibold">🎯 Deadline {deadlinePlan.deadlineDate}: </span>
+          <span className="text-[var(--text-muted)]">
+            current-chapter missables first · {deadlinePlan.daysLeft} days left
+            {deadlinePlan.warning ? ` · ⚠ ${deadlinePlan.warning}` : ''}
+          </span>
+        </Explainable>
+      )}
       <section className="glass-card p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1">

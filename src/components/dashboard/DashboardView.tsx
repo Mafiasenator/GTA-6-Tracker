@@ -36,6 +36,9 @@ import { ScrollReveal, useScrollMetrics } from '../common/ScrollReveal';
 import { LiquidProgressRing, triggerHaptic } from '../ui/LiquidGlass';
 import { JournalView } from '../journal/JournalView';
 import { CoachCard } from '../coach/CoachCard';
+import { DeadlinePlanCard } from '../coach/DeadlinePlanCard';
+import { chapterPace, computeDeadlinePlan } from '../../utils/deadlinePlan';
+import { dailySeed } from '../../utils/fastScheduler';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { dailyGoalState, loadDailyActivity } from '../../utils/dailyGoal';
 import { characterSummary, dailyChallenge, missableWarnings, moneySummary, nearlyDoneItems, trophyProximity } from '../../utils/playPlus';
@@ -92,17 +95,29 @@ export function DashboardView({
   });
   const showBackupReminder = !backupDismissed && backupReminderDue(state, { isLocalOnly });
 
-  const nextChunkPreview = useMemo(() => {
-    const tasks = buildFastTaskQueue(CHECKLIST_ITEMS, state.checklist, [], {
+  const fastTasks = useMemo(() => buildFastTaskQueue(CHECKLIST_ITEMS, state.checklist, [], {
       currentChapter: state.settings.currentChapter,
       currentRegion: state.fastCurrentRegion ?? 'Leonida Keys',
       countyFilter: 'all', categoryFilter: 'all',
       excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false,
       currentChapterOnly: false, spoilerSafe: state.settings.spoilerFree,
       snoozedIds: new Set(state.snoozedTaskIds ?? []),
-    });
-    return pickNextChunk(tasks, { intensity: 'balanced', history: [], cooldownUntil: {}, recentSkips: [], step: 0 });
-  }, [state.checklist, state.settings.currentChapter, state.settings.spoilerFree, state.fastCurrentRegion, state.snoozedTaskIds]);
+    }), [state.checklist, state.settings.currentChapter, state.settings.spoilerFree, state.fastCurrentRegion, state.snoozedTaskIds]);
+  const nextChunkPreview = useMemo(
+    () => pickNextChunk(fastTasks, { intensity: 'balanced', history: [], cooldownUntil: {}, recentSkips: [], step: 0 }),
+    [fastTasks],
+  );
+  const deadlinePlan = useMemo(
+    () => computeDeadlinePlan(state, analytics, fastTasks, 'balanced'),
+    [state, analytics, fastTasks],
+  );
+  const todayPlan = (() => {
+    try {
+      const raw = window.localStorage.getItem('fast-coach-v1');
+      const parsed = raw ? JSON.parse(raw) as { todayPlan?: { date: string; chunks: number; gain: number } } : null;
+      return parsed?.todayPlan?.date === dailySeed() ? parsed.todayPlan : { chunks: 0, gain: 0 };
+    } catch { return { chunks: 0, gain: 0 }; }
+  })();
 
   const nextBestOptions = useMemo(() => {
     return CHECKLIST_ITEMS.filter((item) => !state.checklist[item.id]?.completed)
@@ -441,6 +456,8 @@ export function DashboardView({
           </section>
         );
       })()}
+
+      <DeadlinePlanCard plan={deadlinePlan} chunksDoneToday={todayPlan.chunks} gainToday={todayPlan.gain} compact />
 
       <CoachCard state={state} analytics={analytics} onNavigate={onNavigate} />
 
@@ -800,6 +817,16 @@ export function DashboardView({
                   </li>
                 ))}
               </ol>
+              {deadlinePlan.enabled && chapterPace(state.settings.currentChapter, deadlinePlan).length > 0 && (
+                <Explainable className="mt-2 block w-full text-xs text-[var(--text-muted)]" explanation={{
+                  title: 'Chapter pace for your deadline',
+                  meaning: `To hit ${deadlinePlan.deadlineDate} in ${deadlinePlan.daysLeft} days, aim to finish: ${chapterPace(state.settings.currentChapter, deadlinePlan).map((c) => `${c.chapter === 6 ? 'Post-game cleanup' : `Chapter ${c.chapter}`} by ${c.byDate}`).join(', ')}. It recalculates when you change the date or chapter.`,
+                  action: 'If a chapter slips, extend the date in Settings or raise hours per day — daily targets adjust instantly.',
+                }}>
+                  🎯 Pace: {chapterPace(state.settings.currentChapter, deadlinePlan)
+                    .map((c) => `${c.chapter === 6 ? 'Post' : `Ch ${c.chapter}`} by ${c.byDate.slice(5)}`).join(' · ')}
+                </Explainable>
+              )}
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-2.5">
