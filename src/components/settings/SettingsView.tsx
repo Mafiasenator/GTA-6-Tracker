@@ -320,17 +320,22 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           <ExplainedToggle
             explanation={{
               title: 'Deadline Plan on/off',
-              meaning: 'On shows the daily target card on Home and Fast and boosts story, missable and trophy tasks in the shuffle. Off hides it and Fast goes back to plain variety.',
+              meaning: 'On shows daily targets and today list on Home and Fast, deadline banners and ordering in Sweep, Trophies and Missables, and chapter pace. Off completely restores the older UI everywhere — Fast keeps its anti-burnout shuffle and chunk caps, just without deadline boosts. Your saved date and hours are kept.',
               action: 'Tap the switch to turn the plan on or off. Progress is never changed.',
             }}
             label="Deadline Plan"
             description={state.settings.deadlinePlanEnabled !== false
-              ? 'On: daily chunk / % / trophy targets on Home and Fast.'
-              : 'Off: no daily targets.'}
+              ? 'On: daily targets, today list and deadline ordering everywhere.'
+              : 'Off: older UI restored — no targets, banners or deadline ordering. Your date is saved.'}
             checked={state.settings.deadlinePlanEnabled !== false}
-            onChange={(val) => onUpdateSettings({ deadlinePlanEnabled: val })}
+            onChange={(val) => {
+              onUpdateSettings({ deadlinePlanEnabled: val });
+              onNotify(val ? 'Deadline Plan on' : 'Deadline Plan off',
+                val ? 'Daily targets and deadline ordering restored.' : 'Older UI restored everywhere. Date and hours kept for when you turn it back on.', 'info');
+            }}
           />
         </div>
+        {state.settings.deadlinePlanEnabled !== false && (
         <div className="mt-3 grid grid-cols-2 gap-3">
           <label className="block">
             <span className="text-xs font-semibold text-[var(--text-muted)]">Deadline date</span>
@@ -350,6 +355,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               className="mt-1 min-h-11 w-full rounded-2xl glass-well px-3 text-base font-semibold outline-none" />
           </label>
         </div>
+        )}
       </section>
 
       <section className="glass-card p-5">

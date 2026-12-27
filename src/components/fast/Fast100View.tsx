@@ -167,7 +167,7 @@ export function Fast100View({
   const schedOpts = {
     intensity: effectiveIntensity, history: coach.history,
     cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step,
-    platinumIds, platinumFocus: platinum, deadlinePhase: plan.enabled ? plan.phase : undefined,
+    platinumIds: platinum || plan.enabled ? platinumIds : undefined, platinumFocus: platinum, deadlinePhase: plan.enabled ? plan.phase : undefined,
     nearbyOnly: coach.nearbyOnly, huntMode: coach.huntMode, trophyNearIds,
     seed: `${dailySeed()}:${coach.sessionSeed}`, shuffleNonce: coach.shuffleNonce ?? 0,
     mutedCategories,
