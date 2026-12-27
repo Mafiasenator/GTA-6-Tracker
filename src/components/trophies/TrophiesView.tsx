@@ -172,7 +172,7 @@ export function TrophiesView({
       return true;
     });
 
-    if (sortMode === 'deadline') return sortDeadlineTrophies(items, state, deadlinePlan.phase);
+    if (sortMode === 'deadline' && deadlineOn) return sortDeadlineTrophies(items, state, deadlinePlan.phase);
     if (sortMode === 'roadmap') return sortRoadmap(items, state);
     items.sort((a, b) => {
       const aDone = a.id === PLATINUM_TROPHY_ID ? analytics.platinumUnlocked : Boolean(state.trophies[a.id]?.unlocked);
@@ -458,7 +458,7 @@ export function TrophiesView({
               <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Sort By
                 <ExplainInfoButton className="-my-2" explanation={{
                   title: 'Sort trophies',
-                  meaning: 'Deadline Priority puts missable and phase trophies first for your target date. Recommended Order is the guide order. By Grade puts Platinum/Gold first. Remaining/Unlocked First groups by your progress. Missable Risk puts losable trophies first. Platinum Roadmap orders Story → Missables → Collectibles → Grind. Alphabetical is A–Z.',
+                  meaning: `${deadlineOn ? 'Deadline Priority puts missable and phase trophies first for your target date. ' : ''}Recommended Order is the guide order. By Grade puts Platinum/Gold first. Remaining/Unlocked First groups by your progress. Missable Risk puts losable trophies first. Platinum Roadmap orders Story → Missables → Collectibles → Grind. Alphabetical is A–Z.`,
                   action: 'Hunting Platinum? Use Platinum Roadmap or Missable Risk.',
                 }} />
               </span>
@@ -473,7 +473,7 @@ export function TrophiesView({
                 <option value="incomplete_first" className="bg-white dark:bg-slate-900">Remaining First</option>
                 <option value="completed_first" className="bg-white dark:bg-slate-900">Unlocked First</option>
                 <option value="missable" className="bg-white dark:bg-slate-900">Missable Risk</option>
-                <option value="deadline" className="bg-white dark:bg-slate-900">Deadline Priority</option>
+                {deadlineOn && <option value="deadline" className="bg-white dark:bg-slate-900">Deadline Priority</option>}
                 <option value="roadmap" className="bg-white dark:bg-slate-900">Platinum Roadmap</option>
                 <option value="alpha" className="bg-white dark:bg-slate-900">Alphabetical</option>
               </select>

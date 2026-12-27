@@ -116,4 +116,22 @@ describe('deadline plan', () => {
     expect(fixed.settings.deadlineDate).toBe('2027-01-03');
     expect(fixed.settings.deadlineHoursPerDay).toBe(16);
   });
+
+  it('toggle OFF disables plan everywhere, preserves date/hours; ON restores', () => {
+    const st = createInitialState();
+    st.settings.deadlineDate = '2027-01-10';
+    st.settings.deadlineHoursPerDay = 8;
+    st.settings.deadlinePlanEnabled = false;
+    const off = computeDeadlinePlan(st, computeAnalytics(st), tasksFor(st), 'balanced', new Date(2026, 11, 28, 10));
+    expect(off.enabled).toBe(false);
+    const round = sanitizeAndMergeState(JSON.parse(JSON.stringify(st)));
+    expect(round.settings.deadlinePlanEnabled).toBe(false);
+    expect(round.settings.deadlineDate).toBe('2027-01-10');
+    expect(round.settings.deadlineHoursPerDay).toBe(8);
+    round.settings.deadlinePlanEnabled = true;
+    const on = computeDeadlinePlan(round, computeAnalytics(round), tasksFor(round), 'balanced', new Date(2026, 11, 28, 10));
+    expect(on.enabled).toBe(true);
+    expect(on.deadlineDate).toBe('2027-01-10');
+    expect(on.hoursPerDay).toBe(8);
+  });
 });

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.1 — 2026-12-27
+- Settings Deadline Plan toggle now completely switches the concept off/on: OFF restores the older UI everywhere (no today target/list, banners, date ask, deadline sorts or chapter pace; Fast keeps anti-burnout shuffle/caps without deadline boosts), ON restores it with your saved date/hours preserved.
+
 ## 1.6.0 — 2026-12-27
 - Fast anti-burnout shuffle: hard chunk caps (Mixed max 3 collectibles / 1–2 activities, Grind max 5 — never 11 of one type), locally intelligent seeded weighted shuffle (daily + session, reload-stable), no same category/kind back-to-back, Shuffle button, session mix preview, burnout meter with break suggestion, reward chunk after 3 grinds, "Not this type today" mute, Chill/Mixed/Grind mood modes.
 - Deadline Plan: Platinum + 100% by 3 Jan 2027 at 6–8 h/day (default 7, editable date/hours in Settings). Daily chunk/%/trophy targets recalculate from real progress over days left; today target card + shuffled today's list on Fast, compact card on Home; missable/trophy-critical first, endgame order story → activities → collectibles → cleanup. Daily targets only, no time estimates. Deadline is extendable/dynamic: onboarding and Settings ask target date + hours/day (default 2027-01-03, 7 h), changing either instantly recalculates quotas/on-track and reprioritises Fast ordering, Home today target, Sweep order (missable/trophy pins first), Trophy priority sort, missables order and chapter roadmap pace; passed/very-tight dates show a plain warning with a suggested calmer date.
