@@ -350,7 +350,7 @@ export interface JournalEntry {
 export interface TrackerSettings {
   theme: ThemeMode;
   visualTheme?: VisualThemeId;
-  fontSize?: 'sm' | 'md' | 'lg';
+  fontSize?: 'sm' | 'md' | 'lg' | 'xl';
   highContrast?: boolean;
   reducedTransparency?: boolean;
   onboardingCompleted?: boolean;
@@ -365,6 +365,10 @@ export interface TrackerSettings {
   celebrationsEnabled: boolean;
   autoSyncEnabled: boolean;
   soundEnabled?: boolean;
+  /** Vibration/haptics on Done and taps. Default on where supported. */
+  vibrationEnabled?: boolean;
+  /** Weekly backup reminder on Home. Default on. */
+  backupReminderEnabled?: boolean;
   lastExportedAt?: string;
 }
 

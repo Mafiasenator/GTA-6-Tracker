@@ -39,6 +39,9 @@ import { CoachCard } from '../coach/CoachCard';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { dailyGoalState, loadDailyActivity } from '../../utils/dailyGoal';
 import { characterSummary, dailyChallenge, missableWarnings, moneySummary, nearlyDoneItems, trophyProximity } from '../../utils/playPlus';
+import { backupReminderDue, chapterRoadmap } from '../../utils/nextPack';
+import { buildFastTaskQueue } from '../../utils/fastQueue';
+import { pickNextChunk } from '../../utils/fastScheduler';
 
 interface DashboardViewProps {
   state: TrackerState;
@@ -87,12 +90,19 @@ export function DashboardView({
       return Date.now() - at < 7 * 24 * 60 * 60 * 1000;
     } catch { return false; }
   });
-  const exportAgeDays = state.settings.lastExportedAt
-    ? (Date.now() - new Date(state.settings.lastExportedAt).getTime()) / 86400000
-    : Infinity;
-  const showBackupReminder = isLocalOnly && !backupDismissed
-    && (analytics.story100ItemsCompleted > 0 || analytics.trophiesUnlocked > 0)
-    && exportAgeDays > 7;
+  const showBackupReminder = !backupDismissed && backupReminderDue(state, { isLocalOnly });
+
+  const nextChunkPreview = useMemo(() => {
+    const tasks = buildFastTaskQueue(CHECKLIST_ITEMS, state.checklist, [], {
+      currentChapter: state.settings.currentChapter,
+      currentRegion: state.fastCurrentRegion ?? 'Leonida Keys',
+      countyFilter: 'all', categoryFilter: 'all',
+      excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false,
+      currentChapterOnly: false, spoilerSafe: state.settings.spoilerFree,
+      snoozedIds: new Set(state.snoozedTaskIds ?? []),
+    });
+    return pickNextChunk(tasks, { intensity: 'balanced', history: [], cooldownUntil: {}, recentSkips: [], step: 0 });
+  }, [state.checklist, state.settings.currentChapter, state.settings.spoilerFree, state.fastCurrentRegion, state.snoozedTaskIds]);
 
   const nextBestOptions = useMemo(() => {
     return CHECKLIST_ITEMS.filter((item) => !state.checklist[item.id]?.completed)
@@ -324,6 +334,41 @@ export function DashboardView({
           action: 'Tap it whenever you sit down to play and do not know where to start.',
         }} />
       </div>
+
+      <section className="glass-card flex items-center gap-4 p-5" aria-label="Completion and next chunk">
+        <Explainable className="shrink-0 rounded-full" explanation={{
+          title: 'Big completion ring',
+          meaning: `Your Story 100% completion at a glance: ${analytics.story100WeightedPercent.toFixed(1)}%. The ring fills as you tick goals.`,
+          action: 'Nothing to tap on the ring. Use the next chunk beside it, or open Fast.',
+        }}>
+          <LiquidProgressRing percent={analytics.story100WeightedPercent} size={128} strokeWidth={11}
+            strokeColor="var(--accent-tertiary)" label={`${analytics.story100WeightedPercent.toFixed(1)}%`} sublabel="story 100%" />
+        </Explainable>
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-center gap-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-primary-ink)]">Next chunk</span>
+            <ExplainInfoButton className="-my-2" explanation={{
+              title: 'Next chunk preview',
+              meaning: nextChunkPreview
+                ? `Fast would give you this next: ${nextChunkPreview.label}, worth +${nextChunkPreview.gainPercent.toFixed(2)}%. It can change with your Fast filters, skips and parked categories.`
+                : 'Everything is done or snoozed, so Fast has no next chunk right now.',
+              action: 'Tap Start chunk to open Fast and do it.',
+            }} />
+          </div>
+          <p className="text-base font-bold leading-snug tracking-tight">
+            {nextChunkPreview ? nextChunkPreview.label : 'Queue clear — nice work!'}
+          </p>
+          {nextChunkPreview && (
+            <p className="text-xs font-semibold tabular-nums text-[var(--text-muted)]">
+              +{nextChunkPreview.gainPercent.toFixed(2)}% · {nextChunkPreview.task.primaryRegion}
+            </p>
+          )}
+          <button type="button" onClick={() => onNavigate('fast')}
+            className="glass-primary inline-flex min-h-11 items-center gap-1.5 px-4 text-sm font-bold">
+            <Zap className="h-4 w-4" /> Start chunk
+          </button>
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 gap-4">
         <Explainable className="glass-card flex w-full items-center gap-4 p-4" explanation={{
@@ -723,6 +768,39 @@ export function DashboardView({
             }}>
               <span className="block text-xs text-[var(--text-secondary)] leading-relaxed">{currentChapter.saveAdvice}</span>
             </Explainable>
+
+            <div className="mt-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold">Chapter roadmap</span>
+                <ExplainInfoButton className="-my-2" explanation={{
+                  title: 'Chapter roadmap',
+                  meaning: 'Your story journey, chapter by chapter. Each step shows checklist goals and trophies for that chapter and how many are done. The highlighted step is where you are now.',
+                  action: 'Tap a chapter to tell the tracker you are there. It only changes advice and suggestions — it never ticks or unticks progress.',
+                }} />
+              </div>
+              <ol className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6" aria-label="Chapter roadmap">
+                {chapterRoadmap(state).map((step) => (
+                  <li key={step.id}>
+                    <button type="button" onClick={() => onChangeChapter(step.id as ChapterId)}
+                      aria-current={step.status === 'current' ? 'step' : undefined}
+                      aria-label={`${step.name}, ${step.location}, ${step.percent}% done${step.status === 'current' ? ', current chapter' : ''}`}
+                      className={`min-h-11 w-full rounded-2xl border px-2 py-2 text-left transition active:scale-95 ${step.status === 'current' ? 'border-[var(--accent-primary)] bg-[var(--accent-soft-primary)]' : 'border-[var(--border-hairline)] glass-well'} ${step.status === 'upcoming' ? 'opacity-70' : ''}`}>
+                      <span className="flex items-center justify-between text-[11px] font-bold">
+                        <span>{step.id === 6 ? 'Post' : `Ch ${step.id}`}</span>
+                        <span aria-hidden>{step.status === 'done' ? '✓' : step.status === 'current' ? '●' : '○'}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-[10px] font-medium text-[var(--text-muted)]">{step.location}</span>
+                      <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10">
+                        <span className="block h-full rounded-full bg-[var(--accent-primary)]" style={{ width: `${step.percent}%` }} />
+                      </span>
+                      <span className="mt-1 block text-[10px] font-semibold tabular-nums text-[var(--text-muted)]">
+                        {step.percent}% · {step.checklistDone + step.trophiesDone}/{step.checklistTotal + step.trophiesTotal}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
 
             <div className="mt-4 grid grid-cols-1 gap-2.5">
               {analytics.story100GroupStats.map((g) => (

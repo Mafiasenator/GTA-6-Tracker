@@ -25,6 +25,7 @@ import {
 import { CoachCard } from '../coach/CoachCard';
 import { categoryProgress, missableWarnings, parseVoiceCommand, trophyForChecklist, trophyProximity } from '../../utils/playPlus';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
+import { playSfx } from '../../utils/sfx';
 import {
   GlassBottomSheet, GlassCard, GlassSegmentedControl, GlassToggle, LiquidProgressRing, triggerHaptic,
 } from '../ui/LiquidGlass';
@@ -60,6 +61,8 @@ interface CoachState {
   excludeMainStory: boolean;
   nearbyOnly: boolean;
   huntMode: boolean;
+  /** Categories skipped via "I'm stuck" for this session. */
+  stuckCategories: string[];
   lastActionLabel?: string;
 }
 
@@ -67,6 +70,7 @@ const DEFAULT_COACH: CoachState = {
   history: [], cooldownUntil: {}, recentSkips: [], step: 0,
   intensity: 'balanced', sessionGain: 0, sessionChunks: 0,
   excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false, nearbyOnly: false, huntMode: false,
+  stuckCategories: [],
 };
 
 function loadCoach(): CoachState {
@@ -111,7 +115,7 @@ export function Fast100View({
   const currentRegion: RegionTag = state.fastCurrentRegion ?? 'Leonida Keys';
   const snoozedIds = useMemo(() => new Set(state.snoozedTaskIds ?? []), [state.snoozedTaskIds]);
 
-  const tasks = useMemo(
+  const allTasks = useMemo(
     () => buildFastTaskQueue(CHECKLIST_ITEMS, state.checklist, DEFAULT_MAP_PINS, {
       currentChapter: state.settings.currentChapter,
       currentRegion,
@@ -126,6 +130,13 @@ export function Fast100View({
       snoozedIds,
     }),
     [state.checklist, state.settings.currentChapter, state.settings.spoilerFree, currentRegion, coach.excludeCars, coach.excludeHunting, coach.excludeWeapons, coach.excludeMainStory, snoozedIds],
+  );
+
+  // "I'm stuck": whole categories parked for this session only.
+  const stuckCategories = coach.stuckCategories ?? [];
+  const tasks = useMemo(
+    () => allTasks.filter((t) => !stuckCategories.includes(t.item.category)),
+    [allTasks, stuckCategories],
   );
 
   const platinum = isPlatinumFocus(state);
@@ -235,6 +246,18 @@ export function Fast100View({
     }));
   };
 
+  const stuckOnCategory = () => {
+    if (!current) return;
+    triggerHaptic('light');
+    const category = current.task.item.category;
+    setCoach((c) => ({
+      ...c,
+      step: c.step + 1,
+      stuckCategories: [...new Set([...(c.stuckCategories ?? []), category])],
+    }));
+    setVoiceNote(`Parked ${category} for this session — Fast will give you other types. Restore anytime below.`);
+  };
+
   const voiceCheckOff = () => {
     const Rec = (window as unknown as { SpeechRecognition?: new () => {
       lang: string; interimResults: boolean; maxAlternatives: number;
@@ -276,7 +299,7 @@ export function Fast100View({
     } catch { /* cancelled */ }
   };
 
-  const resetSession = () => setCoach((c) => ({ ...c, history: [], cooldownUntil: {}, recentSkips: [], step: 0, sessionGain: 0, sessionChunks: 0 }));
+  const resetSession = () => setCoach((c) => ({ ...c, history: [], cooldownUntil: {}, recentSkips: [], stuckCategories: [], step: 0, sessionGain: 0, sessionChunks: 0 }));
 
   return (
     <div className="space-y-4">
@@ -553,7 +576,7 @@ export function Fast100View({
           <div className="space-y-2">
             <button
               type="button"
-              onClick={() => { triggerHaptic('success'); recordAndAdvance(partial ?? current.chunkCount); }}
+              onClick={() => { triggerHaptic('success'); playSfx('complete'); recordAndAdvance(partial ?? current.chunkCount); }}
               className="flex min-h-[52px] w-full min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-full glass-primary px-4 text-base font-bold active:scale-[0.98] transition"
             >
               <Check className="h-5 w-5 shrink-0" />
@@ -584,8 +607,36 @@ export function Fast100View({
                 action: 'Finished it? Done. Did some? Partial. Not in the mood? Skip — it will come back later.',
               }} />
             </div>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={stuckOnCategory}
+                className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold text-[var(--text-muted)] underline decoration-dotted underline-offset-4 active:scale-95 transition">
+                I&apos;m stuck — skip {current.task.item.category} this session
+              </button>
+              <ExplainInfoButton className="shrink-0" explanation={{
+                title: "I'm stuck",
+                meaning: `Parks every ${current.task.item.category} task for this session, so Fast only gives other types. Nothing is ticked or deleted, and other tabs still show them.`,
+                action: 'Tap it when a whole type is frustrating you. Restore parked types anytime, or reset the session.',
+              }} />
+            </div>
           </div>
         </GlassCard>
+      )}
+
+      {stuckCategories.length > 0 && (
+        <div className="glass-well rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+          <span className="min-w-0 truncate text-[var(--text-muted)]">Parked this session: {stuckCategories.join(', ')}</span>
+          <span className="flex shrink-0 items-center">
+            <ExplainInfoButton className="-my-2" explanation={{
+              title: 'Parked categories',
+              meaning: `Fast is not assigning ${stuckCategories.join(', ')} this session because you tapped “I'm stuck”. Your progress in them is untouched.`,
+              action: 'Tap Restore to bring them back into Fast.',
+            }} />
+            <button type="button" onClick={() => setCoach((c) => ({ ...c, stuckCategories: [] }))}
+              className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--accent-primary-ink)]">
+              <RotateCcw className="h-3.5 w-3.5" /> Restore
+            </button>
+          </span>
+        </div>
       )}
 
       {nextPreview && (

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 — 2026-12-27
+- Home: big Story 100% ring + next Fast chunk preview; visual chapter roadmap (tap a chapter to set it); weekly backup reminder respects the new Settings toggle.
+- Fast: "I'm stuck" parks a whole category for the session (restore anytime); Done plays the completion sound. Settings: Vibration toggle (where the phone allows it).
+- Appearance: accent-colour picker (9 themes) alongside Light/Dark/System (auto); XL text size accessibility mode.
+- Map: count-badge clusters appear earlier when zoomed out; bigger badges. Search: All/Pins/100% tasks/Trophies type filters over the existing global search.
+- Settings: compare with a friend — paste their transfer code to race Story 100% / trophies / pins without changing your progress.
+
 ## 1.4.0 — 2026-12-27
 - Play+ pack: Fast Nearby-only + Finish-it hunt filters, trophy-proximity chip, missable banner, category/item celebration, voice check-off (browser permitting), explicit Undo + shareable session recap.
 - Home “Today in Leonida”: daily fun challenge, finish-it hunt, money fenced tracker, Lucia/Jason grouping, missable warnings, trophies close to unlocking; share card now shows streak + county.

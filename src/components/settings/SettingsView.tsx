@@ -36,6 +36,8 @@ import {
 import { CloudSyncCard } from './CloudSyncCard';
 import { feedbackIssueUrl, CHANGELOG_URL } from '../../utils/feedback';
 import { decodeTransferCode, encodeTransferCode } from '../../utils/playPlus';
+import { compareWithFriend, type FriendRace } from '../../utils/nextPack';
+import { DEFAULT_VISUAL_THEME, VISUAL_THEMES } from '../../constants/themes';
 import type { CloudSyncStatus } from '../../hooks/useCloudSync';
 import type { User } from 'firebase/auth';
 
@@ -97,6 +99,7 @@ export function SettingsView({
 }: SettingsViewProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [transferCode, setTransferCode] = useState('');
+  const [friendRace, setFriendRace] = useState<FriendRace | null>(null);
   const [tileCacheStats, setTileCacheStats] = useState<{ count: number; max: number } | null>(null);
   const [resetTarget, setResetTarget] = useState<'checklist' | 'trophies' | 'journal' | 'all' | null>(null);
   const [pendingImport, setPendingImport] = useState<{
@@ -269,7 +272,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
             <h2 className="text-base font-bold tracking-tight">Coach</h2>
             <p className="text-xs text-[var(--text-muted)]">
               On-device analysis only — no AI service, no API, works offline. Watches your chunk mix,
-              watches burnout risk, predicts ETAs and reprioritises Fast, Sweep and Map as you tick or skip.
+              watches burnout risk and reprioritises Fast, Sweep and Map as you tick or skip.
             </p>
           </div>
           <ExplainInfoButton className="-mr-2 -mt-2 shrink-0" explanation={{
@@ -375,6 +378,37 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           }} />
         </div>
 
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[14px] font-medium">Accent colours</div>
+              <div className="text-xs text-[var(--text-muted)]">Works with Light, Dark and System above.</div>
+            </div>
+            <ExplainInfoButton className="-mr-2" explanation={{
+              title: 'Accent colours',
+              meaning: 'Nine colour themes for buttons, rings and highlights. They combine with Light, Dark or System — pick a colour, then pick how bright the app is.',
+              action: 'Tap a colour to preview it instantly. It only changes looks, never progress.',
+            }} />
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Accent colours">
+            {VISUAL_THEMES.map((theme) => {
+              const active = (state.settings.visualTheme ?? DEFAULT_VISUAL_THEME) === theme.id;
+              return (
+                <button key={theme.id} type="button" role="radio" aria-checked={active}
+                  onClick={() => onUpdateSettings({ visualTheme: theme.id })}
+                  className={`min-h-11 rounded-2xl border px-2 py-2 text-left transition active:scale-95 ${active ? 'border-[var(--accent-primary)] ring-2 ring-[var(--accent-primary)]/40' : 'border-[var(--border-hairline)]'}`}>
+                  <span className="flex gap-1" aria-hidden>
+                    {[theme.preview.primary, theme.preview.secondary, theme.preview.accent].map((c) => (
+                      <span key={c} className="h-3.5 w-3.5 rounded-full border border-white/50" style={{ background: c }} />
+                    ))}
+                  </span>
+                  <span className="mt-1 block text-xs font-bold">{theme.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Preferences Toggles */}
         <div className="divide-y divide-[var(--border-hairline)] pt-1 border-t border-[var(--border-hairline)]">
           <ExplainedToggle
@@ -416,6 +450,20 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
             }}
           />
           <ExplainedToggle
+            explanation={{ title: 'Vibration', meaning: 'A short buzz when you tap Done and other buttons, on phones that support it. iPhone Safari does not allow web vibration, so nothing happens there.', action: 'Turn it off if the buzzing annoys you. Sound Effects above is separate.' }}
+            label="Vibration"
+            description="Buzz on Done and taps, where the phone allows it."
+            checked={state.settings.vibrationEnabled !== false}
+            onChange={(val) => onUpdateSettings({ vibrationEnabled: val })}
+          />
+          <ExplainedToggle
+            explanation={{ title: 'Backup reminder', meaning: 'Once a week, Home reminds you to export a backup if your progress is only on this device and your last export is old. Signing in for cloud sync also stops the reminder.', action: 'Leave it on for safety, or turn it off if you back up another way.' }}
+            label="Backup Reminder"
+            description="Weekly nudge on Home when a backup export is due."
+            checked={state.settings.backupReminderEnabled !== false}
+            onChange={(val) => onUpdateSettings({ backupReminderEnabled: val })}
+          />
+          <ExplainedToggle
             explanation={{ title: 'High Contrast', meaning: 'Borders and labels get stronger and darker or lighter, making text easier to read against the frosted glass.', action: 'Turn it on if text looks washed out, especially outdoors or in bright light.' }}
             label="High Contrast"
             description="Strengthens borders and label contrast across all presets."
@@ -435,7 +483,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               <div className="text-xs text-[var(--text-muted)]">Scales typography cleanly.</div>
             </div>
             <span className="inline-flex items-center gap-1">
-            <GlassSegmentedControl<'sm' | 'md' | 'lg'>
+            <GlassSegmentedControl<'sm' | 'md' | 'lg' | 'xl'>
               ariaLabel="Text size"
               value={state.settings.fontSize ?? 'md'}
               onChange={(sz) => onUpdateSettings({ fontSize: sz })}
@@ -443,12 +491,13 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
                 { value: 'sm', label: 'S' },
                 { value: 'md', label: 'M' },
                 { value: 'lg', label: 'L' },
+                { value: 'xl', label: 'XL' },
               ]}
             />
             <ExplainInfoButton className="-mr-2 shrink-0" explanation={{
               title: 'Text Size',
-              meaning: 'S is small text, M is the normal size, and L makes words bigger across the app.',
-              action: 'Tap S, M or L and check readability. L helps if small labels are hard to read.',
+              meaning: 'S is small text, M is the normal size, L is bigger, and XL is the biggest — an accessibility mode for easier reading.',
+              action: 'Tap S, M, L or XL and check readability. XL helps most if small labels are hard to read.',
             }} />
             </span>
           </div>
@@ -666,6 +715,43 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               Apply code
             </button>
           </div>
+          <div className="flex items-center gap-1 pt-1">
+            <button type="button" className="glass-pill min-h-11 min-w-0 flex-1 whitespace-nowrap px-3 text-xs font-bold"
+              onClick={() => {
+                const decoded = decodeTransferCode(transferCode);
+                if (!decoded) { setFriendRace(null); onNotify('Code not recognised', 'Paste your friend’s whole GTA6- code, then tap Compare.', 'warning'); return; }
+                setFriendRace(compareWithFriend(state, decoded));
+              }}>
+              Compare with friend (race %)
+            </button>
+            <ExplainInfoButton className="-mr-2" explanation={{
+              title: 'Compare with friend',
+              meaning: 'Paste a friend’s transfer code and tap Compare to race: Story 100%, trophies and pins found, side by side. Comparing never changes your progress — only Apply code does that.',
+              action: 'Ask your friend to tap Copy my code and send it to you, paste it above, then Compare.',
+            }} />
+          </div>
+          {friendRace && (
+            <Explainable className="block w-full space-y-2 rounded-2xl glass-well p-3" explanation={{
+              title: 'Friend race',
+              meaning: `You are at ${friendRace.mine.percent.toFixed(1)}%, your friend at ${friendRace.friend.percent.toFixed(1)}%. ${friendRace.leader === 'tied' ? 'Dead tied.' : friendRace.leader === 'you' ? `You lead by ${Math.abs(friendRace.percentLead).toFixed(1)}%.` : `Your friend leads by ${Math.abs(friendRace.percentLead).toFixed(1)}%.`} Trophies and pins found are shown too.`,
+              action: 'Nothing to tap — this is just the scoreboard. Your progress was not changed.',
+            }}>
+              <span className="block text-xs font-bold">
+                {friendRace.leader === 'tied' ? '🏁 Dead tied!' : friendRace.leader === 'you' ? `🏆 You lead by ${Math.abs(friendRace.percentLead).toFixed(1)}%` : `😤 Friend leads by ${Math.abs(friendRace.percentLead).toFixed(1)}%`}
+              </span>
+              {([['You', friendRace.mine], ['Friend', friendRace.friend]] as const).map(([label, side]) => (
+                <span key={label} className="block">
+                  <span className="flex justify-between text-xs font-semibold tabular-nums">
+                    <span>{label}</span>
+                    <span>{side.percent.toFixed(1)}% · {side.trophies}/55 trophies · {side.pinsFound.toLocaleString()} pins</span>
+                  </span>
+                  <span className="mt-1 block h-2 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10">
+                    <span className="block h-full rounded-full bg-[var(--accent-primary)]" style={{ width: `${Math.min(100, side.percent)}%` }} />
+                  </span>
+                </span>
+              ))}
+            </Explainable>
+          )}
         </div>
 
         <div className="pt-3 border-t border-[var(--border-hairline)] space-y-2">
@@ -722,7 +808,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
         <div className="flex flex-wrap items-center justify-center gap-3">
           <span>Created by <strong className="text-[var(--text-primary)] font-semibold">Nikunj</strong></span>
           <a href="https://www.instagram.com/nikunj.saraf.22/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[var(--accent-primary-ink)] hover:underline">Instagram</a>
-          <a href="https://github.com/nikunjsaraf-oss/GTA-6-Tracker" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[var(--accent-primary-ink)] hover:underline">GitHub</a>
+          <a href="https://github.com/Mafiasenator/GTA-6-Tracker" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[var(--accent-primary-ink)] hover:underline">GitHub</a>
           <ExplainInfoButton className="-my-2" explanation={{
             title: 'Creator links',
             meaning: 'This free fan app was made by Nikunj. Instagram is his gaming page; GitHub is where the app code lives and bugs can be reported.',

@@ -50,6 +50,7 @@ import { clearSwrCache, readSwrCache } from '../utils/swrCache';
 import { applyChecklistToTrophySync } from '../utils/sync';
 import { applyAppleStatusBarStyle } from '../utils/pwa';
 import { playSfx, setSfxEnabled } from '../utils/sfx';
+import { setHapticsEnabled } from '../components/ui/LiquidGlass';
 import { recordDailyTick } from '../utils/dailyGoal';
 
 export interface ToastNotice {
@@ -172,7 +173,8 @@ export function useTrackerState() {
   // Sync Cyberpunk SFX mute preference
   useEffect(() => {
     setSfxEnabled(state.settings.soundEnabled !== false);
-  }, [state.settings.soundEnabled]);
+    setHapticsEnabled(state.settings.vibrationEnabled !== false);
+  }, [state.settings.soundEnabled, state.settings.vibrationEnabled]);
 
   // Persist guest edits locally whenever signed out so reloads never lose progress.
   useEffect(() => {

@@ -110,6 +110,7 @@ export function SearchModal({
   onNavigate,
 }: SearchModalProps) {
   const [query, setQuery] = useState('');
+  const [kindFilter, setKindFilter] = useState<'all' | 'pin' | 'checklist' | 'trophy'>('all');
   const [recent, setRecent] = useState<string[]>(() => (typeof window !== 'undefined' ? loadRecentSearches() : []));
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -189,6 +190,21 @@ export function SearchModal({
           </button>
         </div>
 
+        <div className="flex items-center gap-1.5 border-b border-[var(--border-hairline)] px-3 py-2" role="tablist" aria-label="Search type">
+          {([['all', 'All'], ['pin', 'Pins'], ['checklist', '100% tasks'], ['trophy', 'Trophies']] as const).map(([value, label]) => (
+            <button key={value} type="button" role="tab" aria-selected={kindFilter === value}
+              onClick={() => setKindFilter(value)}
+              className={`min-h-11 rounded-full px-3.5 text-xs font-bold transition active:scale-95 ${kindFilter === value ? 'glass-primary' : 'glass-pill'}`}>
+              {label}
+            </button>
+          ))}
+          <ExplainInfoButton className="-mx-1" explanation={{
+            title: 'Search type filters',
+            meaning: 'All searches everything: map pins, Story 100% tasks, trophies, guides and missable warnings. Pins, 100% tasks or Trophies narrows results to just that type.',
+            action: 'Tap a type, then type your search. Tap All to see everything again.',
+          }} />
+        </div>
+
         <div className="max-h-[68dvh] overflow-y-auto p-3 space-y-4 pwa-scroll-contain">
           {!results && (
             <div className="py-6 px-3 text-center space-y-3">
@@ -240,7 +256,7 @@ export function SearchModal({
             </Explainable>
           )}
 
-          {results && results.trophies.length > 0 && (
+          {results && (kindFilter === 'all' || kindFilter === 'trophy') && results.trophies.length > 0 && (
             <div>
               <div className="flex items-center justify-between px-2.5 pb-1.5">
                 <span className="text-[11px] font-semibold text-[var(--text-muted)]">Trophies</span>
@@ -276,7 +292,7 @@ export function SearchModal({
             </div>
           )}
 
-          {results && results.checklist.length > 0 && (
+          {results && (kindFilter === 'all' || kindFilter === 'checklist') && results.checklist.length > 0 && (
             <div>
               <div className="flex items-center justify-between px-2.5 pb-1.5">
                 <span className="text-[11px] font-semibold text-[var(--text-muted)]">Story 100%</span>
@@ -308,7 +324,7 @@ export function SearchModal({
             </div>
           )}
 
-          {results && results.pins.length > 0 && (
+          {results && (kindFilter === 'all' || kindFilter === 'pin') && results.pins.length > 0 && (
             <div>
               <div className="flex items-center justify-between px-2.5 pb-1.5">
                 <span className="text-[11px] font-semibold text-[var(--text-muted)]">Map Locations</span>
@@ -339,7 +355,7 @@ export function SearchModal({
             </div>
           )}
 
-          {results && results.guides.length > 0 && (
+          {results && kindFilter === 'all' && results.guides.length > 0 && (
             <div>
               <div className="flex items-center justify-between px-2.5 pb-1.5">
                 <span className="text-[11px] font-semibold text-[var(--text-muted)]">Guides</span>
@@ -368,7 +384,7 @@ export function SearchModal({
             </div>
           )}
 
-          {results && results.missables.length > 0 && (
+          {results && kindFilter === 'all' && results.missables.length > 0 && (
             <div>
               <div className="flex items-center justify-between px-2.5 pb-1.5">
                 <span className="text-[11px] font-semibold text-[var(--text-muted)]">Save Strategy</span>
