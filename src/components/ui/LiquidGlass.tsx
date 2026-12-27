@@ -46,7 +46,13 @@ export function useShellScaleEffect(active: boolean) {
   }, [active]);
 }
 
+let hapticsEnabled = true;
+export function setHapticsEnabled(enabled: boolean) {
+  hapticsEnabled = enabled;
+}
+
 export function triggerHaptic(style: 'light' | 'success' | 'celebrate' = 'light') {
+  if (!hapticsEnabled) return;
   try {
     if (typeof navigator === 'undefined' || !navigator.vibrate) return;
     if (style === 'light') navigator.vibrate(10);

@@ -1223,6 +1223,7 @@
 :root[data-font-size="sm"] { font-size: 14.5px; }
 :root[data-font-size="md"] { font-size: 16px; }
 :root[data-font-size="lg"] { font-size: 17.5px; }
+:root[data-font-size="xl"] { font-size: 19.5px; }
 
 :root[data-high-contrast="true"] {
   --glass-border: rgba(15, 23, 42, 0.36);

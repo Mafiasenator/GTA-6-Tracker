@@ -58,6 +58,7 @@ import { exportStateAsJson } from '../../utils/storage';
 import { CategoryIcon, drawCategoryGlyph, resolveIconCategory } from './categoryIcons';
 import { isPinFound } from '../../utils/countySweep';
 import { heatmapCells } from '../../utils/playPlus';
+import { clusterBadgeRadius, shouldClusterPins } from '../../utils/nextPack';
 import { fileToProofDataUrl } from '../../utils/photo';
 import type { JournalEntry } from '../../types';
 import { isPlatinumFocus, platinumChecklistIds } from '../../utils/focus';
@@ -96,7 +97,6 @@ const ALL_CATEGORIES = Object.keys(PIN_CATEGORY_META) as MapPinCategory[];
 const FILTERS_KEY = 'gta6-map-filters-v3'; // v3: rebuild — first visit safehouses only
 const FAVOURITES_KEY = 'gta6-map-favourites-v1';
 const CAMERA_KEY = 'gta6-map-camera-v1';
-const CLUSTER_MIN_ON_SCREEN = 150;
 const OCEAN_TILE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Crect width='256' height='256' fill='%232f90ae'/%3E%3C/svg%3E";
 const ISLAND_FIT: L.LatLngBoundsExpression = [
@@ -685,7 +685,7 @@ export function MapView(props: MapViewProps) {
         }
       }
 
-      const group = prefs.clustering && onScreen.length >= CLUSTER_MIN_ON_SCREEN;
+      const group = shouldClusterPins(onScreen.length, zoom, prefs.clustering);
       if (group) {
         /* Plain count clusters, no coloured rings. */
         const cell = 56 / Math.pow(2, zoom);
@@ -707,7 +707,7 @@ export function MapView(props: MapViewProps) {
           const cx = list.reduce((s, p) => s + p.x, 0) / list.length;
           const cy = list.reduce((s, p) => s + p.y, 0) / list.length;
           const pt = project(cx, cy);
-          const r = list.length >= 1000 ? 19 : list.length >= 100 ? 16 : list.length >= 20 ? 14 : 12;
+          const r = clusterBadgeRadius(list.length);
           ctx.save();
           ctx.beginPath();
           ctx.arc(pt.x, pt.y + 1.5, r, 0, Math.PI * 2);
@@ -1465,11 +1465,11 @@ export function MapView(props: MapViewProps) {
                   onChange={(v) => updatePrefs({ clustering: v === 'auto' })}
                   explanation={{
                     title: 'Group nearby pins',
-                    meaning: 'Auto merges nearby pins into one numbered circle, but only when 150+ pins are on screen, so zoomed-out views stay readable. Off always draws every pin separately.',
+                    meaning: 'Auto merges nearby pins into one numbered count badge — earlier when zoomed right out, and whenever 150+ pins are on screen — so the map stays readable. The number is how many pins are inside. Off always draws every pin separately.',
                     action: 'Leave Auto on for crowded categories. Tap a numbered circle to zoom into it. Choose Off if you want every pin visible even when zoomed out.',
                   }}
                 />
-                <p className="-mt-1 pb-2 text-[11px] text-white/50">Auto groups pins only when 150+ are on screen.</p>
+                <p className="-mt-1 pb-2 text-[11px] text-white/50">Auto shows count badges when zoomed out or crowded. Tap a badge to zoom in.</p>
               </div>
               <Seg
                 label="County & city names"
