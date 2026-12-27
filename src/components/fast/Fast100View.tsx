@@ -701,10 +701,10 @@ export function Fast100View({
                 action: 'Finished it? Done. Did some? Partial. Not in the mood? Skip — it will come back later.',
               }} />
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex w-full min-w-0 items-center gap-1">
               <button type="button" onClick={stuckOnCategory}
-                className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold text-[var(--text-muted)] underline decoration-dotted underline-offset-4 active:scale-95 transition">
-                I&apos;m stuck — skip {current.task.item.category} this session
+                className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-2xl glass-well px-3 py-2 text-center text-xs font-semibold leading-snug text-[var(--text-muted)] active:scale-95 transition">
+                <span className="min-w-0 break-words">I&apos;m stuck — skip {current.task.item.category} this session</span>
               </button>
               <ExplainInfoButton className="shrink-0" explanation={{
                 title: "I'm stuck",
@@ -713,8 +713,8 @@ export function Fast100View({
               }} />
             </div>
             <button type="button" onClick={muteTypeToday}
-              className="flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold text-[var(--text-muted)] underline decoration-dotted underline-offset-4 active:scale-95 transition">
-              Not {current.task.item.category} today
+              className="flex min-h-[44px] w-full min-w-0 items-center justify-center rounded-2xl glass-well px-3 py-2 text-center text-xs font-semibold leading-snug text-[var(--text-muted)] active:scale-95 transition">
+              <span className="min-w-0 break-words">Not {current.task.item.category} today</span>
             </button>
           </div>
         </GlassCard>

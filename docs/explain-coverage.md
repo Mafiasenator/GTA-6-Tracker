@@ -48,6 +48,11 @@ Header progress, Coach strip, Next stop (Mark done/Map/badges), filters
 (found/total/remaining/%/expand), item rows (type/region/badges + tick/map),
 Show more, loading/empty states.
 
+## County Spotlight (`CountySpotlightView`, `DailySpotlightCard`)
+Tab intro ?, per-county mapped-items ? in expanded card, Home daily
+spotlight ?; county cards (headline/buckets/%/left), type filter chips,
+item rows (tap = Map), Map/Sweep/Share buttons.
+
 ## Map (`MapView`)
 Filters ?, View ?, zoom/fullscreen/pinch/cluster ?, credit (CC BY),
 loading, add-pin/measure banner; filter drawer (search, county, counts,
@@ -77,6 +82,6 @@ delete cloud save (? beside initial button), error message.
 Legal: header, version, every section (disclaimer, attributions, privacy,
 deletion, terms, accessibility). Journal: tabs, New Entry + fields, entries,
 history rows, dual rows, saved guides. AppShell: header ? (screen/search/menu/
-VI/all 6 tabs), menu per-section/group ?, menu stats, Quick Controls, cloud
+VI/all 7 tabs), menu per-section/group ?, menu stats, Quick Controls, cloud
 footer, sync-error/guest notices. SearchModal: header, Recent, examples,
 no-matches, per-section ? (trophies/checklist/locations/guides/saves/sources).

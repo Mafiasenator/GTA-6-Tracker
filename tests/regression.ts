@@ -565,7 +565,7 @@ check(
 check(
   'TC-PWA-01',
   'Swipe tab navigation traverses core tabs and yields to Map panning',
-  SWIPE_TAB_ORDER.length === 6 && resolveSwipeTarget('trophies', -120, 10, 220) === 'sweep' &&
+  SWIPE_TAB_ORDER.length === 7 && resolveSwipeTarget('sweep', -120, 10, 220) === 'spotlight' && resolveSwipeTarget('trophies', -120, 10, 220) === 'sweep' &&
     resolveSwipeTarget('dashboard', -120, 10, 220) === 'fast' &&
     resolveSwipeTarget('fast', -120, 10, 220) === 'checklist' &&
     resolveSwipeTarget('checklist', 120, 10, 220) === 'fast' &&
@@ -685,8 +685,8 @@ check(
 
 check(
   'TC-DSA-07',
-  'Swipe order is the 6 mobile tabs after redundancy merge',
-  SWIPE_TAB_ORDER.length === 6 && !SWIPE_TAB_ORDER.includes('play' as never),
+  'Swipe order is the 7 mobile tabs including County Spotlight',
+  SWIPE_TAB_ORDER.length === 7 && SWIPE_TAB_ORDER.includes('spotlight') && !SWIPE_TAB_ORDER.includes('play' as never),
   `tabs=${SWIPE_TAB_ORDER.join(',')}`
 );
 
