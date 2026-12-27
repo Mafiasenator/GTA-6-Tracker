@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.8 — 2026-12-27
+- Fixed Fast Done button rendering as a huge wrapped circle overlapping Partial: Done is now a full-width single-line pill, with Partial / Map / Skip as equal pills below. Same no-wrap guard added to similar flex buttons.
+
 ## 1.3.7 — 2026-12-27
 - Removed the ETA/estimated-time concept everywhere: Fast chunks are sized by count (Small/Medium/Big), session shows chunks + % only, Coach/Home show progress and chunks done instead of time left or pace. Progress and saved state are unchanged; old saves still load.
 - Fixed Fast Partial not reflecting in the 100% checklist: partial defaults to at least 1 (was 0 for 1-count chunks, so saving did nothing) and writes the checklist count from the latest state immediately.

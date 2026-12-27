@@ -387,8 +387,8 @@ export function DashboardView({
               <div className="h-full rounded-full bg-[var(--accent-secondary)] transition-all" style={{ width: `${ps.percent}%` }} />
             </div>
             <div className="flex gap-2">
-              <button onClick={() => onNavigate('trophies')} className="glass-primary min-h-11 flex-1 px-4 text-sm font-bold">Trophy roadmap</button>
-              <button onClick={() => onNavigate('fast')} className="glass-pill min-h-11 flex-1 px-4 text-sm font-bold">Next trophy chunk</button>
+              <button onClick={() => onNavigate('trophies')} className="glass-primary min-h-11 min-w-0 flex-1 whitespace-nowrap px-3 text-sm font-bold">Trophy roadmap</button>
+              <button onClick={() => onNavigate('fast')} className="glass-pill min-h-11 min-w-0 flex-1 whitespace-nowrap px-3 text-sm font-bold">Next trophy chunk</button>
             </div>
           </section>
         );

@@ -193,7 +193,7 @@ export function CountySweepView(props: Props) {
             </div>
           </div>
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={() => togglePin(next)} className="glass-primary min-h-11 flex-1 px-4 text-sm font-bold">
+            <button type="button" onClick={() => togglePin(next)} className="glass-primary min-h-11 min-w-0 flex-1 whitespace-nowrap px-4 text-sm font-bold">
               Mark done — next
             </button>
             <button type="button" onClick={() => props.onShowOnMap(next.id)} className="glass-pill min-h-11 px-4 text-sm font-bold" aria-label={`Show ${next.title} on map`}>

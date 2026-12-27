@@ -451,37 +451,40 @@ export function Fast100View({
             </div>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="space-y-2">
             <button
               type="button"
               onClick={() => { triggerHaptic('success'); recordAndAdvance(partial ?? current.chunkCount); }}
-              className="flex-1 min-h-[48px] glass-primary inline-flex items-center justify-center gap-1.5 px-3 text-sm font-semibold active:scale-95 transition"
+              className="flex min-h-[52px] w-full min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-full glass-primary px-4 text-base font-bold active:scale-[0.98] transition"
             >
-              <Check className="h-4 w-4" /> {partial !== null ? 'Save partial & next' : 'Done — next task'}
+              <Check className="h-5 w-5 shrink-0" />
+              <span className="whitespace-nowrap">{partial !== null ? 'Save partial & next' : 'Done — next task'}</span>
             </button>
-            {partial === null && current.chunkCount > 1 && (
-              <button type="button" onClick={() => setPartial(Math.max(1, Math.floor(current.chunkCount / 2)))}
-                className="min-h-[48px] glass-pill px-3.5 text-xs font-semibold active:scale-95 transition">
-                Partial
+            <div className="flex items-stretch gap-2">
+              {partial === null && current.chunkCount > 1 && (
+                <button type="button" onClick={() => setPartial(Math.max(1, Math.floor(current.chunkCount / 2)))}
+                  className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full glass-pill px-3 text-sm font-semibold active:scale-95 transition">
+                  Partial
+                </button>
+              )}
+              {current.task.linkedPin && (
+                <button type="button" onClick={() => onShowOnMap(current.task.linkedPin!.id)}
+                  className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full glass-pill px-3 text-sm font-semibold text-[var(--accent-secondary-ink)] active:scale-95 transition"
+                  aria-label={`Open ${current.task.item.name} on map`}>
+                  <MapPin className="h-4 w-4 shrink-0" /> Map
+                </button>
+              )}
+              <button type="button" onClick={skip}
+                className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full glass-pill px-3 text-sm font-semibold text-[var(--text-muted)] active:scale-95 transition"
+                aria-label={`Skip ${current.task.item.name} for now`} title="Skip — snoozes for the next 15 tasks">
+                <BellOff className="h-4 w-4 shrink-0" /> Skip
               </button>
-            )}
-            {current.task.linkedPin && (
-              <button type="button" onClick={() => onShowOnMap(current.task.linkedPin!.id)}
-                className="min-h-[48px] glass-pill inline-flex items-center gap-1.5 px-3.5 text-xs font-semibold text-[var(--accent-secondary-ink)] active:scale-95 transition"
-                aria-label={`Open ${current.task.item.name} on map`}>
-                <MapPin className="h-4 w-4" /> Map
-              </button>
-            )}
-            <button type="button" onClick={skip}
-              className="min-h-[48px] min-w-[48px] glass-pill inline-flex items-center justify-center text-[var(--text-muted)] active:scale-95 transition"
-              aria-label={`Skip ${current.task.item.name} for now`} title="Skip — snoozes for the next 15 tasks">
-              <BellOff className="h-4 w-4" />
-            </button>
-            <ExplainInfoButton className="-mx-2" explanation={{
-              title: 'Done, Partial & Skip',
-              meaning: 'Done ticks the whole chunk and gives you the next task. Partial is for when you only did some of it. Map shows where it is. The bell is Skip: it snoozes this task for the next 15 chunks without ticking anything.',
-              action: 'Finished it? Done. Did some? Partial. Not in the mood? Skip — it will come back later.',
-            }} />
+              <ExplainInfoButton className="shrink-0 self-center" explanation={{
+                title: 'Done, Partial & Skip',
+                meaning: 'Done ticks the whole chunk and gives you the next task. Partial is for when you only did some of it. Map shows where it is. The bell is Skip: it snoozes this task for the next 15 chunks without ticking anything.',
+                action: 'Finished it? Done. Did some? Partial. Not in the mood? Skip — it will come back later.',
+              }} />
+            </div>
           </div>
         </GlassCard>
       )}
