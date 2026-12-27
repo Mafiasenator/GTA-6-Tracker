@@ -27,7 +27,7 @@ import { CHAPTERS } from '../../data/chapters';
 import { findPinIdForChecklist } from '../../data/pinLinks';
 import { TROPHY_MAP } from '../../data/trophies';
 import type { ChecklistCategory, ChecklistItem, RegionTag, TrackerState } from '../../types';
-import { CONFIDENCE_META, formatDuration, formatNumber, MISSABLE_META } from '../../utils/format';
+import { CONFIDENCE_META, formatNumber, MISSABLE_META } from '../../utils/format';
 import { getChecklistItemFraction, type TrackerAnalytics } from '../../utils/progress';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { GlassBadge } from '../common/GlassBadge';
@@ -864,14 +864,13 @@ function ChecklistDetailSheet({
   const pct = Math.round(getChecklistItemFraction(item, current) * 100);
   const step = item.stepSize ?? 1;
   const confMeta = CONFIDENCE_META[item.confidence];
-  const est = formatDuration(item.estimatedMinutes);
 
   return (
     <GlassBottomSheet
       open
       onClose={onClose}
       title={item.name}
-      subtitle={`${item.officialGroup} · ${item.weightPercent}% weight${est ? ` · ${est}` : ''}`}
+      subtitle={`${item.officialGroup} · ${item.weightPercent}% weight`}
       initialSnap="full"
       headerRight={
         <CheckBounce
@@ -884,7 +883,7 @@ function ChecklistDetailSheet({
       <div className="space-y-4 text-xs">
         <Explainable className="block w-full" explanation={{
           title: item.name,
-          meaning: `${item.oneLiner} It sits in the “${item.officialGroup}” section, is worth ${item.weightPercent}% of the total 100%${est ? `, and takes roughly ${est} in total` : ''}. You are at ${formatNumber(current, item.isCurrency)} of ${formatNumber(item.requiredCount, item.isCurrency)} (${pct}%).`,
+          meaning: `${item.oneLiner} It sits in the “${item.officialGroup}” section, is worth ${item.weightPercent}% of the total 100%. You are at ${formatNumber(current, item.isCurrency)} of ${formatNumber(item.requiredCount, item.isCurrency)} (${pct}%).`,
           action: 'Follow “How to Complete” below, and keep the counter updated as you go.',
         }}>
           <span className="block text-sm text-[var(--text-secondary)] leading-relaxed">{item.oneLiner}</span>

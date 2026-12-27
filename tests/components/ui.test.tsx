@@ -96,12 +96,13 @@ describe('Fast100View component', () => {
         analytics={analytics}
         onToggleChecklistComplete={vi.fn()}
         onSetValue={onDone}
-        onSetEstimateOverride={vi.fn()}
         onToggleSnoozeTask={vi.fn()}
         onClearSnoozed={vi.fn()}
         onSetCurrentRegion={vi.fn()}
         onShowOnMap={vi.fn()}
         onJumpToChecklist={vi.fn()}
+        canUndo={false}
+        onUndo={vi.fn()}
       />
     );
     expect(screen.getByText(/DO THIS NEXT/i)).toBeInTheDocument();
@@ -111,5 +112,40 @@ describe('Fast100View component', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close Fast 100% Filters' }));
     fireEvent.click(screen.getByRole('button', { name: /Done — next task/i }));
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Fast Partial syncs to checklist', () => {
+  it('Save partial writes current + partial count via onSetValue', () => {
+    const st = createInitialState();
+    const onSetValue = vi.fn();
+    render(
+      <Fast100View
+        state={st}
+        analytics={computeAnalytics(st)}
+        onToggleChecklistComplete={vi.fn()}
+        onSetValue={onSetValue}
+        onToggleSnoozeTask={vi.fn()}
+        onClearSnoozed={vi.fn()}
+        onSetCurrentRegion={vi.fn()}
+        onShowOnMap={vi.fn()}
+        onJumpToChecklist={vi.fn()}
+        canUndo={false}
+        onUndo={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Partial', exact: true }));
+    // Partial counter shows "done / chunk"; default must be at least 1.
+    const counter = screen.getByText(/^\d+ \/ \d+$/);
+    const [done, chunk] = counter.textContent!.split('/').map((x) => Number(x.trim()));
+    expect(done).toBeGreaterThanOrEqual(1);
+    expect(done).toBeLessThanOrEqual(chunk);
+    fireEvent.click(screen.getByRole('button', { name: /Save partial & next/i }));
+    expect(onSetValue).toHaveBeenCalledTimes(1);
+    const [id, value] = onSetValue.mock.calls[0];
+    expect(typeof id).toBe('string');
+    // Fresh state current is 0, so checklist value must equal partial done.
+    expect(value).toBe(done);
+    expect(value).toBeGreaterThan(0);
   });
 });

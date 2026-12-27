@@ -48,7 +48,6 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     order: 1,
     officialOrder: 1,
     regions: ['Leonida Keys', 'Port Gellhorn', 'Vice City'],
-    estimatedMinutes: 4200,
     relatedTrophyIds: [
       'just-like-paradise',
       'paradise-lost',
@@ -536,7 +535,6 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     order: 15,
     officialOrder: 14,
     regions: ['Statewide'],
-    estimatedMinutes: 600,
     relatedTrophyIds: ['dont-touch-my-deck', 'a-long-road'],
     subItems: [
       { id: 'crd-wrestling', label: 'Backyard Wrestling', detail: '12 cards — Smallest set!', badge: 'Fast', group: 'Novelty & Dancers' },
@@ -844,7 +842,6 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     order: 25,
     officialOrder: 24,
     regions: ['Balsero', 'Kelly County'],
-    estimatedMinutes: 300,
     relatedTrophyIds: ['the-shootist', 'master-of-none', 'a-long-road'],
     subItems: [
       { id: 'sr-g-3pt', label: '3-Point Range', detail: '3 tiers · timed obstacle', group: 'Griffin Shooting Range (18 Golds)' },
@@ -978,7 +975,6 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     order: 29,
     officialOrder: 28,
     regions: ['Vice City', 'Port Gellhorn', 'Statewide'],
-    estimatedMinutes: 240,
     relatedTrophyIds: ['master-of-none', 'a-long-road'],
     confidence: 'confirmed',
     tips: ['Chip away at hoops whenever passing a park during story driving — saves a huge post-game grind.'],
@@ -1008,7 +1004,6 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     order: 30,
     officialOrder: 29,
     regions: ['Leonida Keys', 'Port Gellhorn', 'Vice City', 'Balsero', 'Ambrosia', 'Moreau'],
-    estimatedMinutes: 360,
     relatedTrophyIds: ['top-fun', 'master-of-none', 'a-long-road'],
     subItems: [
       { id: 'tf-1', label: '1. Hamlet', detail: 'Deep Roots, Power Station South, Power Station North' },
@@ -1053,7 +1048,6 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     order: 31,
     officialOrder: 30,
     regions: ['Statewide'],
-    estimatedMinutes: 480,
     relatedTrophyIds: ['cunning-stunts', 'master-of-none', 'a-long-road'],
     confidence: 'confirmed',
     tips: ['With a 97-stunt buffer, skip the tightest bridge flights and repetitive BASE jumps!'],

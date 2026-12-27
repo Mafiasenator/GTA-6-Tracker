@@ -202,7 +202,6 @@ export interface TrophyItem {
   missableNote?: string;
   priority: PriorityLevel;
   order: number;
-  estimatedMinutes?: number;
   targetCount?: number;
   unitLabel?: string;
   confidence: ConfidenceLabel;
@@ -243,7 +242,6 @@ export interface ChecklistItem {
   order: number;
   officialOrder: number;
   regions: RegionTag[];
-  estimatedMinutes?: number;
   difficulty?: TaskDifficulty;
   relatedTrophyIds: string[];
   subItems?: ChecklistSubItem[];
@@ -284,7 +282,6 @@ export interface GuideSection {
   title: string;
   chapter: ChapterId;
   summary: string;
-  estimatedHours?: string;
   steps: string[];
   warnings?: string[];
   tips?: string[];
@@ -399,8 +396,6 @@ export interface TrackerState {
   customPins: MapPin[];
   pinOverrides: Record<string, { x: number; y: number }>;
   hiddenPinIds: string[];
-  /** User-customized estimated completion minutes per checklist item ID (Fast 100% tab). */
-  fastEstimateOverrides?: Record<string, number>;
   /** Snoozed/skipped checklist item IDs hidden from the active Fast 100% queue. */
   snoozedTaskIds?: string[];
   /** Current region/county used to estimate travel overhead in Fast 100%. */

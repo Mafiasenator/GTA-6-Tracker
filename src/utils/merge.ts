@@ -221,10 +221,6 @@ export function mergeTrackerStates(cloud: TrackerState, guest: TrackerState): Tr
     customPins,
     pinOverrides: { ...older.pinOverrides, ...newer.pinOverrides },
     hiddenPinIds: dedupeStrings(cloud.hiddenPinIds, guest.hiddenPinIds),
-    fastEstimateOverrides: {
-      ...(older.fastEstimateOverrides ?? {}),
-      ...(newer.fastEstimateOverrides ?? {}),
-    },
     snoozedTaskIds: dedupeStrings(cloud.snoozedTaskIds ?? [], guest.snoozedTaskIds ?? []),
     fastCurrentRegion: newer.fastCurrentRegion ?? older.fastCurrentRegion ?? 'Leonida Keys',
   };

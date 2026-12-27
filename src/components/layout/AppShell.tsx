@@ -87,7 +87,7 @@ const NAV_ITEMS: {
   icon: typeof LayoutDashboard;
 }[] = [
   { id: 'dashboard', label: 'Overview', shortLabel: 'Home', subtitle: 'Progress & daily highlights', group: 'core', icon: LayoutDashboard },
-  { id: 'fast', label: 'Fast 100%', shortLabel: 'Fast', subtitle: 'Highest % per minute optimizer', group: 'core', icon: Zap },
+  { id: 'fast', label: 'Fast 100%', shortLabel: 'Fast', subtitle: 'One chunk at a time', group: 'core', icon: Zap },
   { id: 'checklist', label: 'Story 100%', shortLabel: '100%', subtitle: '35 weighted completion goals', group: 'core', icon: CheckSquare },
   { id: 'trophies', label: 'Trophies', shortLabel: 'Trophies', subtitle: 'All 55 PS5 trophies', group: 'core', icon: Trophy },
   { id: 'sweep', label: 'County Sweep', shortLabel: 'Sweep', subtitle: 'County-by-county, south to north', group: 'core', icon: Route },
@@ -108,7 +108,7 @@ const MOBILE_TABS: GlassTabItem<NavSection>[] = [
 
 const NAV_EXPLAIN: Record<NavSection, Explanation> = {
   dashboard: { title: 'Home tab', meaning: 'Your overview: overall progress, daily goal, Coach advice and what to do next.', action: 'Start here each session, then tap “What do I do now?” if you are unsure.' },
-  fast: { title: 'Fast tab', meaning: 'Fast gives you one small task at a time, chosen for good progress per minute and mixed up so you do not burn out.', action: 'Do the chunk it shows, tap Done, and it gives you the next one.' },
+  fast: { title: 'Fast tab', meaning: 'Fast gives you one small task at a time, chosen for good progress and mixed up so you do not burn out.', action: 'Do the chunk it shows, tap Done, and it gives you the next one.' },
   checklist: { title: '100% tab', meaning: 'The 35 weighted Story 100% goals. Story counts 77%, world activities 20% and discovery 3%.', action: 'Tick goals here as you finish them, or let Fast choose chunks for you.' },
   trophies: { title: 'Trophy tab', meaning: 'All 55 PS5 trophies, including hidden and missable ones. Platinum unlocks when the other 54 are done.', action: 'Tap a trophy to see how to unlock it. Check missable ones before big story missions.' },
   sweep: { title: 'Sweep tab', meaning: 'Every collectible and activity grouped by county, south to north, so you can clear the map area by area. Main missions are not included.', action: 'Open your current county, do the next stop, and tick items as you find them.' },

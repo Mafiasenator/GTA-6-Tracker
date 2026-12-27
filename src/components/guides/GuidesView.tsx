@@ -164,9 +164,6 @@ export function GuidesView({
                       <GlassBadge tone={tab === 'story_100' ? 'vice' : 'info'}>
                         {section.phaseLabel}
                       </GlassBadge>
-                      {section.estimatedHours && (
-                        <GlassBadge tone="neutral">{section.estimatedHours}</GlassBadge>
-                      )}
                       <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                         {section.steps.length} steps
                       </span>
@@ -194,7 +191,7 @@ export function GuidesView({
                     </button>
                     <ExplainInfoButton explanation={{
                       title: section.title,
-                      meaning: `${section.phaseLabel} chapter${section.estimatedHours ? `, about ${section.estimatedHours}` : ''}, with ${section.steps.length} steps. ${section.summary} The bookmark icon ${bookmarked ? 'means it is saved — tap to unsave' : 'saves it to your Saved list'}.`,
+                      meaning: `${section.phaseLabel} chapter, with ${section.steps.length} steps. ${section.summary} The bookmark icon ${bookmarked ? 'means it is saved — tap to unsave' : 'saves it to your Saved list'}.`,
                       action: 'Tap the chapter to open the full steps, warnings and tips. Tap the bookmark to save or unsave it.',
                     }} />
                   </div>
@@ -240,13 +237,13 @@ export function GuidesView({
           open
           onClose={() => setActiveGuide(null)}
           title={activeGuide.title}
-          subtitle={`${activeGuide.phaseLabel}${activeGuide.estimatedHours ? ` · ${activeGuide.estimatedHours}` : ''}`}
+          subtitle={`${activeGuide.phaseLabel}`}
           initialSnap="full"
           headerRight={
             <span className="inline-flex items-center gap-1">
               <ExplainInfoButton explanation={{
                 title: 'Guide reader',
-                meaning: `Full chapter: ${activeGuide.phaseLabel}${activeGuide.estimatedHours ? `, about ${activeGuide.estimatedHours}` : ''}, ${activeGuide.steps.length} numbered steps, plus warnings, tips, linked checklist and trophy items, and sources.`,
+                meaning: `Full chapter: ${activeGuide.phaseLabel}, ${activeGuide.steps.length} numbered steps, plus warnings, tips, linked checklist and trophy items, and sources.`,
                 action: 'Follow the steps in order. The bookmark icon saves this chapter to your Saved list; swipe down or tap outside to close.',
               }} />
               <button

@@ -1,7 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CHECKLIST_ITEMS } from '../../src/data/checklist';
-import { solveKnapsackSession, type FastTaskEntry } from '../../src/utils/fastQueue';
 import { getKeyboardInset } from '../../src/utils/pwa';
 import { boundedLevenshtein } from '../../src/utils/searchIndex';
 import { sanitizeAndMergeState, sanitizeCustomPins, validateBackupJson } from '../../src/utils/storage';
@@ -73,42 +72,4 @@ describe('fast-check fuzz & property tests', () => {
     );
   });
 
-  it('solveKnapsackSession always obeys budget and never duplicates tasks', () => {
-    fc.assert(
-      fc.property(
-        fc.array(
-          fc.record({
-            mins: fc.integer({ min: 1, max: 90 }),
-            gain: fc.double({ min: 0.1, max: 10, noNaN: true }),
-          }),
-          { maxLength: 18 }
-        ),
-        fc.integer({ min: 0, max: 180 }),
-        (items, budget) => {
-          const entries: FastTaskEntry[] = items.map((it, idx) => ({
-            item: { ...CHECKLIST_ITEMS[0], id: `t-${idx}`, name: `Task ${idx}` },
-            current: 0,
-            remainingFraction: 1,
-            gainPercent: it.gain,
-            totalEstMinutes: it.mins,
-            isUserOverride: false,
-            baseRemainingMinutes: it.mins,
-            travelMinutes: 0,
-            effectiveMinutes: it.mins,
-            roi: it.gain / it.mins,
-            difficulty: 'easy',
-            tags: [],
-            primaryRegion: 'Vice City',
-            linkedPin: null,
-          }));
-          const plan = solveKnapsackSession(entries, budget, 'Vice City');
-          expect(plan.totalMinutes).toBeLessThanOrEqual(budget);
-          expect(plan.totalGainPercent).toBeGreaterThanOrEqual(0);
-          const ids = new Set(plan.orderedTasks.map((t) => t.item.id));
-          expect(ids.size).toBe(plan.orderedTasks.length);
-        }
-      ),
-      { numRuns: 100 }
-    );
-  });
 });

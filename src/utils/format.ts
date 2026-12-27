@@ -44,13 +44,6 @@ export function formatDateTime(iso?: string): string {
   });
 }
 
-export function formatDuration(minutes?: number): string | null {
-  if (!minutes || minutes <= 0) return null;
-  if (minutes < 60) return `~${minutes}m`;
-  const hrs = Math.round(minutes / 60);
-  return `~${hrs}h`;
-}
-
 export const MISSABLE_META: Record<
   MissableRisk,
   { label: string; shortLabel: string; tone: 'danger' | 'warning' | 'amber' | 'info' | 'success' }

@@ -56,15 +56,12 @@ export interface PlatinumStats {
   total: number;
   remaining: number;
   percent: number;
-  /** Rough remaining playtime from per-trophy estimates, scaled by progress. */
-  etaMinutes: number;
   missableRemaining: number;
 }
 
 export function platinumStats(state: TrackerState): PlatinumStats {
   const nonPlat = TROPHIES.filter((t) => t.id !== PLATINUM_TROPHY_ID);
   let unlocked = 0;
-  let etaMinutes = 0;
   let missableRemaining = 0;
   for (const trophy of nonPlat) {
     const progress = state.trophies[trophy.id];
@@ -73,11 +70,6 @@ export function platinumStats(state: TrackerState): PlatinumStats {
       continue;
     }
     if (trophy.missableRisk !== 'safe_post_game') missableRemaining += 1;
-    const estimate = trophy.estimatedMinutes ?? 60;
-    const target = trophy.targetCount ?? 0;
-    const done = progress?.currentCount ?? 0;
-    const fractionLeft = target > 1 ? Math.max(0, 1 - done / target) : 1;
-    etaMinutes += estimate * fractionLeft;
   }
   const total = nonPlat.length;
   return {
@@ -85,7 +77,6 @@ export function platinumStats(state: TrackerState): PlatinumStats {
     total,
     remaining: total - unlocked,
     percent: total ? Math.round((unlocked / total) * 1000) / 10 : 0,
-    etaMinutes: Math.round(etaMinutes),
     missableRemaining,
   };
 }

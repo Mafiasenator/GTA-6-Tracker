@@ -68,11 +68,11 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await expect(page.getByText(/After that:/i)).toBeVisible();
 
     await page.getByRole('button', { name: /Done — next task/i }).click();
-    await expect(page.getByText(/1 chunks/i)).toBeVisible();
+    await expect(page.getByText(/1 chunks/i).first()).toBeVisible();
 
     await page.reload();
     await expect(page.getByText(/DO THIS NEXT/i)).toBeVisible();
-    await expect(page.getByText(/1 chunks/i)).toBeVisible();
+    await expect(page.getByText(/1 chunks/i).first()).toBeVisible();
   });
 
   test('County Sweep: next stop ticks and syncs', async ({ page }) => {
@@ -164,10 +164,10 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
 
   test('Coach engine: card on Home/Fast, toggle in Settings', async ({ page }) => {
     await prepareGuest(page, 'dark');
-    await expect(page.getByLabel('Coach', { exact: true })).toContainText(/ETA 100%/);
+    await expect(page.getByLabel('Coach', { exact: true })).toContainText(/100% progress/);
     await expect(page.getByLabel('Coach', { exact: true })).toContainText(/Burnout risk/);
     await page.goto('/?tab=fast');
-    await expect(page.getByLabel('Coach', { exact: true })).toContainText(/ETA Platinum/);
+    await expect(page.getByLabel('Coach', { exact: true })).toContainText(/trophies left/);
     await page.goto('/?tab=sweep');
     await expect(page.getByLabel('Coach county focus')).toContainText(/Coach:/);
     await page.goto('/?tab=settings');
@@ -271,6 +271,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     expect(og).toContain('14,159');
     await page.goto('/?tab=settings');
     await expect(page.getByText(/What's new/)).toBeVisible();
-    await expect(page.getByText(/v1\.3\.6/).first()).toBeVisible();
+    await expect(page.getByText(/v1.3.7/).first()).toBeVisible();
   });
 });

@@ -1,34 +1,26 @@
 /*
  * On-device Coach engine — no LLM, no API, no server.
- * Pure rules/statistics over tracker state + locally learned pace.
+ * Pure rules/statistics over tracker state + local chunk history.
  * Runs offline, private: memory lives only in localStorage on this device.
  * Recomputed from state on every tick/skip, so Home/Fast/Sweep/Map
  * priorities always reflect the latest progress.
  */
-import { CHECKLIST_ITEMS } from '../data/checklist';
 import { DEFAULT_MAP_PINS } from '../data/mapPins';
 import { TROPHIES } from '../data/trophies';
 import type { TrackerState } from '../types';
 import { groupPinsByCounty, currentCounty } from './countySweep';
 import { platinumStats, isPlatinumFocus } from './focus';
 import type { ActivityKind, FastHistoryEntry } from './fastScheduler';
-import { updatePace } from './fastScheduler';
-import { getChecklistItemFraction, PLATINUM_TROPHY_ID, type TrackerAnalytics } from './progress';
+import { PLATINUM_TROPHY_ID, type TrackerAnalytics } from './progress';
 
 export interface CoachSkip { itemId: string; category: string; kind: ActivityKind; at: number }
 
 export interface CoachMemory {
   history: FastHistoryEntry[];
   skips: CoachSkip[];
-  /** Learned actual/estimated pace multiplier per checklist category. */
-  paceByCategory: Record<string, number>;
-  paceByKind: Partial<Record<ActivityKind, number>>;
-  sessionMinutesTarget: number;
 }
 
-export const EMPTY_COACH_MEMORY: CoachMemory = {
-  history: [], skips: [], paceByCategory: {}, paceByKind: {}, sessionMinutesTarget: 60,
-};
+export const EMPTY_COACH_MEMORY: CoachMemory = { history: [], skips: [] };
 
 const COACH_KEY = 'coach-engine-v1';
 const LEGACY_FAST_KEY = 'fast-coach-v1';
@@ -37,16 +29,10 @@ export function loadCoachMemory(): CoachMemory {
   try {
     const raw = localStorage.getItem(COACH_KEY);
     if (raw) return { ...EMPTY_COACH_MEMORY, ...(JSON.parse(raw) as Partial<CoachMemory>) };
-    // Seed from the Fast tab's existing local coach state so nothing learned is lost.
     const legacy = localStorage.getItem(LEGACY_FAST_KEY);
     if (legacy) {
-      const parsed = JSON.parse(legacy) as Partial<CoachMemory> & { sessionMinutes?: number };
-      return {
-        ...EMPTY_COACH_MEMORY,
-        history: parsed.history ?? [],
-        paceByKind: parsed.paceByKind ?? {},
-        sessionMinutesTarget: parsed.sessionMinutes ?? 60,
-      };
+      const parsed = JSON.parse(legacy) as Partial<CoachMemory>;
+      return { ...EMPTY_COACH_MEMORY, history: parsed.history ?? [] };
     }
   } catch { /* private mode / corrupt */ }
   return EMPTY_COACH_MEMORY;
@@ -56,25 +42,9 @@ export function saveCoachMemory(memory: CoachMemory): void {
   try { localStorage.setItem(COACH_KEY, JSON.stringify(memory)); } catch { /* private mode */ }
 }
 
-/** Pure: record a completed chunk; learn pace for its category + kind. */
-export function recordCoachCompletion(
-  memory: CoachMemory,
-  entry: FastHistoryEntry,
-  actualMinutes?: number,
-  estimatedMinutes?: number,
-): CoachMemory {
-  const learn = actualMinutes !== undefined && estimatedMinutes !== undefined
-    && actualMinutes > 2 && estimatedMinutes > 0;
-  return {
-    ...memory,
-    history: [...memory.history.slice(-49), entry],
-    paceByCategory: learn
-      ? { ...memory.paceByCategory, [entry.category]: updatePace(memory.paceByCategory[entry.category] ?? 1, actualMinutes, estimatedMinutes) }
-      : memory.paceByCategory,
-    paceByKind: learn
-      ? { ...memory.paceByKind, [entry.kind]: updatePace(memory.paceByKind[entry.kind] ?? 1, actualMinutes, estimatedMinutes) }
-      : memory.paceByKind,
-  };
+/** Pure: record a completed chunk. */
+export function recordCoachCompletion(memory: CoachMemory, entry: FastHistoryEntry): CoachMemory {
+  return { ...memory, history: [...memory.history.slice(-49), entry] };
 }
 
 export function recordCoachSkip(memory: CoachMemory, skip: CoachSkip): CoachMemory {
@@ -90,11 +60,8 @@ export interface CoachAnalysis {
   completionPercent: number;
   platinumPercent: number;
   trophiesRemaining: number;
-  /** Remaining playtime at learned pace. */
-  eta100Minutes: number;
-  etaPlatinumMinutes: number;
-  /** Observed % gained per hour from completed chunks (null until history exists). */
-  pacePercentPerHour: number | null;
+  chunksDone: number;
+  sessionGainPercent: number;
   fatigueScore: number; // 0 fresh … 100 burnt out
   fatigueLevel: 'fresh' | 'steady' | 'tired' | 'burnout-risk';
   fatigueReason: string;
@@ -102,7 +69,7 @@ export interface CoachAnalysis {
   recommendedIntensity: 'chill' | 'balanced' | 'grind';
   countyFocus: { name: string; percent: number; remaining: number } | null;
   trophyClose: { name: string; left: number; target: number } | null;
-  sessionPlan: { minutes: number; projectedGainPercent: number; summary: string };
+  sessionPlan: { summary: string };
   alerts: CoachAlert[];
   headline: string;
 }
@@ -118,7 +85,7 @@ export function fatigueFromHistory(history: FastHistoryEntry[], skips: CoachSkip
   let score = 0;
   recent.forEach((h, i) => {
     const decay = Math.pow(0.75, recent.length - 1 - i);
-    score += h.minutes * KIND_FATIGUE_WEIGHT[h.kind] * decay * 0.55;
+    score += KIND_FATIGUE_WEIGHT[h.kind] * decay * 9;
   });
   // Same kind back-to-back is the classic burnout pattern.
   let streak = 0;
@@ -130,7 +97,7 @@ export function fatigueFromHistory(history: FastHistoryEntry[], skips: CoachSkip
   score += Math.min(24, recentSkips * 8);
   score = Math.round(Math.max(0, Math.min(100, score)));
   const reason = score >= 70
-    ? 'Long same-kind streak — rotating to a lighter kind and shorter chunks.'
+    ? 'Long same-kind streak — rotating to a lighter kind and smaller chunks.'
     : score >= 45
       ? 'Burnout risk building — mixing kinds and easing chunk size.'
       : recentSkips >= 2
@@ -148,25 +115,6 @@ export function analyseCoach(
   const enabled = state.settings.coachEnabled !== false;
   const platinumFocus = isPlatinumFocus(state);
   const ps = platinumStats(state);
-
-  // Remaining 100% time: per-item estimate × fraction left × learned category pace.
-  let eta100 = 0;
-  for (const item of CHECKLIST_ITEMS) {
-    const cur = state.checklist[item.id]?.current ?? 0;
-    if (state.checklist[item.id]?.completed || cur >= item.requiredCount) continue;
-    const fracLeft = 1 - getChecklistItemFraction(item, cur);
-    const pace = memory.paceByCategory[item.category] ?? 1;
-    eta100 += (item.estimatedMinutes ?? 90) * fracLeft * pace;
-  }
-  const avgPace = Object.values(memory.paceByCategory);
-  const paceFactor = avgPace.length ? avgPace.reduce((a, b) => a + b, 0) / avgPace.length : 1;
-  const etaPlatinum = ps.etaMinutes * paceFactor;
-
-  const histMinutes = memory.history.reduce((s, h) => s + h.minutes, 0);
-  const histGain = memory.history.reduce((s, h) => s + h.gainPercent, 0);
-  const pacePercentPerHour = histMinutes >= 20 && histGain > 0
-    ? Math.round((histGain / histMinutes) * 60 * 100) / 100
-    : null;
 
   const { score: fatigueScore, reason: fatigueReason } = fatigueFromHistory(memory.history, memory.skips, now);
   const fatigueLevel = fatigueScore >= 70 ? 'burnout-risk'
@@ -209,31 +157,25 @@ export function analyseCoach(
   if (trophyClose) {
     alerts.push({
       id: 'trophy-close', tone: 'opportunity', title: `Trophy close: ${trophyClose.name}`,
-      detail: `${trophyClose.left} of ${trophyClose.target} left — a short chunk could unlock it.`,
+      detail: `${trophyClose.left} of ${trophyClose.target} left — one chunk could unlock it.`,
     });
   }
   const last3 = memory.history.slice(-3);
   if (last3.length === 3 && last3.every((h) => h.kind === last3[0].kind)) {
     alerts.push({
       id: 'inefficient-grind', tone: 'warning', title: 'Inefficient grind pattern',
-      detail: `Last 3 chunks were all ${last3[0].kind}. Coach is rotating kind to protect pace.`,
+      detail: `Last 3 chunks were all ${last3[0].kind}. Coach is rotating kind to keep it fresh.`,
     });
   }
   if (fatigueLevel === 'burnout-risk') {
     alerts.push({
       id: 'burnout', tone: 'warning', title: 'Burnout risk',
-      detail: 'Shorter, lighter chunks until fatigue drops — or take a break; progress is saved.',
+      detail: 'Smaller, lighter chunks until fatigue drops — or take a break; progress is saved.',
     });
   }
 
-  const sessionMinutes = memory.sessionMinutesTarget || 60;
-  const projectedGainPercent = pacePercentPerHour !== null
-    ? Math.round(pacePercentPerHour * (sessionMinutes / 60) * 100) / 100
-    : Math.round(Math.min(100 - analytics.story100WeightedPercent, sessionMinutes / 60 * 0.6) * 100) / 100;
   const sessionPlan = {
-    minutes: sessionMinutes,
-    projectedGainPercent,
-    summary: `${sessionMinutes} min today → ~+${projectedGainPercent.toFixed(2)}%`
+    summary: 'One chunk at a time'
       + (countyFocus ? `, sweeping ${countyFocus.name}` : '')
       + (platinumFocus ? ', trophy chunks first' : ', mixed kinds'),
   };
@@ -253,9 +195,9 @@ export function analyseCoach(
     completionPercent: analytics.story100WeightedPercent,
     platinumPercent: ps.percent,
     trophiesRemaining: ps.remaining,
-    eta100Minutes: Math.round(eta100),
-    etaPlatinumMinutes: Math.round(etaPlatinum),
-    pacePercentPerHour, fatigueScore, fatigueLevel, fatigueReason, recommendedIntensity,
+    chunksDone: memory.history.length,
+    sessionGainPercent: Math.round(memory.history.reduce((sum, h) => sum + h.gainPercent, 0) * 100) / 100,
+    fatigueScore, fatigueLevel, fatigueReason, recommendedIntensity,
     countyFocus, trophyClose, sessionPlan, alerts: alerts.slice(0, 4), headline,
   };
 }

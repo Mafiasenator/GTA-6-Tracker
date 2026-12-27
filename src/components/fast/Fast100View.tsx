@@ -1,20 +1,20 @@
 /*
  * Fast tab — one-task-at-a-time coach.
  * Breaks big checklist requirements into small chunks, mixes activity kinds
- * to avoid burnout, shows realistic time ranges, and dynamically assigns the
+ * to avoid burnout, and dynamically assigns the
  * next chunk after Done / Skip / Partial. Progress syncs to checklist counts.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  BellOff, Check, Clock, MapPin, Minus, Plus, RotateCcw, SlidersHorizontal, Smartphone, Sparkles, Undo2, Zap,
+  BellOff, Check, MapPin, Minus, Plus, RotateCcw, SlidersHorizontal, Smartphone, Sparkles, Undo2, Zap,
 } from 'lucide-react';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
 import { DEFAULT_MAP_PINS } from '../../data/mapPins';
 import type { RegionTag, TrackerState } from '../../types';
-import { buildFastTaskQueue, formatMinutesCompact } from '../../utils/fastQueue';
+import { buildFastTaskQueue } from '../../utils/fastQueue';
 import {
-  pickNextChunk, skipCooldownUntil, updatePace,
-  type ActivityKind, type FastHistoryEntry, type FastIntensity, type FastSkipRecord,
+  pickNextChunk, skipCooldownUntil,
+  type FastHistoryEntry, type FastIntensity, type FastSkipRecord,
 } from '../../utils/fastScheduler';
 import type { TrackerAnalytics } from '../../utils/progress';
 import { isPlatinumFocus, platinumChecklistIds, platinumStats } from '../../utils/focus';
@@ -33,7 +33,6 @@ interface Fast100ViewProps {
   analytics: TrackerAnalytics;
   onToggleChecklistComplete: (id: string) => void;
   onSetValue: (id: string, value: number) => void;
-  onSetEstimateOverride: (id: string, minutes: number | null) => void;
   onToggleSnoozeTask: (id: string) => void;
   onClearSnoozed: () => void;
   onSetCurrentRegion: (region: RegionTag) => void;
@@ -51,9 +50,7 @@ interface CoachState {
   cooldownUntil: Record<string, number>;
   recentSkips: FastSkipRecord[];
   step: number;
-  paceByKind: Partial<Record<ActivityKind, number>>;
   intensity: FastIntensity;
-  sessionMinutes: number;
   sessionGain: number;
   sessionChunks: number;
   excludeCars: boolean;
@@ -63,8 +60,8 @@ interface CoachState {
 }
 
 const DEFAULT_COACH: CoachState = {
-  history: [], cooldownUntil: {}, recentSkips: [], step: 0, paceByKind: {},
-  intensity: 'balanced', sessionMinutes: 60, sessionGain: 0, sessionChunks: 0,
+  history: [], cooldownUntil: {}, recentSkips: [], step: 0,
+  intensity: 'balanced', sessionGain: 0, sessionChunks: 0,
   excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false,
 };
 
@@ -85,8 +82,8 @@ export function Fast100View({
   const [memory, setMemory] = useState<CoachMemory>(loadCoachMemory);
   const coachEnabled = state.settings.coachEnabled !== false;
   const analysis = useMemo(
-    () => analyseCoach(state, analytics, { ...memory, sessionMinutesTarget: coach.sessionMinutes }),
-    [state, analytics, memory, coach.sessionMinutes],
+    () => analyseCoach(state, analytics, memory),
+    [state, analytics, memory],
   );
   // Burnout protection: tired/burnout-risk forces chill chunk sizing.
   const effectiveIntensity: FastIntensity = coachEnabled && analysis.fatigueScore >= 45 ? 'chill' : coach.intensity;
@@ -100,7 +97,6 @@ export function Fast100View({
     return () => { void lock?.release().catch(() => undefined); };
   }, [wakeLocked]);
   const [partial, setPartial] = useState<number | null>(null);
-  const shownAtRef = useRef<number>(Date.now());
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(coach)); } catch { /* private mode */ }
@@ -122,10 +118,8 @@ export function Fast100View({
       currentChapterOnly: false,
       spoilerSafe: state.settings.spoilerFree,
       snoozedIds,
-      overrides: state.fastEstimateOverrides,
     }),
-    [state.checklist, state.settings.currentChapter, state.settings.spoilerFree, state.fastEstimateOverrides,
-     currentRegion, coach.excludeCars, coach.excludeHunting, coach.excludeWeapons, coach.excludeMainStory, snoozedIds],
+    [state.checklist, state.settings.currentChapter, state.settings.spoilerFree, currentRegion, coach.excludeCars, coach.excludeHunting, coach.excludeWeapons, coach.excludeMainStory, snoozedIds],
   );
 
   const platinum = isPlatinumFocus(state);
@@ -136,8 +130,8 @@ export function Fast100View({
 
   const current = useMemo(
     () => pickNextChunk(tasks, {
-      intensity: effectiveIntensity, history: coach.history, paceByCategory: coachEnabled ? memory.paceByCategory : undefined,
-      cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step, paceByKind: coach.paceByKind,
+      intensity: effectiveIntensity, history: coach.history,
+      cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step,
       platinumIds,
     }),
     [tasks, coach, platinumIds, memory, effectiveIntensity, coachEnabled],
@@ -147,40 +141,37 @@ export function Fast100View({
     if (!current) return null;
     const hypothetical: FastHistoryEntry = {
       itemId: current.task.item.id, category: current.task.item.category, kind: current.kind,
-      minutes: current.estimateMid, gainPercent: current.gainPercent, at: Date.now(),
+      gainPercent: current.gainPercent, at: Date.now(),
     };
     return pickNextChunk(tasks, {
-      intensity: effectiveIntensity, history: [...coach.history, hypothetical], paceByCategory: coachEnabled ? memory.paceByCategory : undefined,
+      intensity: effectiveIntensity, history: [...coach.history, hypothetical],
       cooldownUntil: coach.cooldownUntil, recentSkips: coach.recentSkips, step: coach.step + 1,
-      paceByKind: coach.paceByKind, excludeItemId: current.task.item.id, platinumIds,
+      excludeItemId: current.task.item.id, platinumIds,
     });
   }, [tasks, coach, current, platinumIds]);
 
-  useEffect(() => { shownAtRef.current = Date.now(); setPartial(null); }, [current?.task.item.id, coach.step]);
+  useEffect(() => { setPartial(null); }, [current?.task.item.id, coach.step]);
 
   const platStats = platinum ? platinumStats(state) : null;
   const currentPct = platStats ? platStats.percent : analytics.story100WeightedPercent;
-  const sessionMinutesDone = coach.history.reduce((s, h) => s + h.minutes, 0);
 
   const recordAndAdvance = (doneCount: number) => {
     if (!current) return;
     const item = current.task.item;
-    const actualMinutes = Math.min(180, Math.max(1, (Date.now() - shownAtRef.current) / 60000));
-    // Only learn pace when the user plausibly spent time on it (>2 min on card).
-    const learn = actualMinutes > 2 && doneCount > 0;
+    // Partial/Done both write the checklist count immediately (absolute
+    // value from the latest checklist state, not the chunk snapshot), so
+    // the 100% checklist and % reflect it straight away.
     if (doneCount > 0) {
-      onSetValue(item.id, Math.min(item.requiredCount, current.task.current + doneCount));
-    }
-    if (doneCount > 0) {
+      const latest = state.checklist[item.id]?.current ?? current.task.current;
+      onSetValue(item.id, Math.min(item.requiredCount, latest + doneCount));
       const entry = {
         itemId: item.id, category: item.category, kind: current.kind,
-        minutes: current.estimateMid,
         gainPercent: item.weightPercent * (doneCount / item.requiredCount),
         at: Date.now(),
       };
       setMemory((m) => {
-        const next = recordCoachCompletion(m, entry, learn ? actualMinutes : undefined, current.estimateMid);
-        saveCoachMemory({ ...next, sessionMinutesTarget: coach.sessionMinutes });
+        const next = recordCoachCompletion(m, entry);
+        saveCoachMemory(next);
         return next;
       });
     }
@@ -192,14 +183,10 @@ export function Fast100View({
       history: doneCount > 0
         ? [...c.history.slice(-29), {
             itemId: item.id, category: item.category, kind: current.kind,
-            minutes: current.estimateMid,
             gainPercent: item.weightPercent * (doneCount / item.requiredCount),
             at: Date.now(),
           }]
         : c.history,
-      paceByKind: learn
-        ? { ...c.paceByKind, [current.kind]: updatePace(c.paceByKind[current.kind] ?? 1, actualMinutes, current.estimateMid) }
-        : c.paceByKind,
     }));
   };
 
@@ -263,13 +250,13 @@ export function Fast100View({
               </Explainable>
             </div>
             <Explainable className="block w-full px-0.5 text-[11px] text-[var(--text-muted)] tabular-nums" explanation={{
-              title: platStats ? 'Platinum session' : 'Session time',
+              title: platStats ? 'Platinum session' : 'Session',
               meaning: platStats
-                ? `Platinum focus is on: ${platStats.remaining} trophies left, about ${formatMinutesCompact(platStats.etaMinutes)} at your pace. Fast gives one trophy chunk at a time, mixed to avoid burnout.`
-                : `About ${formatMinutesCompact(sessionMinutesDone)} of your ${formatMinutesCompact(coach.sessionMinutes)} session used, based on chunk estimates. Fast gives one chunk at a time, mixed to avoid burnout.`,
-              action: 'Change session length in Filters. Stopping early is fine — progress is saved.',
+                ? `Platinum focus is on: ${platStats.remaining} trophies left. Fast gives one trophy chunk at a time, mixed to avoid burnout.`
+                : `${coach.sessionChunks} chunks done this session for +${coach.sessionGain.toFixed(2)}%. Fast gives one chunk at a time, mixed to avoid burnout.`,
+              action: 'Stopping early is fine — progress is saved.',
             }}>
-              {platStats ? `Platinum focus · ${platStats.remaining} trophies left · ~${formatMinutesCompact(platStats.etaMinutes)} to Platinum` : `~${formatMinutesCompact(sessionMinutesDone)} of ${formatMinutesCompact(coach.sessionMinutes)} session`} · one chunk at a time, mixed to avoid burnout
+              {platStats ? `Platinum focus · ${platStats.remaining} trophies left` : `${coach.sessionChunks} chunks · +${coach.sessionGain.toFixed(2)}% this session`} · one chunk at a time, mixed to avoid burnout
             </Explainable>
           </div>
         </div>
@@ -284,7 +271,7 @@ export function Fast100View({
           <select
             value={currentRegion}
             onChange={(e) => onSetCurrentRegion(e.target.value as RegionTag)}
-            aria-label="Current region for travel time"
+            aria-label="Current region"
             className="w-full bg-transparent text-[11px] font-semibold outline-none truncate"
           >
             {REGIONS.map((r) => <option key={r} value={r}>From: {r}</option>)}
@@ -292,8 +279,8 @@ export function Fast100View({
         </label>
         <ExplainInfoButton className="-mx-2.5" explanation={{
           title: 'From: county',
-          meaning: `Tell Fast where you are in the game (now: ${currentRegion}). It uses this to estimate travel time and prefer nearby tasks.`,
-          action: 'Tap the county name and pick where you actually are. Wrong county only makes time estimates a bit off.',
+          meaning: `Tell Fast where you are in the game (now: ${currentRegion}). It prefers tasks nearby.`,
+          action: 'Tap the county name and pick where you actually are.',
         }} />
         </div>
         <div className="flex items-center gap-2">
@@ -306,7 +293,7 @@ export function Fast100View({
         </button>
         <ExplainInfoButton className="-mx-2.5" explanation={{
           title: 'Fast Filters',
-          meaning: 'Session length, chunk size (Chill / Balanced / Grind), and things to exclude like cars, hunting, weapons or main story.',
+          meaning: 'Chunk size (Small / Medium / Big), and things to exclude like cars, hunting, weapons or main story.',
           action: 'Tap Filters to change them. Excluded things are never assigned until you turn them back on.',
         }} />
         <button type="button" onClick={() => setWakeLocked((v) => !v)} aria-pressed={wakeLocked}
@@ -375,7 +362,7 @@ export function Fast100View({
             </Explainable>
             <ExplainInfoButton className="-my-2" explanation={{
               title: 'Next chunk',
-              meaning: `One small piece of a bigger requirement: ${current.label}, about ${current.estimateLow}–${current.estimateHigh} minutes for +${current.gainPercent.toFixed(2)}%. You do not need to finish the whole category.`,
+              meaning: `One small piece of a bigger requirement: ${current.label}, for +${current.gainPercent.toFixed(2)}%. You do not need to finish the whole category.`,
               action: '“Done — next task” ticks the whole chunk. “Partial” lets you enter how much you did, then “Save partial & next”. “Map” shows its pins. The bell skips it for the next 15 tasks (Skip). Tapping the title opens the checklist item.',
             }} />
           </div>
@@ -397,13 +384,13 @@ export function Fast100View({
             <Explainable className="rounded-full bg-[var(--accent-soft-primary)] px-2 py-0.5 text-[var(--accent-primary-ink)] tabular-nums" explanation={{
               title: 'Completion you gain',
               meaning: `Finishing this chunk adds +${current.gainPercent.toFixed(2)}% to your story completion.`,
-              action: 'Higher is not always better — Fast balances gain, time and variety so you do not burn out.',
+              action: 'Higher is not always better — Fast balances gain and variety so you do not burn out.',
             }}>+{current.gainPercent.toFixed(2)}%</Explainable>
-            <Explainable className="inline-flex items-center gap-1 rounded-full glass-well px-2 py-0.5 tabular-nums" explanation={{
-              title: 'Time estimate',
-              meaning: `About ${current.estimateLow}–${current.estimateHigh} minutes, including travel and setup. It learns your pace, so it gets more accurate over time.`,
-              action: 'Short on time? Skip it, or set session length to 30m in Filters.',
-            }}><Clock className="h-3 w-3" /> ~{current.estimateLow}–{current.estimateHigh} min</Explainable>
+            <Explainable className="rounded-full glass-well px-2 py-0.5 tabular-nums" explanation={{
+              title: 'Chunk size',
+              meaning: `This chunk is ${current.chunkCount.toLocaleString()} ${current.task.item.unit}. Change chunk size in Filters (Small / Medium / Big).`,
+              action: 'Too big? Skip it, or set chunk size to Small in Filters.',
+            }}>{current.chunkCount.toLocaleString()} {current.task.item.unit}</Explainable>
             <Explainable className="rounded-full glass-well px-2 py-0.5 text-[var(--text-muted)]" explanation={{
               title: 'Where it is',
               meaning: `This chunk is mainly in ${current.task.primaryRegion}.`,
@@ -429,7 +416,7 @@ export function Fast100View({
                 <li key={r}>
                   <Explainable className="flex w-full items-start gap-1.5" explanation={{
                     title: 'Why this chunk?',
-                    meaning: `Fast picked this chunk partly because: ${r} It balances progress per minute, travel, variety and burnout risk.`,
+                    meaning: `Fast picked this chunk partly because: ${r} It balances gain, nearby tasks, variety and burnout risk.`,
                     action: 'Trust it and do the chunk, or tap the bell to skip it for the next 15 tasks.',
                   }}>
                     <Sparkles className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[var(--accent-secondary-ink)]" /> <span>{r}</span>
@@ -472,8 +459,8 @@ export function Fast100View({
             >
               <Check className="h-4 w-4" /> {partial !== null ? 'Save partial & next' : 'Done — next task'}
             </button>
-            {partial === null && (
-              <button type="button" onClick={() => setPartial(Math.floor(current.chunkCount / 2))}
+            {partial === null && current.chunkCount > 1 && (
+              <button type="button" onClick={() => setPartial(Math.max(1, Math.floor(current.chunkCount / 2)))}
                 className="min-h-[48px] glass-pill px-3.5 text-xs font-semibold active:scale-95 transition">
                 Partial
               </button>
@@ -506,7 +493,7 @@ export function Fast100View({
           action: 'Ignore it for now — just do the current chunk. It is only there so nothing surprises you.',
         }}>
           <span className="font-semibold text-[var(--text-secondary)]">After that: </span>
-          {nextPreview.label} · ~{nextPreview.estimateLow}–{nextPreview.estimateHigh} min
+          {nextPreview.label} · +{nextPreview.gainPercent.toFixed(2)}%
         </Explainable>
       )}
 
@@ -521,31 +508,18 @@ export function Fast100View({
         }} />
       </div>
 
-      <GlassBottomSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Fast 100% Filters" subtitle="Session, intensity & exclusions" initialSnap="full">
+      <GlassBottomSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Fast 100% Filters" subtitle="Chunk size & exclusions" initialSnap="full">
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Session length
-              <ExplainInfoButton className="-my-2" explanation={{
-                title: 'Session length',
-                meaning: 'How long you plan to play: 30 minutes, 1 hour or 2 hours. Fast uses it to size chunks and pace the session.',
-                action: 'Pick the closest one. You can stop earlier anytime.',
-              }} />
-            </span>
-            <GlassSegmentedControl fullWidth ariaLabel="Session length"
-              options={[{ value: '30', label: '30m' }, { value: '60', label: '1h' }, { value: '120', label: '2h' }]}
-              value={String(coach.sessionMinutes)}
-              onChange={(v) => setCoach((c) => ({ ...c, sessionMinutes: Number(v) }))} />
-          </div>
-          <div className="space-y-1.5">
-            <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Intensity (chunk size)
+            <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Chunk size
               <ExplainInfoButton className="-my-2" explanation={{
                 title: 'Intensity',
-                meaning: 'Chill gives small, easy chunks. Balanced is the normal mix. Grind gives bigger chunks for faster progress. If burnout risk gets high, Fast temporarily forces Chill.',
-                action: 'Pick Chill on tired days, Grind when you want to push.',
+                meaning: 'Small gives little chunks, Medium is the normal mix, Big gives larger chunks. If burnout risk gets high, Fast temporarily forces Small.',
+                action: 'Pick Small on tired days, Big when you want to push.',
               }} />
             </span>
-            <GlassSegmentedControl fullWidth ariaLabel="Intensity"
-              options={[{ value: 'chill', label: 'Chill' }, { value: 'balanced', label: 'Balanced' }, { value: 'grind', label: 'Grind' }]}
+            <GlassSegmentedControl fullWidth ariaLabel="Chunk size"
+              options={[{ value: 'chill', label: 'Small' }, { value: 'balanced', label: 'Medium' }, { value: 'grind', label: 'Big' }]}
               value={coach.intensity}
               onChange={(v) => setCoach((c) => ({ ...c, intensity: v as FastIntensity }))} />
           </div>
@@ -565,13 +539,11 @@ export function Fast100View({
           </div>
           </div>
           <Explainable className="block w-full text-[11px] text-[var(--text-muted)] leading-relaxed" explanation={{
-            title: 'How estimates work',
-            meaning: 'Time ranges cover one chunk including travel and setup. They adjust to your actual pace over time, big requirements are split into chunks, and kinds rotate so you never grind one thing back-to-back.',
-            action: 'Nothing to set here — just finish chunks and estimates get personal.',
+            title: 'How chunks work',
+            meaning: 'Big requirements are split into chunks, and kinds rotate so you never grind one thing back-to-back.',
+            action: 'Nothing to set here — just finish chunks.',
           }}>
-            Estimates are ranges for one chunk (travel + setup included), recalibrated per unit and
-            adjusted by your actual pace over time. Big requirements are split; kinds rotate so you
-            never grind one thing back-to-back.
+            Big requirements are split into chunks; kinds rotate so you never grind one thing back-to-back.
           </Explainable>
         </div>
       </GlassBottomSheet>

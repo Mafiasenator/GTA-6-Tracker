@@ -2,12 +2,10 @@ import { useMemo } from 'react';
 import { AlertTriangle, BrainCircuit, Compass, Sparkles } from 'lucide-react';
 import type { NavSection, TrackerState } from '../../types';
 import { analyseCoach, loadCoachMemory } from '../../utils/coach';
-import { formatMinutesCompact } from '../../utils/fastQueue';
 import type { TrackerAnalytics } from '../../utils/progress';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 
-/** On-device Coach card: live analysis, ETA, fatigue, alerts, session plan.
- *  No LLM/API — pure local rules over tracker state + learned pace. */
+/** On-device Coach card: live analysis, fatigue, alerts, session plan. */
 export function CoachCard({
   state, analytics, onNavigate, compact = false,
 }: {
@@ -28,14 +26,14 @@ export function CoachCard({
         <div className="min-w-0">
           <Explainable className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary-ink)]" explanation={{
             title: 'Coach · on-device',
-            meaning: 'The Coach analyses your progress, pace, county and burnout risk with rules that run entirely on this device. It is not a chatbot and sends nothing anywhere.',
+            meaning: 'The Coach analyses your progress, county and burnout risk with rules that run entirely on this device. It is not a chatbot and sends nothing anywhere.',
             action: 'Follow its headline and session plan, or turn Coach off in Settings.',
           }}>
             <BrainCircuit className="h-3.5 w-3.5" /> Coach · on-device
           </Explainable>
           <Explainable className="mt-1 block w-full" explanation={{
             title: 'Coach headline',
-            meaning: `This is the Coach's main advice right now: “${coach.headline}” It looks at your progress, trophies, county, pace and burnout risk, all on this device.`,
+            meaning: `This is the Coach's main advice right now: “${coach.headline}” It looks at your progress, trophies, county and burnout risk, all on this device.`,
             action: 'Follow the plan below it, or tap “Do next chunk” and just do the one task Fast gives you.',
           }}>
             <span className="block text-lg font-bold tracking-tight leading-snug">{coach.headline}</span>
@@ -69,32 +67,30 @@ export function CoachCard({
 
       <div className="grid grid-cols-2 gap-2 text-xs">
         <Explainable className="glass-well rounded-2xl px-3 py-2 w-full" explanation={{
-          title: 'Time left to 100%',
-          meaning: `You are at ${coach.completionPercent.toFixed(1)}% story completion. At your recent pace, the rest takes about ${formatMinutesCompact(coach.eta100Minutes)} of playing. It is an estimate, not a deadline.`,
-          action: 'Ignore it day to day. Just do the next Fast chunk; this number shrinks as you tick things.',
+          title: '100% progress',
+          meaning: `You are at ${coach.completionPercent.toFixed(1)}% story completion.`,
+          action: 'Just do the next Fast chunk; this number grows as you tick things.',
         }}>
-          <span className="block text-[10px] text-[var(--text-muted)]">ETA 100% · {coach.completionPercent.toFixed(1)}%</span>
-          <span className="block font-bold tabular-nums">~{formatMinutesCompact(coach.eta100Minutes)}</span>
+          <span className="block text-[10px] text-[var(--text-muted)]">100% progress</span>
+          <span className="block font-bold tabular-nums">{coach.completionPercent.toFixed(1)}%</span>
         </Explainable>
         <Explainable className="glass-well rounded-2xl px-3 py-2 w-full" explanation={{
-          title: 'Time left to Platinum',
-          meaning: `You have ${coach.trophiesRemaining} trophies left (${coach.platinumPercent.toFixed(1)}% of the way). At your recent pace that is about ${formatMinutesCompact(coach.etaPlatinumMinutes)} of playing.`,
+          title: 'Platinum progress',
+          meaning: `You have ${coach.trophiesRemaining} trophies left (${coach.platinumPercent.toFixed(1)}% of the way).`,
           action: 'Want trophies first? Turn on Platinum focus in Settings and Fast will prioritise trophy tasks.',
         }}>
-          <span className="block text-[10px] text-[var(--text-muted)]">ETA Platinum · {coach.platinumPercent.toFixed(1)}%</span>
-          <span className="block font-bold tabular-nums">~{formatMinutesCompact(coach.etaPlatinumMinutes)} · {coach.trophiesRemaining} left</span>
+          <span className="block text-[10px] text-[var(--text-muted)]">Platinum · {coach.platinumPercent.toFixed(1)}%</span>
+          <span className="block font-bold tabular-nums">{coach.trophiesRemaining} trophies left</span>
         </Explainable>
         {!compact && (
           <>
             <Explainable className="glass-well rounded-2xl px-3 py-2 w-full" explanation={{
-              title: 'Your pace',
-              meaning: 'How much completion you gain per hour of playing, learned from chunks you finish in Fast. It makes the time estimates personal to you.',
-              action: 'Nothing to do. Finish a few Fast chunks and it gets more accurate.',
+              title: 'Chunks done',
+              meaning: 'Fast chunks you have finished, and the completion they added.',
+              action: 'Nothing to do. Keep finishing chunks.',
             }}>
-              <span className="block text-[10px] text-[var(--text-muted)]">Your pace</span>
-              <span className="block font-bold tabular-nums">
-                {coach.pacePercentPerHour !== null ? `${coach.pacePercentPerHour.toFixed(2)}%/hour` : 'Learning…'}
-              </span>
+              <span className="block text-[10px] text-[var(--text-muted)]">Chunks done</span>
+              <span className="block font-bold tabular-nums">{coach.chunksDone} · +{coach.sessionGainPercent.toFixed(2)}%</span>
             </Explainable>
             <Explainable className="glass-well rounded-2xl px-3 py-2 w-full" explanation={{
               title: 'County focus',
