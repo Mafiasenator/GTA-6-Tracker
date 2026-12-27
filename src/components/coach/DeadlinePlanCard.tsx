@@ -1,17 +1,23 @@
 import { AlertTriangle, CalendarClock, Target } from 'lucide-react';
+import type { TrackerState } from '../../types';
+import type { TrackerAnalytics } from '../../utils/progress';
+import type { FastTaskEntry } from '../../utils/fastQueue';
 import type { DeadlinePlan } from '../../utils/deadlinePlan';
-import { todayStatus } from '../../utils/deadlinePlan';
+import { chapterPace, computeDeadlinePlan, todayStatus } from '../../utils/deadlinePlan';
 import type { FastChunk } from '../../utils/fastScheduler';
 import { Explainable } from '../common/Explain';
 import { GlassCard } from '../ui/LiquidGlass';
 
 interface Props {
-  plan: DeadlinePlan;
-  chunksDoneToday: number;
-  gainToday: number;
+  plan?: DeadlinePlan;
+  /** Compute the plan inside (keeps Dashboard's initial bundle lean via lazy). */
+  computeFrom?: { state: TrackerState; analytics: TrackerAnalytics; tasks: FastTaskEntry[] };
+  chunksDoneToday?: number;
+  gainToday?: number;
   /** Today's mixed list (first chunks of the daily quota). */
   dayList?: FastChunk[];
   compact?: boolean;
+  variant?: 'card' | 'pace';
 }
 
 function fmtDate(iso: string): string {
@@ -21,8 +27,24 @@ function fmtDate(iso: string): string {
   });
 }
 
-export function DeadlinePlanCard({ plan, chunksDoneToday, gainToday, dayList = [], compact = false }: Props) {
-  if (!plan.enabled) return null;
+export function DeadlinePlanCard({ plan: planProp, computeFrom, chunksDoneToday = 0, gainToday = 0, dayList = [], compact = false, variant = 'card' }: Props) {
+  const plan = planProp ?? (computeFrom
+    ? computeDeadlinePlan(computeFrom.state, computeFrom.analytics, computeFrom.tasks, 'balanced')
+    : null);
+  if (!plan?.enabled) return null;
+  if (variant === 'pace') {
+    const pace = computeFrom ? chapterPace(computeFrom.state.settings.currentChapter, plan) : [];
+    if (!pace.length) return null;
+    return (
+      <Explainable className="mt-2 block w-full text-xs text-[var(--text-muted)]" explanation={{
+        title: 'Chapter pace for your deadline',
+        meaning: `To hit ${plan.deadlineDate} in ${plan.daysLeft} days, aim to finish: ${pace.map((c) => `${c.chapter === 6 ? 'Post-game cleanup' : `Chapter ${c.chapter}`} by ${c.byDate}`).join(', ')}. It recalculates when you change the date or chapter.`,
+        action: 'If a chapter slips, extend the date in Settings or raise hours per day — daily targets adjust instantly.',
+      }}>
+        🎯 Pace: {pace.map((c) => `${c.chapter === 6 ? 'Post' : `Ch ${c.chapter}`} by ${c.byDate.slice(5)}`).join(' · ')}
+      </Explainable>
+    );
+  }
   const today = todayStatus(plan, chunksDoneToday, gainToday);
   const quotaPct = plan.chunksPerDay
     ? Math.min(100, Math.round((chunksDoneToday / plan.chunksPerDay) * 100))

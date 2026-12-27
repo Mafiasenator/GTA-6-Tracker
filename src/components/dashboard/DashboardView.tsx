@@ -3,7 +3,7 @@
  * FILE: src/components/dashboard/DashboardView.tsx — Liquid Glass Overview
  * ============================================================================
  */
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -35,10 +35,14 @@ import { GlassBadge } from '../common/GlassBadge';
 import { ScrollReveal, useScrollMetrics } from '../common/ScrollReveal';
 import { LiquidProgressRing, triggerHaptic } from '../ui/LiquidGlass';
 import { JournalView } from '../journal/JournalView';
-import { CoachCard } from '../coach/CoachCard';
-import { DeadlinePlanCard } from '../coach/DeadlinePlanCard';
-import { chapterPace, computeDeadlinePlan } from '../../utils/deadlinePlan';
 import { dailySeed } from '../../utils/fastScheduler';
+
+const DeadlinePlanCard = lazy(() =>
+  import('../coach/DeadlinePlanCard').then((m) => ({ default: m.DeadlinePlanCard })),
+);
+const CoachCard = lazy(() =>
+  import('../coach/CoachCard').then((m) => ({ default: m.CoachCard })),
+);
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { dailyGoalState, loadDailyActivity } from '../../utils/dailyGoal';
 import { characterSummary, dailyChallenge, missableWarnings, moneySummary, nearlyDoneItems, trophyProximity } from '../../utils/playPlus';
@@ -106,10 +110,6 @@ export function DashboardView({
   const nextChunkPreview = useMemo(
     () => pickNextChunk(fastTasks, { intensity: 'balanced', history: [], cooldownUntil: {}, recentSkips: [], step: 0 }),
     [fastTasks],
-  );
-  const deadlinePlan = useMemo(
-    () => computeDeadlinePlan(state, analytics, fastTasks, 'balanced'),
-    [state, analytics, fastTasks],
   );
   const todayPlan = (() => {
     try {
@@ -457,9 +457,12 @@ export function DashboardView({
         );
       })()}
 
-      <DeadlinePlanCard plan={deadlinePlan} chunksDoneToday={todayPlan.chunks} gainToday={todayPlan.gain} compact />
+      <Suspense fallback={null}>
+        <DeadlinePlanCard computeFrom={{ state, analytics, tasks: fastTasks }}
+          chunksDoneToday={todayPlan.chunks} gainToday={todayPlan.gain} compact />
+      </Suspense>
 
-      <CoachCard state={state} analytics={analytics} onNavigate={onNavigate} />
+      <Suspense fallback={null}><CoachCard state={state} analytics={analytics} onNavigate={onNavigate} /></Suspense>
 
       {(() => {
         const challenge = dailyChallenge(state);
@@ -817,16 +820,9 @@ export function DashboardView({
                   </li>
                 ))}
               </ol>
-              {deadlinePlan.enabled && chapterPace(state.settings.currentChapter, deadlinePlan).length > 0 && (
-                <Explainable className="mt-2 block w-full text-xs text-[var(--text-muted)]" explanation={{
-                  title: 'Chapter pace for your deadline',
-                  meaning: `To hit ${deadlinePlan.deadlineDate} in ${deadlinePlan.daysLeft} days, aim to finish: ${chapterPace(state.settings.currentChapter, deadlinePlan).map((c) => `${c.chapter === 6 ? 'Post-game cleanup' : `Chapter ${c.chapter}`} by ${c.byDate}`).join(', ')}. It recalculates when you change the date or chapter.`,
-                  action: 'If a chapter slips, extend the date in Settings or raise hours per day — daily targets adjust instantly.',
-                }}>
-                  🎯 Pace: {chapterPace(state.settings.currentChapter, deadlinePlan)
-                    .map((c) => `${c.chapter === 6 ? 'Post' : `Ch ${c.chapter}`} by ${c.byDate.slice(5)}`).join(' · ')}
-                </Explainable>
-              )}
+              <Suspense fallback={null}>
+                <DeadlinePlanCard variant="pace" computeFrom={{ state, analytics, tasks: fastTasks }} />
+              </Suspense>
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-2.5">
