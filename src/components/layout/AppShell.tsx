@@ -34,7 +34,6 @@ import {
   Sun,
   Trophy,
   Route,
-  Sparkles,
   Volume2,
   VolumeX,
   X,
@@ -92,7 +91,6 @@ const NAV_ITEMS: {
   { id: 'checklist', label: 'Story 100%', shortLabel: '100%', subtitle: '35 weighted completion goals', group: 'core', icon: CheckSquare },
   { id: 'trophies', label: 'Trophies', shortLabel: 'Trophies', subtitle: 'All 55 PS5 trophies', group: 'core', icon: Trophy },
   { id: 'sweep', label: 'County Sweep', shortLabel: 'Sweep', subtitle: 'County-by-county, south to north', group: 'core', icon: Route },
-  { id: 'spotlight', label: 'County Spotlight', shortLabel: 'Spot', subtitle: 'Every county, what is hiding there', group: 'explore', icon: Sparkles },
   { id: 'map', label: 'Map', shortLabel: 'Map', subtitle: 'Interactive Leonida atlas', group: 'explore', icon: MapIcon },
   { id: 'guides', label: 'Guides', shortLabel: 'Guides', subtitle: 'Walkthroughs, saves & reference', group: 'explore', icon: BookOpen },
   { id: 'legal', label: 'Legal', shortLabel: 'Legal', subtitle: 'Privacy, licences & info', group: 'system', icon: Scale },
@@ -105,7 +103,6 @@ const MOBILE_TABS: GlassTabItem<NavSection>[] = [
   { id: 'checklist', label: '100%', icon: CheckSquare },
   { id: 'trophies', label: 'Trophy', icon: Trophy },
   { id: 'sweep', label: 'Sweep', icon: Route },
-  { id: 'spotlight', label: 'Spot', icon: Sparkles },
   { id: 'map', label: 'Map', icon: MapIcon },
 ];
 
@@ -115,7 +112,6 @@ const NAV_EXPLAIN: Record<NavSection, Explanation> = {
   checklist: { title: '100% tab', meaning: 'The 35 weighted Story 100% goals. Story counts 77%, world activities 20% and discovery 3%.', action: 'Tick goals here as you finish them, or let Fast choose chunks for you.' },
   trophies: { title: 'Trophy tab', meaning: 'All 55 PS5 trophies, including hidden and missable ones. Platinum unlocks when the other 54 are done.', action: 'Tap a trophy to see how to unlock it. Check missable ones before big story missions.' },
   sweep: { title: 'Sweep tab', meaning: 'Every collectible and activity grouped by county, south to north, so you can clear the map area by area. Main missions are not included.', action: 'Open your current county, do the next stop, and tick items as you find them.' },
-  spotlight: { title: 'Spotlight tab', meaning: 'A map of one county at a time with everything valuable pinned on it: vehicles, robberies, fronts, cards, collectibles and trophy pins, plus your found/left counts. A different county is spotlighted daily.', action: 'Pick a county, filter pin types on the map, tap a pin, then open Full Map or Sweep for that county, or share its card.' },
   map: { title: 'Map tab', meaning: 'The interactive Leonida map with every pin: collectibles, activities, shops and secrets.', action: 'Filter by type, tap a pin for details, and tick it when found.' },
   guides: { title: 'Guides tab', meaning: 'Walkthroughs, the manual-save plan for missable trophies, and reference material.', action: 'Read the save plan before story turning points so nothing is lost.' },
   legal: { title: 'Legal', meaning: 'Privacy, licences and credits. This is an unofficial fan-made tracker, not affiliated with Rockstar Games.', action: 'Nothing to do here unless you want to check how your data is handled.' },
@@ -261,7 +257,7 @@ export function AppShell({
                         meaning: group === 'core'
                           ? 'The completion sections: Home, Fast, 100%, Trophies and Sweep. These are also the first five bottom tabs.'
                           : group === 'explore'
-                            ? 'Explore sections: County Spotlight and the Map (both bottom tabs), plus Guides with walkthroughs and the save plan.'
+                            ? 'Explore sections: the Map (bottom tab), plus Guides with walkthroughs and the save plan.'
                             : 'Library sections: Legal info and Settings for theme, sync and backups.',
                         action: 'Tap a section to open it, or its ? to learn what it does first.',
                       }} />

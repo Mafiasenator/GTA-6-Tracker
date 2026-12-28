@@ -1433,3 +1433,12 @@ textarea:focus-visible {
 @keyframes mapSheetIn { from { transform: translate3d(0,24px,0); opacity: 0; } to { transform: translate3d(0,0,0); opacity: 1; } }
 .map-sheet-in { animation: mapSheetIn 0.24s cubic-bezier(0.32,0.72,0,1); }
 @media (prefers-reduced-motion: reduce) { .map-drawer-in, .map-sheet-in { animation: none; } }
+
+/* ===== Map clean rebuild: flat, square, one accent (original styling) ===== */
+.map-clean { background:#0d1117; }
+.map-clean .map-dark-panel { background:#0d1117; border-right:1px solid rgba(255,255,255,.14); }
+.map-clean .rounded-full,.map-clean .rounded-2xl,.map-clean .rounded-3xl,.map-clean .rounded-xl,.map-clean .rounded-lg,.map-clean .rounded-t-3xl { border-radius:3px !important; }
+.map-clean .map-dark-panel h2,.map-clean .map-dark-panel h3 { text-transform:uppercase; letter-spacing:.14em; }
+.map-clean input,.map-clean select { border-radius:3px !important; background:#161c26 !important; }
+.map-clean .bg-\[\#ffd400\] { background:#ffd400 !important; }
+.map-clean .leaflet-container { background:#1a6f8e; font:inherit; }

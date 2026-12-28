@@ -174,7 +174,7 @@ interface DrawnItem {
 }
 
 const panelBtn =
-  'pointer-events-auto flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-[#141922] px-3.5 text-xs font-bold tracking-wide text-white shadow-[0_4px_16px_rgba(0,0,0,0.35)] active:bg-[#1e2635] disabled:opacity-40';
+  'pointer-events-auto flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-[3px] border border-white/25 bg-[#0d1117]/95 px-3.5 text-[11px] font-black uppercase tracking-[0.14em] text-white active:bg-[#1c2431] disabled:opacity-40';
 
 function Seg<T extends string>({
   label,
@@ -781,7 +781,7 @@ export function MapView(props: MapViewProps) {
       found: boolean,
       selected: boolean,
     ) {
-      const r = zoom < 1 ? 5 : zoom < 2 ? 6.5 : zoom < 3 ? 8 : zoom < 4 ? 9.5 : 11;
+      const r = zoom < 1 ? 4 : zoom < 2 ? 5 : zoom < 3 ? 6.5 : zoom < 4 ? 7.5 : 9;
       const dim = found && prefs.foundMode === 'dim';
       const tick = found && prefs.foundMode === 'check';
       ctx.save();
@@ -817,7 +817,7 @@ export function MapView(props: MapViewProps) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('?', sx, sy + 0.5);
-      } else if (r >= 7.5) {
+      } else if (r >= 6.5) {
         drawCategoryGlyph(ctx, resolveIconCategory(pin.icon, pin.category), sx, sy, r * 1.42);
       }
       ctx.restore();
@@ -1080,7 +1080,7 @@ export function MapView(props: MapViewProps) {
   const selectedCounty = selectedPin ? pinCounty.get(selectedPin.id) : null;
 
   return (
-    <div ref={wrapRef} className="map-zoom-isolated relative h-full w-full overflow-hidden bg-[#2f90ae]">
+    <div ref={wrapRef} className="map-clean map-zoom-isolated relative h-full w-full overflow-hidden bg-[#2f90ae]">
       <div ref={containerRef} className="absolute inset-0" aria-label="Leonida map" />
 
       {/* Surface controls: Filters TL, View TR, zoom+fullscreen right, credit BL */}
@@ -1091,24 +1091,8 @@ export function MapView(props: MapViewProps) {
             Filters
             <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">{activeCategories.length}</span>
           </button>
-          <ExplainInfoButton
-            className="pointer-events-auto border border-white/20 bg-[#141922] text-white/85! shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
-            explanation={{
-              title: 'Filters',
-              meaning: `Chooses which pins show on the map. The number badge (${activeCategories.length}) is how many pin categories are switched on right now, in ${countyLabel}.`,
-              action: 'Tap Filters to search places, pick a county, or switch categories on and off. Nothing is deleted — hidden pins are just not drawn.',
-            }}
-          />
         </div>
         <div className="flex items-center gap-1">
-          <ExplainInfoButton
-            className="pointer-events-auto border border-white/20 bg-[#141922] text-white/85! shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
-            explanation={{
-              title: 'View',
-              meaning: 'How the map looks and its tools: how found pins are shown, grouping, place names, day/night style, routes, your own pins, measuring, import/export and reset.',
-              action: 'Tap View to change display options or use a tool. View never changes your found progress by itself.',
-            }}
-          />
           <button type="button" className={panelBtn} aria-label="Open view options" onClick={() => { setViewOpen(true); setFiltersOpen(false); }}>
             <Eye className="h-4 w-4" aria-hidden />
             View
@@ -1116,7 +1100,7 @@ export function MapView(props: MapViewProps) {
         </div>
       </div>
 
-      <div className="pointer-events-none absolute right-3 top-1/2 z-[500] flex -translate-y-1/2 flex-col gap-2">
+      <div className="pointer-events-none absolute right-3 top-1/2 z-[500] flex -translate-y-1/2 flex-col gap-0 [&>button]:-mt-px">
         <button type="button" className={`${panelBtn} !px-0`} aria-label="Zoom in" disabled={zoomLevel >= 5} onClick={() => mapRef.current?.zoomIn(1)}>
           <Plus className="h-5 w-5" aria-hidden />
         </button>
@@ -1131,14 +1115,6 @@ export function MapView(props: MapViewProps) {
         >
           {fullscreen ? <Minimize2 className="h-4.5 w-4.5" aria-hidden /> : <Maximize2 className="h-4.5 w-4.5" aria-hidden />}
         </button>
-        <ExplainInfoButton
-          className="pointer-events-auto border border-white/20 bg-[#141922] text-white/85! shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
-          explanation={{
-            title: 'Zoom, full-screen & tapping pins',
-            meaning: `+ zooms in and − zooms out (you are at zoom ${zoomLevel} of 5); pinch and drag work too. The corners button ${fullscreen ? 'leaves' : 'enters'} full-screen. A numbered circle is many pins grouped together; a single pin is one place.`,
-            action: 'Tap a pin to open its card. Tap a numbered group to zoom into it until the pins separate. Zooming only moves the camera — it never changes progress.',
-          }}
-        />
       </div>
 
       {!selectedPin && (
@@ -1199,7 +1175,7 @@ export function MapView(props: MapViewProps) {
           <button type="button" aria-label="Dismiss filters" className="absolute inset-0 h-full w-full bg-black/35" onClick={() => setFiltersOpen(false)} />
           <aside className="map-dark-panel map-drawer-in absolute inset-y-0 left-0 flex w-[94%] max-w-[384px] flex-col shadow-2xl">
             <div className="flex items-center px-4 pb-1 pt-[max(1rem,env(safe-area-inset-top))]">
-              <h2 className="text-base font-bold">Filters</h2>
+              <h2 className="text-sm font-black uppercase tracking-[0.18em]">Filters</h2>
               <ExplainInfoButton
                 className={`-my-2 ${DARK_INFO}`}
                 explanation={{
@@ -1695,7 +1671,7 @@ export function MapView(props: MapViewProps) {
       {/* ---- Pin card ---- */}
       {selectedPin && !filtersOpen && !viewOpen && (
         <div
-          className="map-dark-panel map-sheet-in absolute inset-x-3 bottom-3 z-[550] flex max-h-[72dvh] flex-col rounded-2xl p-3 shadow-2xl"
+          className="map-dark-panel map-sheet-in absolute inset-x-0 bottom-0 z-[550] flex max-h-[72dvh] flex-col rounded-none border-t-2 border-t-[#ffd400] p-3 shadow-2xl"
           role="dialog"
           aria-label={selectedMasked ? 'Hidden pin' : selectedPin.title}
         >
