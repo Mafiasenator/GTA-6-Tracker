@@ -99,6 +99,10 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
         subscribeAppResume(() => {
           reg.update().catch(() => undefined);
         });
+        // An app left open across a deploy must not stay on the old bundle:
+        // poll for a new SW; install skipWaiting + controllerchange reloads.
+        window.setInterval(() => { reg.update().catch(() => undefined); }, 30_000);
+        window.addEventListener('focus', () => { reg.update().catch(() => undefined); });
       })
       .catch(() => undefined);
   });

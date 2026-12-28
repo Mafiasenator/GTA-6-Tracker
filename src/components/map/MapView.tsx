@@ -58,6 +58,7 @@ import { feedbackIssueUrl } from '../../utils/feedback';
 import { exportStateAsJson } from '../../utils/storage';
 import { CategoryIcon, GangIcon, drawCategoryGlyph, drawGangGlyph, resolveIconCategory } from './categoryIcons';
 import { gangCounts, gangOfPin } from '../../utils/gangIcons';
+import { APP_VERSION } from '../../constants/version';
 import { pinsForMapFocus, type MapFocusRequest } from '../../utils/mapFocus';
 import { isPinFound } from '../../utils/countySweep';
 import { heatmapCells } from '../../utils/playPlus';
@@ -266,7 +267,7 @@ export function MapView(props: MapViewProps) {
   const [favouritesOnly, setFavouritesOnly] = useState(false);
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   // Temporary focus from Fast/Sweep/etc: suspends user filters, never mutates them.
-  const [focusOverride, setFocusOverride] = useState<MapFocusRequest | null>(null);
+  const [focusOverride, setFocusOverride] = useState<MapFocusRequest | null>(() => props.mapFocus ?? null);
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
   const [filterGroup, setFilterGroup] = useState<string>('robberies');
   const [filterTab, setFilterTab] = useState<'full' | '100' | 'trophies'>('full');
@@ -469,6 +470,7 @@ export function MapView(props: MapViewProps) {
   };
   useEffect(() => {
     if (!props.mapFocus || dataPins.length === 0) return;
+    setFocusOverride(props.mapFocus);
     applyMapFocus(props.mapFocus);
     props.onClearMapFocus?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1118,7 +1120,7 @@ export function MapView(props: MapViewProps) {
           <button type="button" className={panelBtn} aria-label="Open filters" onClick={() => { if (focusOverride) restoreMyFilters(); setFiltersOpen(true); setViewOpen(false); }}>
             <Filter className="h-4 w-4" aria-hidden />
             Filters
-            <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">{activeCategories.length}</span>
+            <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">{focusOverride ? 'paused' : activeCategories.length}</span>
           </button>
         </div>
         <div className="flex items-center gap-1">
@@ -1169,7 +1171,7 @@ export function MapView(props: MapViewProps) {
           action: 'Tap View, then read “Map data” at the bottom for the full credit and the total number of locations.',
         }}
       >
-        gtadb.org · GTA6Help · CC BY 4.0
+        gtadb.org · GTA6Help · CC BY 4.0 · v{APP_VERSION}
       </Explainable>
       )}
 

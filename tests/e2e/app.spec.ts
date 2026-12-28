@@ -75,6 +75,31 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await expect(page.getByText(/1 chunks/i).first()).toBeVisible();
   });
 
+
+  test('Fast Map shows only task pins, preset filters paused with banner', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('gta6-map-filters-v3', JSON.stringify({ categories: ['gang'], county: 'all', cardSets: null, gangs: null }));
+    });
+    await prepareGuest(page, 'dark', '/?tab=fast');
+    await expect(page.getByText(/DO THIS NEXT/i)).toBeVisible();
+    const mapBtn = page.getByRole('button', { name: /Open .* on map/i });
+    for (let i = 0; i < 25 && !(await mapBtn.isVisible().catch(() => false)); i++) {
+      await page.getByRole('button', { name: /Skip .* for now/i }).click();
+      await page.waitForTimeout(150);
+    }
+    await expect(mapBtn).toBeVisible();
+    await mapBtn.click();
+    await expect(page.getByText(/Showing Fast task/)).toBeVisible();
+    await expect(page.getByText(/your filters are paused/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open filters' })).toContainText('paused');
+    await page.screenshot({ path: 'test-results/fast-map-focus-user-scenario.png' });
+    await page.getByRole('button', { name: 'Restore my filters' }).click();
+    await expect(page.getByText(/Showing Fast task/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Open filters' })).toContainText('1');
+    const saved = await page.evaluate(() => localStorage.getItem('gta6-map-filters-v3'));
+    expect(saved).toContain('gang');
+  });
+
   test('County Sweep: next stop ticks and syncs', async ({ page }) => {
     await prepareGuest(page, 'dark', '/?tab=sweep');
     await expect(page.getByText(/South → North sweep/i)).toBeVisible();
@@ -278,6 +303,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     expect(og).toContain('14,159');
     await page.goto('/?tab=settings');
     await expect(page.getByText(/What's new/)).toBeVisible();
-    await expect(page.getByText(/v1.8.2/).first()).toBeVisible();
+    await expect(page.getByText(/v1.8.3/).first()).toBeVisible();
   });
 });

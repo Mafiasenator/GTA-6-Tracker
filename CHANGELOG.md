@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.3 — 2026-12-28
+- Fast Map focus banner now shows immediately on Map mount; Filters badge reads “paused” during focus; service worker update checks every 30s/focus so an open PWA cannot stay on an old bundle; version shown in map credit.
+
 ## 1.8.2 — 2026-12-28
 - Fast “Map” now shows ONLY that task's pins: your existing map filters are paused (not changed) behind a “Showing Fast task” banner, and “Restore my filters” brings your previous filters back exactly. Same isolation for Sweep stops, 100% tasks, trophy pins, search and ?pin=/?category= deep links.
 
