@@ -15,7 +15,10 @@ export function DroneRaceMatrix({
   matrix: Record<string, boolean>;
   onToggleCell: (vanId: string, raceNum: 1 | 2 | 3) => void;
 }) {
-  const totalChecked = Object.values(matrix).filter(Boolean).length;
+  const totalChecked = DRONE_VANS.reduce(
+    (sum, van) => sum + ([1, 2, 3] as const).filter((r) => matrix[`${van.id}-${r}`]).length,
+    0,
+  );
   const race1Checked = DRONE_VANS.filter((v) => matrix[`${v.id}-1`]).length;
 
   return (
@@ -98,7 +101,12 @@ export function ShootingRangeMatrix({
   matrix: Record<string, boolean>;
   onToggleCell: (courseId: string, tier: number) => void;
 }) {
-  const totalChecked = Object.values(matrix).filter(Boolean).length;
+  const totalChecked = SHOOTING_COURSES.reduce(
+    (sum, course) =>
+      sum + Array.from({ length: course.tiers }, (_, i) => (matrix[`${course.id}-${i + 1}`] ? 1 : 0))
+        .reduce<number>((a, b) => a + b, 0),
+    0,
+  );
   const venues = ['Griffin Shooting Range', 'Rodgers Ranch'] as const;
 
   return (

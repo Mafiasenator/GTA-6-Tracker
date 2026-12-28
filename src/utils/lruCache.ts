@@ -23,7 +23,9 @@ export class LruCache<K, V> {
   public misses = 0;
 
   constructor(maxSize = 64, ttlMs = 0) {
-    this.maxSize = Math.max(1, maxSize);
+    // Normalise: NaN/Infinity fall back to the default bound (Math.max(1, NaN)
+    // is NaN, which would make the cache unbounded); fractions floor.
+    this.maxSize = Number.isFinite(maxSize) ? Math.max(1, Math.floor(maxSize)) : 64;
     this.ttlMs = ttlMs;
   }
 
@@ -47,9 +49,11 @@ export class LruCache<K, V> {
 
   set(key: K, value: V): void {
     if (this.map.has(key)) this.map.delete(key);
-    else if (this.map.size >= this.maxSize) {
-      const oldest = this.map.keys().next().value;
-      if (oldest !== undefined) this.map.delete(oldest);
+    while (this.map.size >= this.maxSize) {
+      // `undefined` is a legitimate key, so check `done`, not the value.
+      const oldest = this.map.keys().next();
+      if (oldest.done) break;
+      this.map.delete(oldest.value);
     }
     this.map.set(key, {
       value,

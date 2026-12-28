@@ -149,7 +149,7 @@ export function DashboardView({
   const handleShareCard = async () => {
     setSharingCard(true);
     try {
-      const ok = await shareOrDownloadProgressCard({
+      const result = await shareOrDownloadProgressCard({
         analytics,
         regionsSwept: state.completedRegions.length,
         totalRegions: 7,
@@ -157,11 +157,14 @@ export function DashboardView({
         streak: daily.streak,
         county: currentChapter.location,
       });
+      const ok = result !== 'failed';
       onNotify?.(
         ok ? 'Progress card ready' : 'Could not create card',
         ok ? '1080×1920 image saved for sharing.' : 'Please try again.',
         ok ? 'success' : 'warning'
       );
+    } catch {
+      onNotify?.('Could not create card', 'Please try again.', 'warning');
     } finally {
       setSharingCard(false);
     }
@@ -482,19 +485,22 @@ export function DashboardView({
                 action: 'Tap any row to jump to it. Nothing here ticks anything by itself.',
               }} />
             </div>
-            <Explainable className="block w-full rounded-2xl glass-well px-3.5 py-3 text-left" explanation={{
-              title: 'Daily fun challenge',
-              meaning: `Today: ${challenge.fun}${challenge.item ? ` Tracker pick: ${challenge.item.name}.` : ''} It changes daily and is just for fun.`,
-              action: challenge.item ? 'Tap to open the tracker pick, or just do the fun bit in game.' : 'Do it in game for fun.',
-            }}>
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary-ink)]">Daily challenge</span>
+            <div className="block w-full rounded-2xl glass-well px-3.5 py-3 text-left">
+              <div className="flex items-center justify-between gap-2">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary-ink)]">Daily challenge</span>
+                <ExplainInfoButton className="-my-2 -mr-2" explanation={{
+                  title: 'Daily fun challenge',
+                  meaning: `Today: ${challenge.fun}${challenge.item ? ` Tracker pick: ${challenge.item.name}.` : ''} It changes daily and is just for fun.`,
+                  action: challenge.item ? 'Tap Tracker pick to open it, or just do the fun bit in game.' : 'Do it in game for fun.',
+                }} />
+              </div>
               <span className="mt-1 block text-sm font-semibold">{challenge.fun}</span>
               {challenge.item && (
                 <button type="button" onClick={() => onJumpToChecklist(challenge.item!.id)} className="mt-1 min-h-11 text-left text-xs font-semibold text-[var(--accent-secondary-ink)]">
                   Tracker pick: {challenge.item.name} →
                 </button>
               )}
-            </Explainable>
+            </div>
             {warnings.map((m) => (
               <div key={m.id} className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs">
                 <span className="font-bold text-amber-700 dark:text-amber-300">⚠ Missable: </span>{m.title}

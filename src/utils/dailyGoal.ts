@@ -13,12 +13,27 @@ export function dayKey(date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+function cleanTicks(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(0, Math.floor(value))
+    : 0;
+}
+
 export function loadDailyActivity(): DailyActivity {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw) as DailyActivity;
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    const parsed = JSON.parse(raw) as unknown;
+    // Arrays pass `typeof === 'object'` but JSON.stringify drops named
+    // properties set on them, silently losing ticks — reject them, and
+    // drop corrupt (non-numeric / negative / non-finite) counts.
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const activity: DailyActivity = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      const ticks = cleanTicks(value);
+      if (ticks > 0) activity[key] = ticks;
+    }
+    return activity;
   } catch {
     return {};
   }
@@ -27,7 +42,7 @@ export function loadDailyActivity(): DailyActivity {
 export function recordDailyTick(now = new Date()): DailyActivity {
   const activity = loadDailyActivity();
   const key = dayKey(now);
-  activity[key] = (activity[key] ?? 0) + 1;
+  activity[key] = cleanTicks(activity[key]) + 1;
   // Keep ~120 days so storage stays tiny.
   const keys = Object.keys(activity).sort();
   for (const k of keys.slice(0, Math.max(0, keys.length - 120))) delete activity[k];
@@ -36,14 +51,14 @@ export function recordDailyTick(now = new Date()): DailyActivity {
 }
 
 export function dailyGoalState(activity: DailyActivity, now = new Date()) {
-  const todayTicks = activity[dayKey(now)] ?? 0;
+  const todayTicks = cleanTicks(activity[dayKey(now)]);
   let streak = 0;
   const cursor = new Date(now);
   // Streak counts today if goal met, otherwise starts from yesterday so
   // the streak does not look broken before you have played today.
   if (todayTicks < DAILY_GOAL_TICKS) cursor.setDate(cursor.getDate() - 1);
   for (let i = 0; i < 365; i += 1) {
-    if ((activity[dayKey(cursor)] ?? 0) >= DAILY_GOAL_TICKS) {
+    if (cleanTicks(activity[dayKey(cursor)]) >= DAILY_GOAL_TICKS) {
       streak += 1;
       cursor.setDate(cursor.getDate() - 1);
     } else break;

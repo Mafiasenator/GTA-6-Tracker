@@ -175,7 +175,7 @@ describe('dailyGoal', () => {
 
   // BUG: an array passes `typeof === 'object'`, ticks are set as named props
   // on the array and JSON.stringify drops them — the tick is silently lost.
-  it.fails('BUG dailyGoal: array-shaped stored activity is rejected, tick persists', () => {
+  it('BUG dailyGoal: array-shaped stored activity is rejected, tick persists', () => {
     localStorage.setItem('gta6-daily-activity-v1', '[]');
     const out = recordDailyTick(new Date(2026, 11, 28));
     expect(out['2026-12-28']).toBe(1);
@@ -183,7 +183,7 @@ describe('dailyGoal', () => {
   });
 
   // BUG: non-numeric/negative stored counts flow into percent/streak math.
-  it.fails('BUG dailyGoal: corrupt counts are sanitised to finite >=0', () => {
+  it('BUG dailyGoal: corrupt counts are sanitised to finite >=0', () => {
     localStorage.setItem('gta6-daily-activity-v1',
       JSON.stringify({ '2026-12-28': 'lots', '2026-12-27': -5, '2026-12-26': null }));
     const s = dailyGoalState(loadDailyActivity(), new Date(2026, 11, 28));
@@ -302,7 +302,7 @@ describe('LruCache', () => {
 
   // BUG: eviction looks up oldest key and skips eviction when it is
   // `undefined`, so an undefined oldest key lets the cache grow past capacity.
-  it.fails('BUG LruCache: undefined oldest key still evicts (size stays <= capacity)', () => {
+  it('BUG LruCache: undefined oldest key still evicts (size stays <= capacity)', () => {
     const c = new LruCache<unknown, number>(2);
     c.set(undefined, 1); c.set('b', 2); c.set('c', 3);
     expect(c.size).toBeLessThanOrEqual(2);
@@ -310,7 +310,7 @@ describe('LruCache', () => {
 
   // BUG: fractional/NaN capacity is not normalised (Math.max(1, NaN) is NaN),
   // so the size check never fires and the cache is unbounded.
-  it.fails('BUG LruCache: NaN/fractional capacity is normalised to a bound', () => {
+  it('BUG LruCache: NaN/fractional capacity is normalised to a bound', () => {
     const c = new LruCache<string, number>(NaN);
     for (let i = 0; i < 200; i++) c.set(`k${i}`, i);
     expect(c.size).toBeLessThanOrEqual(64);
@@ -402,7 +402,7 @@ describe('spatialIndex', () => {
 
   // BUG: radius check is strict `<` on squared distance, so a point exactly
   // at maxRadius (incl. an exact hit with maxRadius 0) is never returned.
-  it.fails('BUG Quadtree.findNearest: point exactly at maxRadius is included', () => {
+  it('BUG Quadtree.findNearest: point exactly at maxRadius is included', () => {
     const tree = buildQuadtree([pt('a', 3, 4)]);
     expect(tree.findNearest(0, 0, 5)?.item.id).toBe('a');
     expect(tree.findNearest(3, 4, 0)?.item.id).toBe('a');
@@ -499,7 +499,7 @@ describe('searchIndex', () => {
 
   // BUG: tokenize strips non-ASCII letters, so a CJK/accented-only query can
   // never match (accented Latin partially survives via the ASCII remainder).
-  it.fails('BUG SearchIndex: unicode (CJK) titles are searchable', () => {
+  it('BUG SearchIndex: unicode (CJK) titles are searchable', () => {
     const idx = new SearchIndex([
       { id: 'u1', kind: 'pin', title: '東京タワー', keywords: '東京' },
     ]);
@@ -507,7 +507,7 @@ describe('searchIndex', () => {
   });
 
   // BUG: negative limit slices from the end instead of returning nothing.
-  it.fails('BUG SearchIndex: negative limit returns []', () => {
+  it('BUG SearchIndex: negative limit returns []', () => {
     const idx = new SearchIndex(docs);
     expect(idx.search('vault', -1)).toEqual([]);
   });

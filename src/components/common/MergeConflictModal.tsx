@@ -10,6 +10,14 @@ import { useShellScaleEffect } from '../ui/LiquidGlass';
 
 export type MergeResolution = 'merge' | 'cloud' | 'guest';
 
+/** Corrupt/legacy summaries must never render NaN or out-of-range counts. */
+function clampPercent(value: number): number {
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
+}
+function clampCount(value: number, max: number): number {
+  return Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
+}
+
 interface MergeConflictModalProps {
   open: boolean;
   cloudSummary: StateSummary;
@@ -50,10 +58,10 @@ export function MergeConflictModal({
               Cloud Save
             </div>
             <div className="text-xl font-bold tabular-nums">
-              {cloudSummary.storyPercent.toFixed(1)}%
+              {clampPercent(cloudSummary.storyPercent).toFixed(1)}%
             </div>
             <div className="text-xs text-[var(--text-secondary)] tabular-nums">
-              {cloudSummary.trophiesUnlocked}/55 trophies · {cloudSummary.checklistDone}/35 items
+              {clampCount(cloudSummary.trophiesUnlocked, 55)}/55 trophies · {clampCount(cloudSummary.checklistDone, 35)}/35 items
             </div>
             <div className="text-[11px] text-[var(--text-muted)]">
               {formatDateTime(cloudSummary.savedAt)}
@@ -66,10 +74,10 @@ export function MergeConflictModal({
               This Device
             </div>
             <div className="text-xl font-bold tabular-nums">
-              {guestSummary.storyPercent.toFixed(1)}%
+              {clampPercent(guestSummary.storyPercent).toFixed(1)}%
             </div>
             <div className="text-xs text-[var(--text-secondary)] tabular-nums">
-              {guestSummary.trophiesUnlocked}/55 trophies · {guestSummary.checklistDone}/35 items
+              {clampCount(guestSummary.trophiesUnlocked, 55)}/55 trophies · {clampCount(guestSummary.checklistDone, 35)}/35 items
             </div>
             <div className="text-[11px] text-[var(--text-muted)]">
               {formatDateTime(guestSummary.savedAt)}

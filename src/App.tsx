@@ -26,6 +26,8 @@ import { useSwipeTabs } from './hooks/useSwipeTabs';
 import type { MapPinCategory, NavSection, ThemeMode } from './types';
 import { playSfx } from './utils/sfx';
 import type { MapFocusRequest } from './utils/mapFocus';
+import { LEONIDA_COUNTIES } from './data/counties';
+import { MAP_FILTER_GROUPS } from './utils/mapFilterGroups';
 
 import { DashboardView } from './components/dashboard/DashboardView';
 
@@ -203,7 +205,20 @@ export function App() {
       setSection('map');
     }
     const county = params.get('county');
-    if (pin || cat || county) setMapFocus({ pinId: pin ?? undefined, category: cat ?? undefined, county: county ?? undefined, source: county && !pin ? 'Showing county' : 'Showing linked pin' });
+    // Validate category/county against known values (lightweight lists, so
+    // the pin dataset stays out of the boot bundle); bogus params are
+    // dropped instead of emptying the map. MapView additionally checks
+    // that the focus matches at least one loaded pin (covers bogus pin ids).
+    const validCat = cat && MAP_FILTER_GROUPS.some((g) => g.categories.includes(cat)) ? cat : undefined;
+    const validCounty = county && LEONIDA_COUNTIES.some((c) => c.id === county) ? county : undefined;
+    if (pin || validCat || validCounty) {
+      setMapFocus({
+        pinId: pin ?? undefined,
+        category: validCat,
+        county: validCounty,
+        source: validCounty && !pin ? 'Showing county' : 'Showing linked pin',
+      });
+    }
 
     const onPopState = () => {
       const sp = new URLSearchParams(window.location.search);

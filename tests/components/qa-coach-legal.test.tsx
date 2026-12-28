@@ -285,7 +285,7 @@ describe('DeadlinePlanCard', () => {
   // BUG: src/components/coach/DeadlinePlanCard.tsx:23-28 — fmtDate does not
   // validate its input: a malformed deadlineDate renders "Invalid Date" in
   // the card header instead of a fallback.
-  it.fails('BUG DeadlinePlanCard: malformed deadlineDate does not render "Invalid Date"', () => {
+  it('BUG DeadlinePlanCard: malformed deadlineDate does not render "Invalid Date"', () => {
     render(<DeadlinePlanCard plan={plan({ deadlineDate: 'not-a-date' })} />);
     expect(screen.queryByText(/Invalid Date/)).not.toBeInTheDocument();
   });
@@ -294,7 +294,7 @@ describe('DeadlinePlanCard', () => {
   // silently renders nothing when only a plan is supplied (no computeFrom),
   // even though the plan alone carries deadline/daysLeft; callers passing
   // plan+variant=pace get an invisible no-op with no fallback.
-  it.fails('BUG DeadlinePlanCard: pace variant works from plan alone (no computeFrom)', () => {
+  it('BUG DeadlinePlanCard: pace variant works from plan alone (no computeFrom)', () => {
     render(<DeadlinePlanCard variant="pace" plan={plan()} />);
     expect(screen.getByText(/Pace:/)).toBeInTheDocument();
   });

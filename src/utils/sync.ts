@@ -57,7 +57,12 @@ export function applyChecklistToTrophySync(state: TrackerState): AutoSyncResult 
     const meta = TROPHY_MAP[rule.trophyId];
     if (!chk || !trp || !meta) continue;
 
-    const currentCount = Math.min(rule.target, chk.current);
+    const derivedCount = Math.min(rule.target, chk.current);
+    // An unlocked trophy never regresses: lowering the linked checklist
+    // afterwards must not rewrite its earned count back down.
+    const currentCount = trp.unlocked
+      ? Math.max(trp.currentCount ?? 0, derivedCount)
+      : derivedCount;
     if (meta.targetCount && trp.currentCount !== currentCount) {
       updatedCounts += 1;
     }
@@ -84,13 +89,16 @@ export function applyChecklistToTrophySync(state: TrackerState): AutoSyncResult 
   const droneChk = state.checklist['drone-time-trials'];
   const topFunTrp = nextTrophies['top-fun'];
   if (droneChk && topFunTrp) {
-    const vanCount = droneChk.subChecked.filter((id) => id.startsWith('tf-')).length;
-    if (topFunTrp.currentCount !== vanCount) {
+    const vanCount = new Set(droneChk.subChecked.filter((id) => id.startsWith('tf-'))).size;
+    const topFunCount = topFunTrp.unlocked
+      ? Math.max(topFunTrp.currentCount ?? 0, Math.min(14, vanCount))
+      : Math.min(14, vanCount);
+    if (topFunTrp.currentCount !== topFunCount) {
       updatedCounts += 1;
       nextTrophies['top-fun'] = {
         ...topFunTrp,
-        currentCount: Math.min(14, vanCount),
-        status: vanCount >= 14 ? 'completed' : vanCount > 0 && topFunTrp.status === 'not_started' ? 'in_progress' : topFunTrp.status,
+        currentCount: topFunCount,
+        status: topFunTrp.unlocked || vanCount >= 14 ? 'completed' : vanCount > 0 && topFunTrp.status === 'not_started' ? 'in_progress' : topFunTrp.status,
         unlocked: topFunTrp.unlocked || vanCount >= 14,
         unlockedAt: vanCount >= 14 ? topFunTrp.unlockedAt ?? now : topFunTrp.unlockedAt,
       };
@@ -104,13 +112,16 @@ export function applyChecklistToTrophySync(state: TrackerState): AutoSyncResult 
   const gangChk = state.checklist['gang-operations'];
   const pestTrp = nextTrophies['pest-control'];
   if (gangChk && pestTrp) {
-    const gangCount = gangChk.subChecked.filter((id) => id.startsWith('gang-')).length;
-    if (pestTrp.currentCount !== gangCount) {
+    const gangCount = new Set(gangChk.subChecked.filter((id) => id.startsWith('gang-'))).size;
+    const pestCount = pestTrp.unlocked
+      ? Math.max(pestTrp.currentCount ?? 0, Math.min(9, gangCount))
+      : Math.min(9, gangCount);
+    if (pestTrp.currentCount !== pestCount) {
       updatedCounts += 1;
       nextTrophies['pest-control'] = {
         ...pestTrp,
-        currentCount: Math.min(9, gangCount),
-        status: gangCount >= 9 ? 'completed' : gangCount > 0 && pestTrp.status === 'not_started' ? 'in_progress' : pestTrp.status,
+        currentCount: pestCount,
+        status: pestTrp.unlocked || gangCount >= 9 ? 'completed' : gangCount > 0 && pestTrp.status === 'not_started' ? 'in_progress' : pestTrp.status,
         unlocked: pestTrp.unlocked || gangCount >= 9,
         unlockedAt: gangCount >= 9 ? pestTrp.unlockedAt ?? now : pestTrp.unlockedAt,
       };
@@ -125,7 +136,10 @@ export function applyChecklistToTrophySync(state: TrackerState): AutoSyncResult 
   const doneCount = CHECKLIST_ITEMS.filter((c) => state.checklist[c.id]?.completed).length;
   const longRoad = nextTrophies['a-long-road'];
   if (longRoad) {
-    if (longRoad.currentCount !== doneCount) {
+    const longRoadCount = longRoad.unlocked
+      ? Math.max(longRoad.currentCount ?? 0, doneCount)
+      : doneCount;
+    if (longRoad.currentCount !== longRoadCount) {
       updatedCounts += 1;
     }
     if (all35Done && !longRoad.unlocked) {
@@ -137,11 +151,15 @@ export function applyChecklistToTrophySync(state: TrackerState): AutoSyncResult 
         unlockedAt: now,
       };
       unlockedNames.push('A Long Road');
-    } else if (longRoad.currentCount !== doneCount) {
+    } else if (longRoad.currentCount !== longRoadCount) {
       nextTrophies['a-long-road'] = {
         ...longRoad,
-        currentCount: doneCount,
-        status: !longRoad.unlocked && doneCount > 0 && longRoad.status === 'not_started' ? 'in_progress' : longRoad.status,
+        currentCount: longRoadCount,
+        status: longRoad.unlocked
+          ? 'completed'
+          : doneCount > 0 && longRoad.status === 'not_started'
+            ? 'in_progress'
+            : longRoad.status,
       };
     }
   }

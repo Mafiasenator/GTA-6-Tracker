@@ -21,8 +21,15 @@ interface Props {
 }
 
 function fmtDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1).toLocaleDateString('en-IN', {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '');
+  if (!match) return 'date to set';
+  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(y, m - 1, d);
+  // Reject impossible dates (e.g. 2027-02-31) that Date would roll over.
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) {
+    return 'date to set';
+  }
+  return date.toLocaleDateString('en-IN', {
     day: 'numeric', month: 'short', year: 'numeric',
   });
 }
@@ -33,7 +40,9 @@ export function DeadlinePlanCard({ plan: planProp, computeFrom, chunksDoneToday 
     : null);
   if (!plan?.enabled) return null;
   if (variant === 'pace') {
-    const pace = computeFrom ? chapterPace(computeFrom.state.settings.currentChapter, plan) : [];
+    // Plan alone is enough for a pace line (chapter defaults to 1 when the
+    // caller did not supply live state via computeFrom).
+    const pace = chapterPace(computeFrom?.state.settings.currentChapter ?? 1, plan);
     if (!pace.length) return null;
     return (
       <Explainable className="mt-2 block w-full text-xs text-[var(--text-muted)]" explanation={{

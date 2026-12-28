@@ -125,7 +125,7 @@ describe('ConfirmModal', () => {
   // BUG: src/components/common/ConfirmModal.tsx:28-40 — modal has no Escape
   // handler and its role=dialog has no accessible name (no aria-label /
   // aria-labelledby), unlike ExplainSheet/GlassBottomSheet/SearchModal.
-  it.fails('BUG ConfirmModal: Escape cancels and dialog is named by its title', () => {
+  it('BUG ConfirmModal: Escape cancels and dialog is named by its title', () => {
     const onCancel = vi.fn();
     render(<ConfirmModal open title="Reset everything?" message="Sure?" onConfirm={vi.fn()} onCancel={onCancel} />);
     expect(screen.getByRole('dialog', { name: 'Reset everything?' })).toBeInTheDocument();
@@ -318,7 +318,7 @@ describe('MergeConflictModal', () => {
   // BUG: src/components/common/MergeConflictModal.tsx:52-56,68-72 — summary
   // numbers are rendered unclamped/unvalidated: NaN shows "NaN%" and
   // out-of-range counts show e.g. "99/55 trophies · -3/35 items".
-  it.fails('BUG MergeConflictModal: NaN / out-of-range summary values are sanitised', () => {
+  it('BUG MergeConflictModal: NaN / out-of-range summary values are sanitised', () => {
     render(
       <MergeConflictModal
         open
@@ -399,7 +399,7 @@ describe('OnboardingTour', () => {
   // BUG: src/components/common/OnboardingTour.tsx:29-33 — reopening after
   // reaching the last step fires onNavigate('map') for the stale step before
   // the reset to step 0 navigates to 'dashboard': a spurious section jump.
-  it.fails('BUG OnboardingTour: reopening navigates only to dashboard, not via the stale last step', () => {
+  it('BUG OnboardingTour: reopening navigates only to dashboard, not via the stale last step', () => {
     const onNavigate = vi.fn();
     const { rerender } = render(<OnboardingTour open onClose={vi.fn()} onNavigate={onNavigate} />);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -413,7 +413,7 @@ describe('OnboardingTour', () => {
 
   // BUG: src/components/common/OnboardingTour.tsx:28-34 — no Escape handler,
   // so keyboard users cannot dismiss the tour like other sheets.
-  it.fails('BUG OnboardingTour: Escape dismisses the tour', () => {
+  it('BUG OnboardingTour: Escape dismisses the tour', () => {
     const onClose = vi.fn();
     render(<OnboardingTour open onClose={onClose} onNavigate={vi.fn()} />);
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -486,7 +486,7 @@ describe('ToastStack', () => {
   // BUG: src/components/common/OverlayFeedback.tsx:54-87 — toasts have no
   // role=status/alert or aria-live region, so screen readers never announce
   // save/sync/milestone notifications.
-  it.fails('BUG ToastStack: toasts are announced via a live region role', () => {
+  it('BUG ToastStack: toasts are announced via a live region role', () => {
     render(<ToastStack onDismiss={vi.fn()} toasts={[{ id: 'a', title: 'Saved', tone: 'success' }]} />);
     expect(screen.getByRole('status')).toHaveTextContent('Saved');
   });
@@ -523,7 +523,7 @@ describe('CelebrationModal', () => {
 
   // BUG: src/components/common/OverlayFeedback.tsx:103-111 — celebration is a
   // modal overlay with no role=dialog/aria-modal and no Escape handler.
-  it.fails('BUG CelebrationModal: exposed as a labelled modal dialog and Escape closes it', () => {
+  it('BUG CelebrationModal: exposed as a labelled modal dialog and Escape closes it', () => {
     const onClose = vi.fn();
     render(<CelebrationModal celebration={{ title: '50% Story!', subtitle: 'Halfway.' }} onClose={onClose} />);
     expect(screen.getByRole('dialog', { name: /50% Story!/ })).toHaveAttribute('aria-modal', 'true');
@@ -581,7 +581,7 @@ describe('ProgressRing', () => {
   // BUG: src/components/common/ProgressRing.tsx:29-32,58-61 — NaN percent is
   // not sanitised (Math.min/max propagate NaN): label renders "NaN%" and the
   // arc gets NaN dash values. Also no progressbar role/aria-valuenow.
-  it.fails('BUG ProgressRing: NaN percent renders 0% with progressbar semantics', () => {
+  it('BUG ProgressRing: NaN percent renders 0% with progressbar semantics', () => {
     render(<ProgressRing percent={Number.NaN} />);
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
@@ -733,7 +733,7 @@ describe('LiquidGlass: GlassCard / GlassChip', () => {
 
   // BUG: src/components/ui/LiquidGlass.tsx:97-124 — GlassChip never clears its
   // long-press timer on unmount, so onLongPress fires for an unmounted chip.
-  it.fails('BUG GlassChip: pending long-press is cancelled on unmount', () => {
+  it('BUG GlassChip: pending long-press is cancelled on unmount', () => {
     vi.useFakeTimers();
     const onLongPress = vi.fn();
     const { unmount } = render(<GlassChip label="Hold" onClick={vi.fn()} onLongPress={onLongPress} />);
@@ -941,7 +941,7 @@ describe('LiquidGlass: GlassTabBar / LiquidProgressRing / haptics / shell scale'
   // BUG: src/components/ui/LiquidGlass.tsx:595-664 — same NaN hole as
   // ProgressRing ("NaN%" label), and two default rings of equal size emit
   // duplicate gradient ids (invalid HTML, url(#…) resolves to the first).
-  it.fails('BUG LiquidProgressRing: NaN sanitised and gradient ids unique per instance', () => {
+  it('BUG LiquidProgressRing: NaN sanitised and gradient ids unique per instance', () => {
     const { container } = render(
       <>
         <LiquidProgressRing percent={Number.NaN} />
@@ -988,7 +988,7 @@ describe('LiquidGlass: GlassTabBar / LiquidProgressRing / haptics / shell scale'
   // BUG: src/components/ui/LiquidGlass.tsx:32-48 — each sheet captures its own
   // prevOverflow; closing stacked sheets out of LIFO order restores the inner
   // sheet's captured 'hidden', leaving body scroll locked forever.
-  it.fails('BUG useShellScaleEffect: out-of-order close of stacked sheets restores scroll', () => {
+  it('BUG useShellScaleEffect: out-of-order close of stacked sheets restores scroll', () => {
     function Probe({ active }: { active: boolean }) {
       useShellScaleEffect(active);
       return null;

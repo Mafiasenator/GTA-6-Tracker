@@ -258,7 +258,7 @@ describe('TrophiesView — empty / banners / grade & chip filters', () => {
   // BUG (spoiler leak): search matches officialDescription/unlockExplanation/
   // walkthrough/tips even for hidden trophies masked by Spoiler-Free mode,
   // so searching a spoiler phrase reveals which hidden trophy it belongs to.
-  it.fails('spoiler-free search does not match hidden trophy spoiler text', () => {
+  it('spoiler-free search does not match hidden trophy spoiler text', () => {
     const hidden = TROPHIES.find(
       (t) => t.hidden && t.id !== PLATINUM_TROPHY_ID && t.unlockExplanation.length > 20,
     )!;
@@ -356,7 +356,7 @@ describe('TrophiesView — filter sheet & sorts', () => {
   // (roadmap) / Deadline mode, contradicting the roadmap/deadline banners
   // that claim the list is sorted that way. The mode effect only re-runs
   // when focus/deadline toggles change, so the wrong sort sticks.
-  it.fails('Reset keeps roadmap sort in platinum focus', () => {
+  it('Reset keeps roadmap sort in platinum focus', () => {
     const st = createInitialState();
     st.settings.focusMode = 'platinum';
     st.settings.deadlinePlanEnabled = false;
@@ -471,7 +471,7 @@ describe('TrophiesView — detail sheet', () => {
   // BUG: TrophyDetailSheet passes {source, label} focus to onShowOnMap, but
   // TrophiesView's wrapper forwards only the pinId, dropping the focus
   // context App.showOnMap expects (same pattern in ChecklistView).
-  it.fails('trophy detail Show on Map forwards pin + focus and closes the sheet', () => {
+  it('trophy detail Show on Map forwards pin + focus and closes the sheet', () => {
     const withPin = TROPHIES.find((t) => findPinIdForTrophy(t.id))!;
     expect(withPin).toBeTruthy();
     const st = createInitialState();
@@ -593,7 +593,7 @@ describe('Fast100View — core extra branches', () => {
   // BUG: decreasing Partial to 0 and tapping "Save partial & next" advances
   // to the next task without writing anything — a silent skip disguised as
   // saving progress. It should stay (or the button should be disabled).
-  it.fails('saving a zero partial does not advance to another task', () => {
+  it('saving a zero partial does not advance to another task', () => {
     render(<Fast100View {...fastProps(createInitialState())} />);
     const partialBtn = screen.queryByRole('button', { name: 'Partial' });
     expect(partialBtn).not.toBeNull();
@@ -770,7 +770,7 @@ describe('Fast100View — wake lock, voice, share (browser APIs)', () => {
   // BUG: with no Wake Lock API (e.g. older Safari), tapping Wake still flips
   // to "Awake" (aria-pressed=true) although nothing keeps the screen on —
   // the optional-chained request silently no-ops and never resets state.
-  it.fails('wake toggle does not claim Awake when Wake Lock API is unavailable', () => {
+  it('wake toggle does not claim Awake when Wake Lock API is unavailable', () => {
     delete (navigator as unknown as Record<string, unknown>).wakeLock;
     render(<Fast100View {...fastProps(createInitialState())} />);
     fireEvent.click(screen.getByRole('button', { name: /^Wake$/ }));
@@ -853,7 +853,7 @@ describe('Fast100View — wake lock, voice, share (browser APIs)', () => {
 
   // BUG: shareRecap swallows clipboard/share failures with no feedback at
   // all — tapping Session recap appears to do nothing.
-  it.fails('share recap failure tells the user something went wrong', async () => {
+  it('share recap failure tells the user something went wrong', async () => {
     delete (navigator as unknown as Record<string, unknown>).share;
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,

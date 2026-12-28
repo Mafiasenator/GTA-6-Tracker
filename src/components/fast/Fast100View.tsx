@@ -110,7 +110,12 @@ export function Fast100View({
     if (!wakeLocked) return;
     let lock: { release: () => Promise<void> } | null = null;
     const nav = navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } };
-    nav.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => setWakeLocked(false));
+    if (typeof nav.wakeLock?.request !== 'function') {
+      setWakeLocked(false);
+      setVoiceNote('Wake Lock is not available in this browser — the screen may still sleep.');
+      return;
+    }
+    nav.wakeLock.request('screen').then((l) => { lock = l; }).catch(() => setWakeLocked(false));
     return () => { void lock?.release().catch(() => undefined); };
   }, [wakeLocked]);
   const [partial, setPartial] = useState<number | null>(null);
@@ -203,7 +208,7 @@ export function Fast100View({
   const currentPct = platStats ? platStats.percent : analytics.story100WeightedPercent;
 
   const recordAndAdvance = (doneCount: number) => {
-    if (!current) return;
+    if (!current || doneCount <= 0) return;
     const item = current.task.item;
     // Partial/Done both write the checklist count immediately (absolute
     // value from the latest checklist state, not the chunk snapshot), so
@@ -329,7 +334,13 @@ export function Fast100View({
       if (navigator.share) await navigator.share({ title: 'GTA 6 session recap', text });
       else await navigator.clipboard.writeText(text);
       setVoiceNote('Session recap ready to share.');
-    } catch { /* cancelled */ }
+    } catch (err) {
+      // A user cancelling the share sheet is not a failure; anything else
+      // (clipboard denied, share unsupported) must tell the user.
+      if ((err as { name?: string } | null)?.name !== 'AbortError') {
+        setVoiceNote('Could not share recap — try again.');
+      }
+    }
   };
 
   const resetSession = () => setCoach((c) => ({ ...c, history: [], cooldownUntil: {}, recentSkips: [], stuckCategories: [], step: 0, sessionGain: 0, sessionChunks: 0, shuffleNonce: 0, sessionSeed: Math.random().toString(36).slice(2, 9) }));
@@ -670,8 +681,9 @@ export function Fast100View({
           <div className="space-y-2">
             <button
               type="button"
+              disabled={partial === 0}
               onClick={() => { triggerHaptic('success'); playSfx('complete'); recordAndAdvance(partial ?? current.chunkCount); }}
-              className="flex min-h-[52px] w-full min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-full glass-primary px-4 text-base font-bold active:scale-[0.98] transition"
+              className="flex min-h-[52px] w-full min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-full glass-primary px-4 text-base font-bold active:scale-[0.98] transition disabled:opacity-50"
             >
               <Check className="h-5 w-5 shrink-0" />
               <span className="whitespace-nowrap">{partial !== null ? 'Save partial & next' : 'Done — next task'}</span>

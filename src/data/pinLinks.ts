@@ -11,17 +11,17 @@ export const CHECKLIST_PIN_ID_MAP: Record<string, string> = {
   "bank-jobs": "pin-bnk-sm-1",
   "drone-time-trials": "pin-tf-1",
   "shooting-range": "pin-sr-griffin",
-  "gang-operations": "pin-gang-kingpin",
+  "gang-operations": "pin-open-gang-operation-004",
   "kenton-sets": "pin-kenton-hub",
   "unique-playlists": "pin-playlist-hub",
   "meditation-spots": "pin-g6h-game-meditations-15ad2f7b-1qscfmr",
   "mini-golf": "pin-golf-king-gator",
   "waink-locations": "pin-wk-badger-tower",
-  "underwater-discoveries": "pin-uw-leviathan",
-  "stunts": "pin-st-key-lento-e",
+  "underwater-discoveries": "pin-open-underwater-009",
+  "stunts": "pin-open-stunt-jump-001",
   "cocaine-flamingos": "pin-open-cocaine-flamingo-056",
   "collectible-cards": "pin-open-collectible-card-040",
-  "fenced-narcotics": "pin-drop-vc-hub",
+  "fenced-narcotics": "pin-g6h-game-pawn-shops-c17eea24-1bmtnpu",
   "magazines-books-comics": "pin-open-magazine-119",
   "optional-tasks": "pin-enc-pg-hub",
   "payday-loan-jobs": "pin-gtadb-l2475",
@@ -31,8 +31,8 @@ export const CHECKLIST_PIN_ID_MAP: Record<string, string> = {
 };
 
 export const TROPHY_PIN_ID_MAP: Record<string, string> = {
-  "little-boxes": "pin-gar-mitchel",
-  "lets-go-bowling": "pin-gang-kingpin",
+  "little-boxes": "pin-open-garage-002",
+  "lets-go-bowling": "pin-open-gang-operation-004",
   "the-truth-is-out-there": "pin-sec-ufo",
   "challenging-tank": "pin-sec-tank",
   "catch-me-if-you-can": "pin-sec-vcia",
@@ -45,9 +45,15 @@ export const TROPHY_PIN_ID_MAP: Record<string, string> = {
 };
 
 export function findPinIdForChecklist(checklistId: string): string | undefined {
-  return CHECKLIST_PIN_ID_MAP[checklistId];
+  // hasOwn guard: plain-object lookup would leak Object.prototype members
+  // ('__proto__', 'constructor', 'toString', ...) as non-string "ids".
+  return Object.hasOwn(CHECKLIST_PIN_ID_MAP, checklistId)
+    ? CHECKLIST_PIN_ID_MAP[checklistId]
+    : undefined;
 }
 
 export function findPinIdForTrophy(trophyId: string): string | undefined {
-  return TROPHY_PIN_ID_MAP[trophyId];
+  return Object.hasOwn(TROPHY_PIN_ID_MAP, trophyId)
+    ? TROPHY_PIN_ID_MAP[trophyId]
+    : undefined;
 }

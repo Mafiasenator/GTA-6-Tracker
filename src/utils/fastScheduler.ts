@@ -105,27 +105,44 @@ export function chunkForTask(
   rhythmStep: number,
 ): Omit<FastChunk, 'score' | 'reasons'> {
   const kind = activityKind(task);
-  const remainingCount = Math.max(0, task.item.requiredCount - task.current);
+  const requiredCount = Number.isFinite(task.item.requiredCount) ? Math.max(0, task.item.requiredCount) : 0;
+  const current = Number.isFinite(task.current) ? Math.max(0, Math.min(requiredCount, task.current)) : 0;
+  const remainingCount = Math.max(0, requiredCount - current);
   void rhythmStep;
-  const step = task.item.stepSize && task.item.stepSize > 0 ? task.item.stepSize : 1;
+  const step =
+    task.item.stepSize && Number.isFinite(task.item.stepSize) && task.item.stepSize > 0
+      ? task.item.stepSize
+      : 1;
   let chunkCount: number;
-  if (task.item.isCurrency) {
-    chunkCount = intensity === 'chill' ? 100000 : intensity === 'grind' ? 400000 : 250000;
+  if (remainingCount <= 0) {
+    // Finished tasks chunk nothing and gain nothing.
+    chunkCount = 0;
+  } else if (task.item.isCurrency) {
+    const desired = intensity === 'chill' ? 100000 : intensity === 'grind' ? 400000 : 250000;
+    // Never overshoot the remainder, even when it is below one step.
+    chunkCount = Math.min(remainingCount, desired);
   } else {
-    // Hard cap — a chunk is a taste, never 11 of the same thing.
-    chunkCount = Math.max(step, Math.floor(chunkCap(kind, intensity) / step) * step);
+    // Hard cap — a chunk is a taste, never 11 of the same thing, and a
+    // stepSize above the cap cannot break it.
+    const cap = chunkCap(kind, intensity);
+    const stepped = Math.floor(cap / step) * step;
+    chunkCount = Math.min(remainingCount, stepped > 0 ? stepped : cap);
   }
-  chunkCount = Math.max(step, Math.min(remainingCount, chunkCount));
-  const gainPercent = task.item.weightPercent * (chunkCount / Math.max(1, task.item.requiredCount));
+  const gainPercent =
+    chunkCount > 0 && requiredCount > 0
+      ? task.item.weightPercent * (chunkCount / requiredCount)
+      : 0;
   const unit = task.item.unit;
-  const label = task.item.isCurrency
-    ? `Fence $${chunkCount.toLocaleString()} more`
-    : chunkCount >= remainingCount
-      ? `Finish ${task.item.name} (${remainingCount} ${unit} left)`
-      : `Next ${chunkCount} ${unit} — ${task.item.name}`;
+  const label = remainingCount <= 0
+    ? `Done — ${task.item.name}`
+    : task.item.isCurrency
+      ? `Fence $${chunkCount.toLocaleString()} more`
+      : chunkCount >= remainingCount
+        ? `Finish ${task.item.name} (${remainingCount} ${unit} left)`
+        : `Next ${chunkCount} ${unit} — ${task.item.name}`;
   return {
     task, kind, chunkCount, remainingCount,
-    targetCount: Math.min(task.item.requiredCount, task.current + chunkCount),
+    targetCount: Math.min(requiredCount, current + chunkCount),
     gainPercent, label,
   };
 }

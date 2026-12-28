@@ -26,18 +26,33 @@ export function OnboardingTour({
   open: boolean; onClose: () => void; onNavigate: (section: NavSection) => void;
 }) {
   const [step, setStep] = useState(0);
-  useEffect(() => { if (open) setStep(0); }, [open ]);
+  // Reset to step 0 during the reopen render itself, so the navigate effect
+  // below only ever sees step 0 on reopen — never the stale last step.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setStep(0);
+  }
   useEffect(() => {
     if (open) onNavigate(STEPS[step].section);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, step]);
-  if (!open) return null;
-  const current = STEPS[step];
-  const Icon = current.icon;
   const finish = () => {
     try { window.localStorage.setItem(TOUR_SEEN_KEY, '1'); } catch { /* private mode */ }
     onClose();
   };
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') finish();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, onClose]);
+  if (!open) return null;
+  const current = STEPS[step];
+  const Icon = current.icon;
   const node = (
     <div className="fixed inset-x-0 bottom-0 z-[970] flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
       <div role="dialog" aria-modal="false" aria-label="App tour"

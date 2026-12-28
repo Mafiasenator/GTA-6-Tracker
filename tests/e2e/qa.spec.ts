@@ -91,7 +91,6 @@ test.describe('QA deep links', () => {
   // Restore is tapped. MapView's own URL parsing (line 484) validates,
   // but the App path bypasses it.
   test('bogus map deep-link params do not empty the map', async ({ page }) => {
-    test.fail(true, 'Known bug: unvalidated deep-link focus empties map (App.tsx:206)');
     await prepareGuest(page, '/?tab=map&category=bogus&county=atlantis&pin=no-such-pin&z=abc&x=NaN');
     await expect(page.getByRole('button', { name: 'Open filters' })).toBeVisible();
     await expect(page.getByText(/Showing linked pin|Showing county/)).toHaveCount(0);
@@ -190,7 +189,6 @@ test.describe('QA keyboard + search safety', () => {
 
   // BUG (MapView.tsx:1218): aria-modal map dialogs ignore Escape.
   test('Escape closes map filters dialog', async ({ page }) => {
-    test.fail(true, 'Known bug: MapView dialogs have no Escape handler (qa-map.test.tsx)');
     await prepareGuest(page, '/?tab=map');
     await page.getByRole('button', { name: 'Open filters' }).click();
     await expect(page.getByRole('dialog', { name: 'Map filters' })).toBeVisible();

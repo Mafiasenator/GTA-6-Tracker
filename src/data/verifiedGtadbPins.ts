@@ -26,7 +26,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -45,7 +45,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -64,7 +64,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -83,7 +83,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -102,7 +102,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -121,7 +121,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -140,7 +140,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -159,7 +159,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -178,7 +178,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -197,7 +197,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -216,7 +216,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -235,7 +235,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -254,7 +254,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -273,7 +273,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -292,7 +292,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -311,7 +311,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -330,7 +330,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -349,7 +349,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -368,7 +368,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -387,7 +387,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -406,7 +406,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -425,7 +425,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -444,7 +444,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -463,7 +463,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -482,7 +482,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -501,7 +501,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -520,7 +520,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -539,7 +539,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -558,7 +558,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -577,7 +577,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -596,7 +596,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -615,7 +615,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -634,7 +634,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -653,7 +653,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -672,7 +672,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -691,7 +691,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -710,7 +710,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -729,7 +729,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -748,7 +748,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -767,7 +767,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -786,7 +786,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -805,7 +805,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -824,7 +824,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -843,7 +843,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -862,7 +862,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -881,7 +881,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -900,7 +900,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -919,7 +919,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -938,7 +938,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -957,7 +957,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -976,7 +976,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -995,7 +995,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -1014,7 +1014,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -1033,7 +1033,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -1052,7 +1052,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -1071,7 +1071,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -1127,7 +1127,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -1145,7 +1145,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -1163,7 +1163,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.gtabase.com/articles/gta-6/gta-6-100-completion-guide-interactive-checklist"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6578,7 +6578,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6597,7 +6597,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6616,7 +6616,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6635,7 +6635,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6654,7 +6654,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6673,7 +6673,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6692,7 +6692,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6711,7 +6711,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6730,7 +6730,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6749,7 +6749,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6768,7 +6768,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6787,7 +6787,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6806,7 +6806,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6825,7 +6825,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6844,7 +6844,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6863,7 +6863,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6882,7 +6882,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6901,7 +6901,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6920,7 +6920,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6939,7 +6939,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6958,7 +6958,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6977,7 +6977,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://www.powerpyx.com/gta-6-100-completion-checklist-guide/"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -6996,7 +6996,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7015,7 +7015,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7034,7 +7034,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7053,7 +7053,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7072,7 +7072,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7091,7 +7091,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7110,7 +7110,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7129,7 +7129,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7148,7 +7148,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7167,7 +7167,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7186,7 +7186,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7205,7 +7205,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"
@@ -7224,7 +7224,7 @@ export const VERIFIED_GTADB_PINS: MapPin[] = [
     "confidence": "verified",
     "sourceUrls": [
       "https://map.gtadb.org/",
-      "https://gta.fandom.com/wiki/Grand_Theft_Auto_VI"
+      "https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"
     ],
     "gameVersion": "1.0",
     "lastVerified": "2026-12-25"

@@ -255,7 +255,7 @@ describe('secret + string audits over src', () => {
   // (gtabase/powerpyx/fandom) that ship in the JS bundle even though no
   // component renders them — leftover from before "remove all external
   // guide links". Attribution URLs (gtadb/github) are not the issue.
-  it.fails('no guide-site URLs anywhere in src, including pin data', () => {
+  it('no guide-site URLs anywhere in src, including pin data', () => {
     const offenders = srcFiles.filter((f) =>
       /gtabase\.com|powerpyx\.com|gta\.fandom\.com/.test(srcText.get(f)!));
     expect(offenders).toEqual([]);

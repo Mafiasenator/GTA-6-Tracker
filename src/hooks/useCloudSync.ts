@@ -39,6 +39,7 @@ import {
   type StateSummary,
 } from '../utils/merge';
 import { clearSwrCache, writeSwrCache } from '../utils/swrCache';
+import { createInitialState } from '../utils/storage';
 import type { MergeResolution } from '../components/common/MergeConflictModal';
 
 export type CloudSyncStatus =
@@ -103,6 +104,9 @@ export function useCloudSync({
   const lastUidRef = useRef<string | null>(null);
   // Tracks edits made while offline so reconnecting pushes them before accepting an older cloud snapshot.
   const dirtyOfflineRef = useRef(false);
+  // Direct A->B switch: in-memory state still belongs to A until B hydrates,
+  // so it must never seed/merge into B.
+  const accountSwitchedRef = useRef(false);
 
   // Track online/offline transitions
   useEffect(() => {
@@ -133,13 +137,16 @@ export function useCloudSync({
         const prevUid = lastUidRef.current;
         const nextUid = u?.uid ?? null;
         if (prevUid !== null && prevUid !== nextUid) {
-          // Account switch or sign-out: wipe previous user's SWR mirror so data never leaks
+          // Account switch or sign-out: wipe previous user's SWR mirror and
+          // in-memory state so data never leaks into the next account.
           clearSwrCache(prevUid);
           setMergeConflict(null);
           pendingMergeRef.current = false;
-          if (nextUid === null) {
-            onResetSessionState();
-          }
+          lastPushedSavedAtRef.current = null;
+          lastAppliedCloudSavedAtRef.current = null;
+          dirtyOfflineRef.current = false;
+          accountSwitchedRef.current = nextUid !== null;
+          onResetSessionState();
         } else if (nextUid === null) {
           // Signed-out boot: keep durable local guest save intact; only clear stale SWR mirror
           clearSwrCache();
@@ -185,20 +192,35 @@ export function useCloudSync({
     setErrorMsg(null);
 
     let current: TrackerState | null = targetState;
+    let failed = false;
     try {
       while (current) {
+        const attempted: TrackerState = current;
         queuedPushStateRef.current = null;
-        const savedAt = await pushCloudState(u.uid, current);
-        lastPushedSavedAtRef.current = savedAt;
-        // Keep the instant-load SWR mirror cache synced with the latest verified cloud write.
-        writeSwrCache(u.uid, current);
-        current = queuedPushStateRef.current;
+        try {
+          const savedAt = await pushCloudState(u.uid, attempted);
+          lastPushedSavedAtRef.current = savedAt;
+          // Keep the instant-load SWR mirror cache synced with the latest verified cloud write.
+          writeSwrCache(u.uid, attempted);
+          current = queuedPushStateRef.current;
+        } catch (err) {
+          // A newer edit queued behind the failed push is retried, not dropped.
+          const queued = queuedPushStateRef.current as TrackerState | null;
+          queuedPushStateRef.current = null;
+          if (queued && queued.lastSavedAt !== attempted.lastSavedAt) {
+            current = queued;
+            continue;
+          }
+          failed = true;
+          setErrorMsg(friendlyAuthError(err));
+          setStatus('error');
+          current = null;
+        }
       }
-      setLastSyncedAt(new Date().toISOString());
-      setStatus('synced');
-    } catch (err) {
-      setErrorMsg(friendlyAuthError(err));
-      setStatus('error');
+      if (!failed) {
+        setLastSyncedAt(new Date().toISOString());
+        setStatus('synced');
+      }
     } finally {
       pushInFlightRef.current = false;
     }
@@ -217,22 +239,31 @@ export function useCloudSync({
         // First snapshot after sign-in: check for local guest progress before overwriting
         if (!initialHydratedRef.current) {
           initialHydratedRef.current = true;
+          const switched = accountSwitchedRef.current;
+          accountSwitchedRef.current = false;
           const guest = readGuestState();
           const guestHasData = guest !== null && hasMeaningfulProgress(guest);
+          // Meaningful guest progress is preserved untouched on an account
+          // switch (never merged into the new account, never deleted).
+          const preserveGuest = switched && guestHasData;
 
           if (!cloud) {
             setCloudHydrated(true);
-            const seed = guestHasData ? guest! : local;
-            clearGuestState();
+            const seed = switched ? createInitialState() : guestHasData ? guest! : local;
+            if (!preserveGuest) clearGuestState();
+            if (switched) {
+              lastAppliedCloudSavedAtRef.current = seed.lastSavedAt;
+              onApplyCloudState(seed);
+            }
             void doPush(user, seed);
-            if (guestHasData) {
+            if (guestHasData && !switched) {
               onApplyCloudState(seed);
               onNotify('Guest progress synced', 'Your local progress is now backed up to Google Cloud.', 'success');
             }
             return;
           }
 
-          if (guestHasData && guest && statesHaveProgressDiff(cloud.state, guest)) {
+          if (!switched && guestHasData && guest && statesHaveProgressDiff(cloud.state, guest)) {
             pendingMergeRef.current = true;
             setCloudHydrated(true);
             setMergeConflict({
@@ -245,11 +276,11 @@ export function useCloudSync({
             return;
           }
 
-          clearGuestState();
+          if (!preserveGuest) clearGuestState();
           setCloudHydrated(true);
           lastAppliedCloudSavedAtRef.current = cloud.summary.savedAt;
           writeSwrCache(user.uid, cloud.state);
-          if (cloud.summary.savedAt !== local.lastSavedAt) {
+          if (switched || cloud.summary.savedAt !== local.lastSavedAt) {
             onApplyCloudState(cloud.state);
           }
           setLastSyncedAt(new Date().toISOString());

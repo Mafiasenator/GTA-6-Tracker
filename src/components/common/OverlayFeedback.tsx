@@ -3,6 +3,7 @@
  * FILE: src/components/common/OverlayFeedback.tsx — Frosted Toasts & Celebration
  * ============================================================================
  */
+import { useEffect, useId } from 'react';
 import { Award, CheckCircle2, Info, Sparkles, TriangleAlert, X } from 'lucide-react';
 import type { ToastNotice } from '../../hooks/useTrackerState';
 import { useShellScaleEffect } from '../ui/LiquidGlass';
@@ -54,6 +55,7 @@ export function ToastStack({
         return (
           <div
             key={t.id}
+            role={t.tone === 'warning' ? 'alert' : 'status'}
             className="liquid-glass-dock pointer-events-auto w-full max-w-sm rounded-2xl px-4 py-3 flex items-start gap-3 animate-fade-up"
           >
             <Icon className={`h-4.5 w-4.5 shrink-0 mt-0.5 ${accent}`} />
@@ -98,6 +100,15 @@ export function CelebrationModal({
   onClose: () => void;
 }) {
   useShellScaleEffect(Boolean(celebration));
+  const titleId = useId();
+  useEffect(() => {
+    if (!celebration) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [celebration, onClose]);
   if (!celebration) return null;
 
   return (
@@ -108,6 +119,10 @@ export function CelebrationModal({
       <div
         className="relative glass-strong max-w-sm w-full rounded-[32px] p-8 text-center animate-fade-up overflow-visible"
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={celebration.title ? titleId : undefined}
+        aria-label={celebration.title ? undefined : 'Milestone Unlocked'}
       >
         <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-indigo-500/20 via-pink-500/20 to-sky-500/20 border border-white/30 medal-pop">
           <Award className="h-10 w-10 text-amber-500 dark:text-amber-300" />
@@ -132,7 +147,7 @@ export function CelebrationModal({
           <Sparkles className="h-3.5 w-3.5" />
           Milestone Unlocked
         </div>
-        <h2 className="mt-3 text-2xl font-bold tracking-tight">{celebration.title}</h2>
+        <h2 id={titleId} className="mt-3 text-2xl font-bold tracking-tight">{celebration.title}</h2>
         <p className="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed">
           {celebration.subtitle}
         </p>

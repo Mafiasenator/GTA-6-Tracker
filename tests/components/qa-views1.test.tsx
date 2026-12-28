@@ -427,7 +427,7 @@ describe('DashboardView — backup reminder & share card', () => {
   // BUG: shareOrDownloadProgressCard returns 'failed' (truthy string) when the
   // canvas blob cannot be created, but DashboardView treats the result as a
   // boolean (`ok ? success : warning`), so a failed share reports success.
-  it.fails('share failure notifies warning, not success', async () => {
+  it('share failure notifies warning, not success', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const props = dashboardProps(createInitialState());
     render(<DashboardView {...props} />);
@@ -440,7 +440,7 @@ describe('DashboardView — backup reminder & share card', () => {
 
   // BUG (a11y/HTML validity): the Daily challenge Explainable renders a
   // <button> wrapping the "Tracker pick" <button> — nested interactive elements.
-  it.fails('no nested buttons anywhere on the dashboard', () => {
+  it('no nested buttons anywhere on the dashboard', () => {
     const { container } = render(<DashboardView {...dashboardProps(createInitialState())} />);
     expect(container.querySelectorAll('button button')).toHaveLength(0);
   });
@@ -482,10 +482,10 @@ describe('ChecklistView — list, search, chips', () => {
 
   // BUG (a11y): the search clear (×) button has no accessible name, unlike
   // the equivalent trophy search clear button ("Clear trophy search").
-  it.fails('search clear button has an accessible name', () => {
+  it('search clear button has an accessible name', () => {
     render(<ChecklistView {...checklistProps(createInitialState())} />);
     fireEvent.change(screen.getByLabelText('Filter Story 100% checklist'), { target: { value: 'story' } });
-    expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear checklist search' })).toBeInTheDocument();
   });
 
   it('status chips: Done / Remaining / Pinned / Post-Game / Hide Done / Missable', () => {
@@ -771,7 +771,7 @@ describe('ChecklistView — detail sheet branches', () => {
 
   // BUG: ChecklistDetailSheet passes {checklistId, source, label} focus to
   // onShowOnMap, but ChecklistView's wrapper forwards only the pinId.
-  it.fails('checklist detail Show on Map forwards pin + focus context', () => {
+  it('checklist detail Show on Map forwards pin + focus context', () => {
     const item = CHECKLIST_ITEMS.find((i) => i.id === 'drone-time-trials')!;
     const props = checklistProps(createInitialState(), { highlightedId: item.id });
     render(<ChecklistView {...props} />);
@@ -913,7 +913,7 @@ describe('GranularTrackers — direct', () => {
   // keys that are not real cells. Imported/synced state can carry such keys
   // (sanitizeAndMergeState keeps arbitrary boolean keys), inflating totals
   // beyond the ticked cells — e.g. "Total: 1/42" with nothing ticked.
-  it.fails('drone/shooting totals ignore unknown matrix keys', () => {
+  it('drone/shooting totals ignore unknown matrix keys', () => {
     const { unmount } = render(
       <DroneRaceMatrix matrix={{ 'bogus-cell': true }} onToggleCell={vi.fn()} />,
     );

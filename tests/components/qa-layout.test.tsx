@@ -157,7 +157,7 @@ describe('AppShell chrome', () => {
 
   // BUG: src/components/layout/AppShell.tsx:559-575 — sync failure banner has
   // no role=alert/status, so assistive tech never announces data-sync errors.
-  it.fails('BUG AppShell: sync error is announced via role=alert', () => {
+  it('BUG AppShell: sync error is announced via role=alert', () => {
     renderShell({ syncError: 'Cloud save failed' });
     expect(screen.getByRole('alert')).toHaveTextContent('Cloud save failed');
   });
@@ -265,7 +265,7 @@ describe('AppShell menu drawer', () => {
   // BUG: src/components/layout/AppShell.tsx:384-386 — drawer cloud status
   // maps every non-syncing/non-offline status to "Synced", including
   // cloudStatus='error', telling the user a failed sync succeeded.
-  it.fails('BUG AppShell: cloudStatus=error is not labelled Synced in drawer', () => {
+  it('BUG AppShell: cloudStatus=error is not labelled Synced in drawer', () => {
     const { dialog } = openDrawer({ cloudUser: fakeUser(), cloudStatus: 'error' });
     expect(within(dialog).queryByText('Synced')).not.toBeInTheDocument();
     expect(within(dialog).getByText(/error|failed|retry/i)).toBeInTheDocument();
@@ -306,7 +306,7 @@ describe('AppShell menu drawer', () => {
   // BUG: src/components/layout/AppShell.tsx:160-166,620-630 — drawer claims
   // aria-modal=true but background (tab bar/header/main) is neither inert nor
   // aria-hidden, so keyboard/AT users can still tab into the obscured shell.
-  it.fails('BUG AppShell: background shell is inert while the modal drawer is open', () => {
+  it('BUG AppShell: background shell is inert while the modal drawer is open', () => {
     openDrawer();
     const nav = screen.getByRole('navigation', { name: 'Primary Navigation' });
     expect(nav.closest('[inert]') ?? (nav as HTMLElement).inert).toBeTruthy();
@@ -409,7 +409,7 @@ describe('SearchModal shell + empty states', () => {
   // BUG: src/components/layout/SearchModal.tsx:102-147 — SearchModal has no
   // Escape key handler (unlike ExplainSheet/GlassBottomSheet/AppShell drawer),
   // so keyboard users cannot dismiss global search with Escape.
-  it.fails('BUG SearchModal: Escape closes search', () => {
+  it('BUG SearchModal: Escape closes search', () => {
     const { props } = renderSearch();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(props.onClose).toHaveBeenCalledTimes(1);
@@ -505,7 +505,7 @@ describe('SearchModal results + selection', () => {
   // BUG: src/components/layout/SearchModal.tsx:149-155,249-257 — hasAny is
   // computed across ALL kinds, so filtering to a kind with zero hits (while
   // other kinds matched) renders a blank sheet with no "No matches" message.
-  it.fails('BUG SearchModal: kind filter with zero hits shows a no-matches message', () => {
+  it('BUG SearchModal: kind filter with zero hits shows a no-matches message', () => {
     renderSearch();
     fireEvent.change(searchInput(), { target: { value: 'yoga' } }); // pins match
     expect(screen.getByText('Map Locations')).toBeInTheDocument();
@@ -534,7 +534,7 @@ describe('SearchModal results + selection', () => {
   // a hidden trophy's NAME is still shown in full ("… (Hidden)"); only its
   // description is masked, contradicting the sheet's own "stay masked" copy
   // (lines 181, 263). Story-spoiler names leak in search.
-  it.fails('BUG SearchModal: spoiler-free also masks hidden trophy names', () => {
+  it('BUG SearchModal: spoiler-free also masks hidden trophy names', () => {
     renderSearch({ spoilerFree: true });
     fireEvent.change(searchInput(), { target: { value: 'You Gotta Know' } });
     expect(screen.queryByText(/You Gotta Know When to Get Off/)).not.toBeInTheDocument();

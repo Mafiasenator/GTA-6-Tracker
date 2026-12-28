@@ -258,7 +258,7 @@ describe('storage: sanitizeAndMergeState', () => {
   // BUG: several collections are uncapped/unvalidated (checklist subChecked,
   // bookmarkedGuideIds, completedRegions, journal free-form fields) unlike
   // their trophy/history counterparts — a hostile backup bloats state/cloud.
-  it.fails('BUG sanitize: checklist subChecked/bookmarks/journal fields are capped like trophies', () => {
+  it('BUG sanitize: checklist subChecked/bookmarks/journal fields are capped like trophies', () => {
     const s = sanitizeAndMergeState({
       schemaVersion: 1,
       checklist: { 'vaults-hit': { current: 0, completed: false, note: '',
@@ -484,7 +484,7 @@ describe('merge', () => {
   // BUG: found-pin progress (hiddenPinIds), bookmarks, completed regions and
   // same-length content changes are invisible to the diff, so a guest save
   // differing only there can be treated as "no difference" on sign-in.
-  it.fails('BUG statesHaveProgressDiff: hiddenPinIds-only difference is detected', () => {
+  it('BUG statesHaveProgressDiff: hiddenPinIds-only difference is detected', () => {
     const a = createInitialState();
     const b = createInitialState();
     b.hiddenPinIds = ['pin-1', 'pin-2'];
@@ -581,7 +581,7 @@ describe('merge', () => {
 
   // BUG: re-merging an already-merged state with one side re-concatenates
   // notes ("a\n---\nb\n---\nb"), so repeated sign-in merges grow notes.
-  it.fails('BUG merge: note merge is idempotent', () => {
+  it('BUG merge: note merge is idempotent', () => {
     const a = createInitialState();
     a.checklist['vaults-hit'].note = 'alpha';
     const b = createInitialState();
@@ -659,7 +659,7 @@ describe('sync', () => {
 
   // BUG: sync mirrors checklist counts onto already-unlocked trophies, so a
   // manually unlocked trophy's count regresses (5 -> 2) on the next sync.
-  it.fails('BUG sync: unlocked trophy count does not regress to checklist count', () => {
+  it('BUG sync: unlocked trophy count does not regress to checklist count', () => {
     const s = createInitialState();
     s.trophies['maximum-withdrawal'] = {
       status: 'completed', unlocked: true, currentCount: 5, note: '', spoilerRevealed: false,
@@ -673,7 +673,7 @@ describe('sync', () => {
   // BUG (via merge): merge runs auto-sync, and the drone/gang branches derive
   // counts solely from checklist subChecked — a merged Top Fun at 14/14 with
   // no drone sub-items checked is written back to 0.
-  it.fails('BUG merge+sync: Top Fun count survives merge without drone sub-items', () => {
+  it('BUG merge+sync: Top Fun count survives merge without drone sub-items', () => {
     const a = createInitialState();
     a.trophies['top-fun'] = { status: 'completed', unlocked: true, currentCount: 14, note: '', spoilerRevealed: false };
     const m = mergeTrackerStates(a, createInitialState());
@@ -764,7 +764,7 @@ describe('progress', () => {
   // BUG: LRU key is only lastSavedAt+chapter+spoilerFree, so a *different*
   // state sharing those (e.g. after import/merge within the same second, or
   // two tabs) is served the previous state's analytics.
-  it.fails('BUG computeAnalyticsMemoized: different progress never returns stale analytics', () => {
+  it('BUG computeAnalyticsMemoized: different progress never returns stale analytics', () => {
     const a = createInitialState();
     a.lastSavedAt = '2026-12-28T09:00:00.000Z';
     expect(computeAnalyticsMemoized(a).story100WeightedPercent).toBe(0);
@@ -777,7 +777,7 @@ describe('progress', () => {
 
   // BUG: items complete by count (current >= required) but without the
   // completed flag are counted complete in % yet still "recommended next".
-  it.fails('BUG computeAnalytics: count-complete items are not recommended again', () => {
+  it('BUG computeAnalytics: count-complete items are not recommended again', () => {
     const s = createInitialState();
     for (const c of CHECKLIST_ITEMS) s.checklist[c.id].current = c.requiredCount;
     const a = computeAnalytics(s);
@@ -878,7 +878,7 @@ describe('coach', () => {
 
   // BUG: stored memory is spread without shape validation; a corrupt
   // history/skips value (string/object) crashes analyseCoach/record*.
-  it.fails('BUG coach: corrupt stored memory shape is sanitised, analyse does not crash', () => {
+  it('BUG coach: corrupt stored memory shape is sanitised, analyse does not crash', () => {
     localStorage.setItem('coach-engine-v1', JSON.stringify({ history: 'oops', skips: 42 }));
     const mem = loadCoachMemory();
     expect(Array.isArray(mem.history)).toBe(true);
@@ -961,7 +961,7 @@ describe('coach', () => {
 
   // BUG: overshot trophy counts (current > target) produce negative
   // "left" and a bogus trophy-close alert.
-  it.fails('BUG analyseCoach: overshot trophy count is not "close" with negative left', () => {
+  it('BUG analyseCoach: overshot trophy count is not "close" with negative left', () => {
     const s = createInitialState();
     s.trophies['top-fun'].currentCount = 99;
     const a = analyseCoach(s, computeAnalytics(s), { history: [], skips: [] });
@@ -1222,7 +1222,7 @@ describe('playPlus', () => {
 
   // BUG: decode trusts payload shapes — string/negative/NaN-ish counts and
   // duplicate pins flow into compareWithFriend (percent becomes NaN).
-  it.fails('BUG decodeTransferCode: corrupt payload values are sanitised/rejected', () => {
+  it('BUG decodeTransferCode: corrupt payload values are sanitised/rejected', () => {
     const payload = { v: 1, c: { 'main-story': 'lots', 'vaults-hit': -4 },
       t: ['top-fun', 'top-fun'], p: ['a', 'a'], ch: 'x' };
     const code = `GTA6-${btoa(JSON.stringify(payload)).replace(/=+$/, '')}`;
@@ -1234,7 +1234,7 @@ describe('playPlus', () => {
 
   // BUG: a checklist item marked completed with current 0 encodes as 0, so
   // the friend-race comparison counts it as not done.
-  it.fails('BUG transfer code: completed-with-0-current survives the round-trip', () => {
+  it('BUG transfer code: completed-with-0-current survives the round-trip', () => {
     const s = createInitialState();
     s.checklist['vaults-hit'].completed = true;
     s.checklist['vaults-hit'].current = 0;
@@ -1414,7 +1414,7 @@ describe('fastScheduler', () => {
 
   // BUG: a finished task (remaining 0) still gets chunkCount=step and
   // positive gain, and a stepSize above the mood cap breaks the "hard cap".
-  it.fails('BUG chunkForTask: finished task chunks 0; stepSize cannot break hard cap', () => {
+  it('BUG chunkForTask: finished task chunks 0; stepSize cannot break hard cap', () => {
     const done = chunkForTask(task('vaults-hit', { current: 8 }), 'balanced', 0);
     expect(done.chunkCount).toBe(0);
     expect(done.gainPercent).toBe(0);
@@ -1569,7 +1569,7 @@ describe('deadlinePlan', () => {
 
   // BUG: impossible calendar dates roll over (2027-02-31 -> 3 Mar) instead
   // of being rejected/clamped, silently extending the plan.
-  it.fails('BUG daysLeftToDeadline: impossible date 2027-02-31 does not roll into March', () => {
+  it('BUG daysLeftToDeadline: impossible date 2027-02-31 does not roll into March', () => {
     const r = daysLeftToDeadline('2027-02-31', new Date(2027, 1, 1), '2027-01-01');
     expect(r.overdue || r.daysLeft <= 28).toBe(true);
   });

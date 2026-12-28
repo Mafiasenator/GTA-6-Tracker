@@ -359,7 +359,7 @@ export function ChecklistView({
                 className="w-full bg-transparent text-sm outline-none placeholder:text-[var(--text-muted)]"
               />
               {search && (
-                <button onClick={() => setSearch('')} className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+                <button type="button" aria-label="Clear checklist search" onClick={() => setSearch('')} className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                   <X className="h-4 w-4" />
                 </button>
               )}
@@ -657,9 +657,9 @@ export function ChecklistView({
             setSelectedId(null);
             onJumpToTrophy(tid);
           }}
-          onShowOnMap={(pinId) => {
+          onShowOnMap={(pinId, focus) => {
             setSelectedId(null);
-            onShowOnMap(pinId);
+            onShowOnMap(pinId, focus);
           }}
         />
       )}
