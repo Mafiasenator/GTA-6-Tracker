@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.9.1 — 2026-12-28
+- Challenges section is now a foldable dropdown: collapsed by default showing progress and the 50/70 milestones, tap to expand search, category filters and all 80 tick rows (smooth animation, state remembered). Tapping the Home Challenges card opens it expanded.
+
 ## 1.8.4 — 2026-12-28
 - Removed the Sweep tab and all County Sweep functionality (view, county-focus Coach suggestion, tour step, swipe stop); back to 5 tabs: Home, Fast, 100%, Trophy, Map. Shared progress/data untouched; old ?tab=sweep links land on Map.
 

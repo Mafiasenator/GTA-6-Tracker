@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Search, Trophy, X } from 'lucide-react';
+import { Check, ChevronDown, Search, Trophy, X } from 'lucide-react';
 import {
   CHALLENGE_100_TARGET,
   CHALLENGE_CATEGORIES,
@@ -8,6 +8,7 @@ import {
   filterChallenges,
   type ChallengeCategory,
 } from '../../data/challenges';
+import { FoldableBody, useRememberedOpen } from '../common/Foldable';
 import { GlassChip, triggerHaptic } from '../ui/LiquidGlass';
 
 interface Props {
@@ -15,10 +16,13 @@ interface Props {
   manualCurrent: number;
   onToggle: (challengeId: string) => void;
   onJumpToTrophy: (trophyId: string) => void;
+  /** Arriving from Home/search: open expanded. */
+  forceOpen?: boolean;
 }
 
 /** All 80 Challenges: search, category filter, 50/70 milestones, tick rows. */
-export function ChallengesSection({ subChecked, manualCurrent, onToggle, onJumpToTrophy }: Props) {
+export function ChallengesSection({ subChecked, manualCurrent, onToggle, onJumpToTrophy, forceOpen = false }: Props) {
+  const [open, setOpen] = useRememberedOpen('gta6-challenges-open-v1', false, forceOpen);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ChallengeCategory | 'All'>('All');
   const [hideDone, setHideDone] = useState(false);
@@ -33,15 +37,31 @@ export function ChallengesSection({ subChecked, manualCurrent, onToggle, onJumpT
   const checked = useMemo(() => new Set(subChecked), [subChecked]);
 
   return (
-    <section aria-label="Challenges checklist" className="glass-card p-5 space-y-4">
+    <section id="challenges-section" aria-label="Challenges checklist" className="glass-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-base font-bold tracking-tight">Challenges</h2>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Any {CHALLENGE_TROPHY_TARGET} = “One Last Thing” trophy · any {CHALLENGE_100_TARGET} = 100%.
-            Skip the 10 hardest.
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={() => { triggerHaptic('light'); setOpen((v) => !v); }}
+          aria-expanded={open}
+          aria-controls="challenges-body"
+          aria-label={`${open ? 'Collapse' : 'Expand'} Challenges checklist`}
+          className="flex min-w-0 flex-1 items-start gap-2 text-left"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-bold tracking-tight">Challenges</span>
+            <span className="block text-xs text-[var(--text-secondary)]">
+              Any {CHALLENGE_TROPHY_TARGET} = “One Last Thing” trophy · any {CHALLENGE_100_TARGET} = 100%.
+              Skip the 10 hardest.
+            </span>
+            <span className="mt-1 block text-[11px] font-semibold text-[var(--accent-primary-ink)]">
+              {open ? 'Tap to fold' : 'Tap to expand all 80'}
+            </span>
+          </span>
+          <ChevronDown
+            aria-hidden
+            className={`mt-1 h-5 w-5 shrink-0 text-[var(--text-muted)] transition-transform duration-300 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
         <div className="text-right">
           <div className="text-2xl font-bold tabular-nums" style={{ color: 'var(--accent-tertiary)' }}>
             {progress.done}<span className="text-sm text-[var(--text-muted)]"> / {progress.total}</span>
@@ -58,6 +78,8 @@ export function ChallengesSection({ subChecked, manualCurrent, onToggle, onJumpT
           </button>
         </div>
       </div>
+
+      <div className="mt-4 space-y-4">
 
       <div aria-hidden className="relative h-2 rounded-full bg-slate-900/10 dark:bg-white/10">
         <div
@@ -81,6 +103,9 @@ export function ChallengesSection({ subChecked, manualCurrent, onToggle, onJumpT
           : `${progress.toHundred} more for the 100% target (${CHALLENGE_100_TARGET}/${progress.total})`}
       </p>
 
+      </div>
+
+      <FoldableBody open={open} id="challenges-body">
       <div className="glass-well flex items-center gap-2.5 rounded-full px-4 py-2.5 min-h-[44px]">
         <Search className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
         <input
@@ -160,6 +185,7 @@ export function ChallengesSection({ subChecked, manualCurrent, onToggle, onJumpT
           </p>
         )}
       </div>
+      </FoldableBody>
     </section>
   );
 }

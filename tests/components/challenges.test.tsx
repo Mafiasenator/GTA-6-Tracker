@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChallengesSection } from '../../src/components/checklist/ChallengesSection';
 import {
   CHALLENGES,
@@ -53,7 +53,9 @@ describe('challenges data', () => {
 });
 
 describe('ChallengesSection', () => {
-  it('renders counts, filters and ticks', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('is foldable: collapsed by default with progress/milestones, tap expands', () => {
     const onToggle = vi.fn();
     render(
       <ChallengesSection
@@ -65,8 +67,35 @@ describe('ChallengesSection', () => {
     );
     expect(screen.getByText('Challenges')).toBeTruthy();
     expect(screen.getByText(/49 to trophy/)).toBeTruthy();
+    expect(screen.getByText(/more for the 100% target/)).toBeTruthy();
+    const toggle = screen.getByRole('button', { name: 'Expand Challenges checklist' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('challenges-body')).toHaveAttribute('aria-hidden', 'true');
+
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Collapse Challenges checklist' }))
+      .toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById('challenges-body')).toHaveAttribute('aria-hidden', 'false');
+    expect(window.localStorage.getItem('gta6-challenges-open-v1')).toBe('1');
+
     fireEvent.change(screen.getByLabelText('Search challenges'), { target: { value: 'wheelie' } });
     fireEvent.click(screen.getByRole('button', { name: 'Tick challenge Wheelie' }));
     expect(onToggle).toHaveBeenCalledWith('challenge-vehicle-wheelie');
+  });
+
+  it('remembers expanded state and forceOpen (Home card) opens it', () => {
+    window.localStorage.setItem('gta6-challenges-open-v1', '1');
+    const { unmount } = render(
+      <ChallengesSection subChecked={[]} manualCurrent={0} onToggle={vi.fn()} onJumpToTrophy={vi.fn()} />,
+    );
+    expect(screen.getByRole('button', { name: 'Collapse Challenges checklist' })).toBeTruthy();
+    unmount();
+
+    window.localStorage.setItem('gta6-challenges-open-v1', '0');
+    render(
+      <ChallengesSection subChecked={[]} manualCurrent={0} onToggle={vi.fn()} onJumpToTrophy={vi.fn()} forceOpen />,
+    );
+    expect(screen.getByRole('button', { name: 'Collapse Challenges checklist' })).toBeTruthy();
+    expect(window.localStorage.getItem('gta6-challenges-open-v1')).toBe('1');
   });
 });
