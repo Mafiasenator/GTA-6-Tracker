@@ -132,9 +132,16 @@ export function ChecklistView({
 
   useEffect(() => {
     if (highlightedId) {
-      setSelectedId(highlightedId);
-      const el = document.getElementById(`chk-${highlightedId}`);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (highlightedId === 'challenges') {
+        // Home/search arrival: expand the foldable Challenges section itself
+        // (forceOpen below) instead of opening the detail sheet.
+        const el = document.getElementById('challenges-section');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        setSelectedId(highlightedId);
+        const el = document.getElementById(`chk-${highlightedId}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       const timer = window.setTimeout(onClearHighlight, 2500);
       return () => window.clearTimeout(timer);
     }
@@ -282,6 +289,7 @@ export function ChecklistView({
         manualCurrent={state.checklist['challenges']?.current ?? 0}
         onToggle={(id) => onToggleSubItem('challenges', id)}
         onJumpToTrophy={onJumpToTrophy}
+        forceOpen={highlightedId === 'challenges'}
       />
 
       {viewMode === 'mirror' ? (
