@@ -64,7 +64,7 @@ interface ChecklistViewProps {
   onSetNote: (itemId: string, note: string) => void;
   onSetCustomStatus: (itemId: string, status: 'default' | 'pinned' | 'deferred') => void;
   onJumpToTrophy: (trophyId: string) => void;
-  onShowOnMap: (pinId: string) => void;
+  onShowOnMap: (pinId: string, focus?: { checklistId?: string; source: string; label?: string }) => void;
 }
 
 const CATEGORIES: ('All' | ChecklistCategory)[] = [
@@ -870,7 +870,7 @@ function ChecklistDetailSheet({
   onSetNote: (note: string) => void;
   onSetCustomStatus: (status: 'default' | 'pinned' | 'deferred') => void;
   onJumpToTrophy: (trophyId: string) => void;
-  onShowOnMap: (pinId: string) => void;
+  onShowOnMap: (pinId: string, focus?: { checklistId?: string; source: string; label?: string }) => void;
 }) {
   const linkedPinId = findPinIdForChecklist(item.id);
   const current = progress?.current ?? 0;
@@ -1033,7 +1033,7 @@ function ChecklistDetailSheet({
           </button>
           {linkedPinId && (
             <button
-              onClick={() => onShowOnMap(linkedPinId)}
+              onClick={() => onShowOnMap(linkedPinId, { checklistId: item.id, source: 'Showing 100% task', label: item.name })}
               className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[var(--accent-secondary-ink)]"
             >
               <MapPin className="h-3.5 w-3.5" />

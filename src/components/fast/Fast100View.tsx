@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
 import { DEFAULT_MAP_PINS } from '../../data/mapPins';
-import type { RegionTag, TrackerState } from '../../types';
+import type { MapPinCategory, RegionTag, TrackerState } from '../../types';
 import { buildFastTaskQueue } from '../../utils/fastQueue';
 import {
   burnoutMeter, dailySeed, pickNextChunk, previewMix, skipCooldownUntil,
@@ -40,7 +40,7 @@ interface Fast100ViewProps {
   onToggleSnoozeTask: (id: string) => void;
   onClearSnoozed: () => void;
   onSetCurrentRegion: (region: RegionTag) => void;
-  onShowOnMap: (pinId: string) => void;
+  onShowOnMap: (pinId: string, focus?: { checklistId?: string; category?: MapPinCategory; source: string; label?: string }) => void;
   onJumpToChecklist: (id: string) => void;
   canUndo: boolean;
   onUndo: () => void;
@@ -317,7 +317,7 @@ export function Fast100View({
       if (cmd === 'done') recordAndAdvance(current.chunkCount);
       else if (cmd === 'partial') setPartial(Math.max(1, Math.floor(current.chunkCount / 2)));
       else if (cmd === 'skip') skip();
-      else if (cmd === 'map' && current.task.linkedPin) onShowOnMap(current.task.linkedPin.id);
+      else if (cmd === 'map' && current.task.linkedPin) onShowOnMap(current.task.linkedPin.id, { checklistId: current.task.item.id, category: current.task.linkedPin!.category, source: 'Showing Fast task', label: current.label });
       else if (cmd === 'undo' && canUndo) onUndo();
     };
     try { rec.start(); } catch { setVoiceNote('Voice could not start — tap a button instead.'); }
@@ -684,7 +684,7 @@ export function Fast100View({
                 </button>
               )}
               {current.task.linkedPin && (
-                <button type="button" onClick={() => onShowOnMap(current.task.linkedPin!.id)}
+                <button type="button" onClick={() => onShowOnMap(current.task.linkedPin!.id, { checklistId: current.task.item.id, category: current.task.linkedPin!.category, source: 'Showing Fast task', label: current.label })}
                   className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full glass-pill px-3 text-sm font-semibold text-[var(--accent-secondary-ink)] active:scale-95 transition"
                   aria-label={`Open ${current.task.item.name} on map`}>
                   <MapPin className="h-4 w-4 shrink-0" /> Map
