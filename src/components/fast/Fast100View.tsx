@@ -9,6 +9,7 @@ import {
   BellOff, Check, MapPin, Mic, Minus, Plus, RotateCcw, Share2, Shuffle, SlidersHorizontal, Smartphone, Sparkles, Trophy, Undo2, Zap,
 } from 'lucide-react';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
+import { nextUntickedChallenges } from '../../data/challenges';
 import { DEFAULT_MAP_PINS } from '../../data/mapPins';
 import type { MapPinCategory, RegionTag, TrackerState } from '../../types';
 import { buildFastTaskQueue } from '../../utils/fastQueue';
@@ -636,6 +637,17 @@ export function Fast100View({
               style={{ width: `${Math.min(100, (current.targetCount / current.task.item.requiredCount) * 100)}%` }}
             />
           </div>
+
+          {current.task.item.id === 'challenges' && (() => {
+            const picks = nextUntickedChallenges(state.checklist['challenges']?.subChecked ?? [], current.chunkCount);
+            return picks.length ? (
+              <ul className="space-y-1 text-xs text-[var(--text-secondary)]" aria-label="Suggested challenges">
+                {picks.map((ch) => (
+                  <li key={ch.id}><strong>{ch.name}</strong> ({ch.category}) — {ch.requirement}</li>
+                ))}
+              </ul>
+            ) : null;
+          })()}
 
           {current.reasons.length > 0 && (
             <ul className="space-y-1 text-[11px] text-[var(--text-muted)]">

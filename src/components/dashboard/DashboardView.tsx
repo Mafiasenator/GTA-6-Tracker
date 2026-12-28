@@ -388,6 +388,21 @@ export function DashboardView({
         </div>
       </section>
 
+      {(() => { const doneCount = Math.min(80, Math.max(state.checklist['challenges']?.subChecked?.length ?? 0, state.checklist['challenges']?.current ?? 0));
+          const cp = { done: doneCount, total: 80, trophyDone: doneCount >= 50, hundredDone: doneCount >= 70, toTrophy: Math.max(0, 50 - doneCount), toHundred: Math.max(0, 70 - doneCount) }; return (
+        <button type="button" onClick={() => onJumpToChecklist('challenges')}
+          className="glass-card flex w-full items-center gap-4 p-4 text-left" aria-label="Challenges progress">
+          <Trophy className="h-6 w-6 shrink-0 text-amber-500" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold text-[var(--accent-primary-ink)]">Challenges</span>
+            <span className="block text-base font-bold tracking-tight tabular-nums">{cp.done} / {cp.total} done</span>
+            <span className="block text-xs text-[var(--text-muted)]">
+              {cp.hundredDone ? '100% target reached ✓' : cp.trophyDone ? `Trophy target reached · ${cp.toHundred} more for 100%` : `${cp.toTrophy} to “One Last Thing” trophy · ${cp.toHundred} to 100%`}
+            </span>
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+        </button> ); })()}
+
       <div className="grid grid-cols-1 gap-4">
         <Explainable className="glass-card flex w-full items-center gap-4 p-4" explanation={{
           title: 'Daily goal & streak',

@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, CheckSquare, Clock, Search, ShieldAlert, Trophy, X } from 'lucide-react';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
+import { CHALLENGES } from '../../data/challenges';
 import { PLATINUM_GUIDE, STORY_100_GUIDE } from '../../data/guides';
 import { DEFAULT_MAP_PINS, PIN_CATEGORY_META } from '../../data/mapPins';
 import { CategoryIcon } from '../map/categoryIcons';
@@ -40,7 +41,14 @@ const ALL_SEARCH_DOCS: SearchDoc[] = [
     kind: 'checklist' as const,
     title: c.name,
     subtitle: c.oneLiner,
-    keywords: `${c.name} ${c.oneLiner} ${c.category} ${c.instructions.join(' ')} ${c.tips.join(' ')}`,
+    keywords: `${c.name} ${c.oneLiner} ${c.category} ${c.instructions.join(' ')} ${c.tips.join(' ')} ${c.subItems?.map((x) => `${x.label} ${x.detail ?? ''}`).join(' ') ?? ''}`,
+  })),
+  ...CHALLENGES.map((ch) => ({
+    id: 'challenges',
+    kind: 'checklist' as const,
+    title: `${ch.name} (Challenge)`,
+    subtitle: ch.requirement,
+    keywords: `${ch.name} challenge ${ch.category} ${ch.requirement}`,
   })),
   ...ALL_GUIDES.map((g) => ({
     id: g.id,
