@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.2 — 2026-12-28
+- Fast “Map” now shows ONLY that task's pins: your existing map filters are paused (not changed) behind a “Showing Fast task” banner, and “Restore my filters” brings your previous filters back exactly. Same isolation for Sweep stops, 100% tasks, trophy pins, search and ?pin=/?category= deep links.
+
 ## 1.8.1 — 2026-12-28
 - Map Filters modernised: rounded glass drawer/pin card/controls, soft shadows, smooth transitions (no more boxy square UI).
 - Gang Operations now distinct per gang: each of the 9 gangs (Kingfishers, Kolt & Associates, San4San, Final Chapter MC, Guardia Brothers, PTT Youngin$, M7, La Polilla Negra, Other Criminals) has its own original icon, colour and monogram badge on map pins, search, pin card and Filters. Gang rows expand in Filters with found/total, toggle and ONLY per gang. Original artwork only.

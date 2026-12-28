@@ -66,7 +66,7 @@ interface TrophiesViewProps {
   onSetNote: (id: string, note: string) => void;
   onToggleSpoiler: (id: string) => void;
   onJumpToChecklist: (checklistId: string) => void;
-  onShowOnMap: (pinId: string) => void;
+  onShowOnMap: (pinId: string, focus?: { source: string; label?: string }) => void;
 }
 
 const CATEGORIES: ('All' | TrophyCategory)[] = [
@@ -652,7 +652,7 @@ function TrophyDetailSheet({
   onSetNote: (note: string) => void;
   onToggleSpoiler: () => void;
   onJumpToChecklist: (id: string) => void;
-  onShowOnMap: (pinId: string) => void;
+  onShowOnMap: (pinId: string, focus?: { source: string; label?: string }) => void;
 }) {
   const isPlat = trophy.id === PLATINUM_TROPHY_ID;
   const linkedPinId = findPinIdForTrophy(trophy.id);
@@ -881,7 +881,7 @@ function TrophyDetailSheet({
               <div className="flex flex-wrap items-center gap-2">
                 {linkedPinId && (
                   <button
-                    onClick={() => onShowOnMap(linkedPinId)}
+                    onClick={() => onShowOnMap(linkedPinId, { source: 'Showing trophy pin', label: trophy.name })}
                     className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[var(--accent-secondary-ink)]"
                   >
                     <MapPin className="h-3.5 w-3.5" /> Show on Map

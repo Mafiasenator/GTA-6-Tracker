@@ -25,7 +25,7 @@ interface Props {
   onToggleCustomPinDone: (pinId: string) => void;
   onSetChecklistValue: (itemId: string, value: number) => void;
   onMigratePinIds?: (aliases: Record<string, string>) => void;
-  onShowOnMap: (pinId: string) => void;
+  onShowOnMap: (pinId: string, focus?: { source: string; label?: string }) => void;
 }
 
 const RESUME_KEY = 'gta6-county-sweep-resume-v1';
@@ -228,7 +228,7 @@ export function CountySweepView(props: Props) {
             <button type="button" onClick={() => togglePin(next)} className="glass-primary min-h-11 min-w-0 flex-1 whitespace-nowrap px-4 text-sm font-bold">
               Mark done — next
             </button>
-            <button type="button" onClick={() => props.onShowOnMap(next.id)} className="glass-pill min-h-11 px-4 text-sm font-bold" aria-label={`Show ${next.title} on map`}>
+            <button type="button" onClick={() => props.onShowOnMap(next.id, { source: 'Showing Sweep stop', label: next.title })} className="glass-pill min-h-11 px-4 text-sm font-bold" aria-label={`Show ${next.title} on map`}>
               Map
             </button>
           </div>
@@ -248,7 +248,7 @@ export function CountySweepView(props: Props) {
           <ol className="mt-2 space-y-1.5">
             {route5.map((pin, i) => (
               <li key={pin.id}>
-                <button type="button" onClick={() => props.onShowOnMap(pin.id)}
+                <button type="button" onClick={() => props.onShowOnMap(pin.id, { source: 'Showing Sweep stop', label: pin.title })}
                   className="flex min-h-11 w-full items-center gap-2.5 rounded-2xl glass-well px-3 text-left text-xs font-semibold">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full glass-primary text-[11px] font-bold">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate">{pin.title}</span>
@@ -382,7 +382,7 @@ export function CountySweepView(props: Props) {
                       </Explainable>
                       <button
                         type="button"
-                        onClick={() => props.onShowOnMap(pin.id)}
+                        onClick={() => props.onShowOnMap(pin.id, { source: 'Showing Sweep stop', label: pin.title })}
                         aria-label={`Show ${pin.title} on map`}
                         className="glass-pill flex h-11 w-11 shrink-0 items-center justify-center"
                       >

@@ -25,6 +25,7 @@ import { useCloudSync } from './hooks/useCloudSync';
 import { useSwipeTabs } from './hooks/useSwipeTabs';
 import type { MapPinCategory, NavSection, ThemeMode } from './types';
 import { playSfx } from './utils/sfx';
+import type { MapFocusRequest } from './utils/mapFocus';
 
 import { DashboardView } from './components/dashboard/DashboardView';
 
@@ -167,8 +168,7 @@ export function App() {
   const [highlightedTrophyId, setHighlightedTrophyId] = useState<string | null>(null);
   const [highlightedChecklistId, setHighlightedChecklistId] = useState<string | null>(null);
   const [highlightedGuideId, setHighlightedGuideId] = useState<string | null>(null);
-  const [focusedPinId, setFocusedPinId] = useState<string | null>(null);
-  const [focusedCategory, setFocusedCategory] = useState<MapPinCategory | null>(null);
+  const [mapFocus, setMapFocus] = useState<MapFocusRequest | null>(null);
   const [guideTrack, setGuideTrack] = useState<'story_100' | 'platinum'>('story_100');
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
@@ -205,8 +205,8 @@ export function App() {
     } else if (pin || cat || params.get('county')) {
       setSection('map');
     }
-    if (pin) setFocusedPinId(pin);
-    if (cat) setFocusedCategory(cat);
+    const county = params.get('county');
+    if (pin || cat || county) setMapFocus({ pinId: pin ?? undefined, category: cat ?? undefined, county: county ?? undefined, source: county && !pin ? 'Showing county' : 'Showing linked pin' });
 
     const onPopState = () => {
       const sp = new URLSearchParams(window.location.search);
@@ -302,9 +302,9 @@ export function App() {
     navigateToSection(next);
   };
 
-  const showOnMap = (pinId: string) => {
+  const showOnMap = (pinId: string, focus?: Partial<MapFocusRequest>) => {
+    setMapFocus({ source: 'Showing pin', ...focus, pinId });
     navigateToSection('map');
-    setFocusedPinId(pinId);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -492,10 +492,8 @@ export function App() {
           {section === 'map' && (
             <MapView
               state={tracker.state}
-              focusedPinId={focusedPinId}
-              focusedCategory={focusedCategory}
-              onClearFocusedPin={() => setFocusedPinId(null)}
-              onClearFocusedCategory={() => setFocusedCategory(null)}
+              mapFocus={mapFocus}
+              onClearMapFocus={() => setMapFocus(null)}
               onToggleChecklistSubItem={tracker.toggleChecklistSubItem}
               onToggleTrophySubItem={tracker.toggleTrophySubItem}
               onToggleTrophyUnlocked={tracker.setTrophyUnlocked}

@@ -93,14 +93,19 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
   test('Map county filter rescopes counts and opens filter drawer', async ({ page }) => {
     await prepareGuest(page, 'dark', '/?tab=map&county=keys');
     await expect(page.getByRole('button', { name: 'Open filters' })).toBeVisible();
+    // County deep link is a temporary focus; Restore brings own filters back.
+    await expect(page.getByText(/Showing county/)).toBeVisible();
+    await page.getByRole('button', { name: 'Restore my filters' }).click();
+    await expect(page.getByText(/Showing county/)).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Open filters' }).click();
     const dialog = page.getByRole('dialog', { name: 'Map filters' });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText(/shown · Leonida Keys/);
+    await expect(dialog).toContainText(/shown · Leonida/);
     await expect(dialog.getByRole('button', { name: /Cards filters/ })).toBeVisible();
     await expect(dialog.getByRole('tab', { name: 'Full list' })).toBeVisible();
-    await expect(dialog.getByRole('combobox', { name: 'Select county filter' })).toHaveValue('keys');
+    await dialog.getByRole('combobox', { name: 'Select county filter' }).selectOption('keys');
+    await expect(dialog).toContainText(/shown · Leonida Keys/);
     await dialog.getByRole('textbox', { name: 'Search places and categories' }).fill('vault');
     await expect(dialog).toContainText('Vaults');
   });
@@ -273,6 +278,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     expect(og).toContain('14,159');
     await page.goto('/?tab=settings');
     await expect(page.getByText(/What's new/)).toBeVisible();
-    await expect(page.getByText(/v1.8.1/).first()).toBeVisible();
+    await expect(page.getByText(/v1.8.2/).first()).toBeVisible();
   });
 });

@@ -58,6 +58,7 @@ import { feedbackIssueUrl } from '../../utils/feedback';
 import { exportStateAsJson } from '../../utils/storage';
 import { CategoryIcon, GangIcon, drawCategoryGlyph, drawGangGlyph, resolveIconCategory } from './categoryIcons';
 import { gangCounts, gangOfPin } from '../../utils/gangIcons';
+import { pinsForMapFocus, type MapFocusRequest } from '../../utils/mapFocus';
 import { isPinFound } from '../../utils/countySweep';
 import { heatmapCells } from '../../utils/playPlus';
 import { MAP_FILTER_GROUPS, cardSetCounts, cardSetOf } from '../../utils/mapFilterGroups';
@@ -72,10 +73,8 @@ const DARK_INFO = 'text-white/60!';
 
 interface MapViewProps {
   state: TrackerState;
-  focusedPinId?: string | null;
-  focusedCategory?: MapPinCategory | null;
-  onClearFocusedPin?: () => void;
-  onClearFocusedCategory?: () => void;
+  mapFocus?: MapFocusRequest | null;
+  onClearMapFocus?: () => void;
   onToggleChecklistSubItem: (checklistId: string, subId: string) => void;
   onToggleTrophySubItem: (trophyId: string, subId: string) => void;
   onToggleTrophyUnlocked: (trophyId: string, unlocked: boolean) => void;
@@ -131,25 +130,17 @@ interface PersistedFilters {
 
 function loadPersistedFilters(): PersistedFilters | null {
   try {
-    const params = new URLSearchParams(window.location.search);
-    const catParam = params.get('category');
-    const countyParam = params.get('county');
     const raw = window.localStorage.getItem(FILTERS_KEY);
     const parsed = raw ? (JSON.parse(raw) as Partial<PersistedFilters>) : null;
     const categories = Array.isArray(parsed?.categories)
       ? parsed.categories.filter((c): c is MapPinCategory => Boolean(PIN_CATEGORY_META[c as MapPinCategory]))
       : null;
     const county =
-      countyParam && LEONIDA_COUNTIES.some((c) => c.id === countyParam)
-        ? countyParam
-        : parsed?.county && (parsed.county === 'all' || LEONIDA_COUNTIES.some((c) => c.id === parsed.county))
-          ? parsed.county
-          : 'all';
+      parsed?.county && (parsed.county === 'all' || LEONIDA_COUNTIES.some((c) => c.id === parsed.county))
+        ? parsed.county
+        : 'all';
     const cardSets = Array.isArray(parsed?.cardSets) ? parsed.cardSets.filter((v): v is string => typeof v === 'string') : null;
     const gangs = Array.isArray(parsed?.gangs) ? parsed.gangs.filter((v): v is string => typeof v === 'string') : null;
-    if (catParam && PIN_CATEGORY_META[catParam as MapPinCategory]) {
-      return { categories: [catParam as MapPinCategory], county, cardSets: null, gangs: null };
-    }
     return { categories: categories ?? ['safehouse'], county, cardSets, gangs };
   } catch {
     return null;
@@ -274,6 +265,8 @@ export function MapView(props: MapViewProps) {
   const [favouriteIds, setFavouriteIds] = useState<string[]>(() => loadFavourites());
   const [favouritesOnly, setFavouritesOnly] = useState(false);
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
+  // Temporary focus from Fast/Sweep/etc: suspends user filters, never mutates them.
+  const [focusOverride, setFocusOverride] = useState<MapFocusRequest | null>(null);
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
   const [filterGroup, setFilterGroup] = useState<string>('robberies');
   const [filterTab, setFilterTab] = useState<'full' | '100' | 'trophies'>('full');
@@ -401,7 +394,12 @@ export function MapView(props: MapViewProps) {
     return map;
   }, [countyScoped, foundSet]);
 
+  const focusPins = useMemo(
+    () => (focusOverride ? pinsForMapFocus(allPins, focusOverride, getCountyForPin) : null),
+    [allPins, focusOverride],
+  );
   const visiblePins = useMemo(() => {
+    if (focusPins) return focusPins;
     const cats = new Set(activeCategories);
     const favs = favouritesOnly ? new Set(favouriteIds) : null;
     return countyScoped.filter((pin) => {
@@ -412,7 +410,7 @@ export function MapView(props: MapViewProps) {
       if (prefs.foundMode === 'hide' && foundSet.has(pin.id)) return false;
       return true;
     });
-  }, [countyScoped, activeCategories, favouritesOnly, favouriteIds, prefs.foundMode, foundSet, cardSets, activeGangs]);
+  }, [focusPins, countyScoped, activeCategories, favouritesOnly, favouriteIds, prefs.foundMode, foundSet, cardSets, activeGangs]);
 
   const selectedPin = selectedPinId ? pinsById.get(selectedPinId) ?? null : null;
   const namesOn = prefs.countyLabels && prefs.cityLabels !== 'off';
@@ -441,35 +439,53 @@ export function MapView(props: MapViewProps) {
     map.flyTo(toLatLng(pin.x, pin.y), Math.max(map.getZoom(), zoom), { duration: 0.55 });
   };
   const selectPin = (pin: MapPinType, fly = false) => {
+    setFocusOverride(null);
     setActiveCategories((prev) => (prev.includes(pin.category) ? prev : [...prev, pin.category]));
     if (activeCounty !== 'all' && pinCounty.get(pin.id) !== activeCounty) setActiveCounty('all');
     setSelectedPinId(pin.id);
     if (fly) flyToPin(pin);
   };
 
-  /* Focused pin / category from other tabs + ?pin= deep link. */
-  useEffect(() => {
-    if (!props.focusedPinId || dataPins.length === 0) return;
-    const pin = pinsById.get(props.focusedPinId);
-    if (pin) selectPin(pin, true);
-    props.onClearFocusedPin?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.focusedPinId, dataPins.length]);
-  useEffect(() => {
-    if (!props.focusedCategory) return;
-    setActiveCategories([props.focusedCategory]);
-    props.onClearFocusedCategory?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.focusedCategory]);
-  useEffect(() => {
-    if (dataPins.length === 0) return;
-    const pinId = new URLSearchParams(window.location.search).get('pin');
-    if (pinId) {
-      const pin = pinsById.get(pinId);
-      if (pin) selectPin(pin, true);
+  /* Focus from other tabs / deep links: show ONLY those pins. The user's
+     own filters are suspended untouched (not mutated or persisted), so
+     Restore brings them back exactly. */
+  const applyMapFocus = (focus: MapFocusRequest) => {
+    const pins = pinsForMapFocus(allPins, focus, getCountyForPin);
+    if (!pins.length) return;
+    setFocusOverride(focus);
+    setFiltersOpen(false);
+    setViewOpen(false);
+    const centre = (focus.pinId && pinsById.get(focus.pinId)) || pins[0];
+    setSelectedPinId(centre.id);
+    const map = mapRef.current;
+    if (map) {
+      if (pins.length > 1) {
+        const bounds = L.latLngBounds(pins.map((pin) => toLatLng(pin.x, pin.y) as L.LatLngExpression));
+        map.flyToBounds(bounds.pad(0.18), { duration: 0.55, maxZoom: 4 });
+      } else {
+        flyToPin(centre);
+      }
     }
+  };
+  useEffect(() => {
+    if (!props.mapFocus || dataPins.length === 0) return;
+    applyMapFocus(props.mapFocus);
+    props.onClearMapFocus?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.mapFocus, dataPins.length]);
+  useEffect(() => {
+    if (dataPins.length === 0 || props.mapFocus) return;
+    const params = new URLSearchParams(window.location.search);
+    const pinId = params.get('pin');
+    const cat = params.get('category') as MapPinCategory | null;
+    const county = params.get('county');
+    if (pinId || cat || county) applyMapFocus({ pinId: pinId ?? undefined, category: cat && PIN_CATEGORY_META[cat] ? cat : undefined, county: county && LEONIDA_COUNTIES.some((c) => c.id === county) ? county : undefined, source: county && !pinId ? 'Showing county' : 'Showing linked pin', label: county ? COUNTY_MAP[county]?.name : undefined });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataPins.length]);
+  const restoreMyFilters = () => {
+    setFocusOverride(null);
+    setSelectedPinId(null);
+  };
 
   /* ---- Leaflet init (once) ---- */
   useEffect(() => {
@@ -1031,10 +1047,10 @@ export function MapView(props: MapViewProps) {
 
   const siblings = useMemo(() => {
     if (!selectedPin) return [];
-    return countyScoped
-      .filter((p) => p.category === selectedPin.category)
+    return (focusPins ?? countyScoped)
+      .filter((p) => focusPins || p.category === selectedPin.category)
       .sort((a, b) => b.y - a.y || a.x - b.x);
-  }, [selectedPin, countyScoped]);
+  }, [selectedPin, countyScoped, focusPins]);
   const siblingIndex = selectedPin ? siblings.findIndex((p) => p.id === selectedPin.id) : -1;
   const stepSibling = (dir: 1 | -1) => {
     if (!siblings.length || siblingIndex < 0) return;
@@ -1099,7 +1115,7 @@ export function MapView(props: MapViewProps) {
       {/* Surface controls: Filters TL, View TR, zoom+fullscreen right, credit BL */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex items-start justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-1">
-          <button type="button" className={panelBtn} aria-label="Open filters" onClick={() => { setFiltersOpen(true); setViewOpen(false); }}>
+          <button type="button" className={panelBtn} aria-label="Open filters" onClick={() => { if (focusOverride) restoreMyFilters(); setFiltersOpen(true); setViewOpen(false); }}>
             <Filter className="h-4 w-4" aria-hidden />
             Filters
             <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">{activeCategories.length}</span>
@@ -1112,6 +1128,19 @@ export function MapView(props: MapViewProps) {
           </button>
         </div>
       </div>
+
+      {focusOverride && (
+        <div className="absolute inset-x-3 top-[calc(max(0.75rem,env(safe-area-inset-top))+3.5rem)] z-[550] mx-auto flex max-w-md items-center gap-2 rounded-full border border-amber-300/40 bg-[#141922]/92 py-1.5 pl-4 pr-1.5 text-white shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl" role="status">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xs font-extrabold">{focusOverride.source}{focusOverride.label ? ` · ${focusOverride.label}` : ''}</span>
+            <span className="block text-[11px] text-white/65">Only {visiblePins.length.toLocaleString()} pin{visiblePins.length === 1 ? '' : 's'} shown — your filters are paused</span>
+          </span>
+          <button type="button" onClick={restoreMyFilters}
+            className="min-h-11 shrink-0 rounded-full bg-amber-400 px-3.5 text-xs font-extrabold text-[#141922] transition active:scale-95">
+            Restore my filters
+          </button>
+        </div>
+      )}
 
       <div className="pointer-events-none absolute right-3 top-1/2 z-[500] flex -translate-y-1/2 flex-col gap-2">
         <button type="button" className={`${panelBtn} !px-0`} aria-label="Zoom in" disabled={zoomLevel >= 5} onClick={() => mapRef.current?.zoomIn(1)}>
