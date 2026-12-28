@@ -1067,7 +1067,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     instructions: [
       'Complete any 70 of the 80 Challenges (8 categories × 10) tracked under Progress > Challenges.',
       'Hitting any 50 unlocks the "One Last Thing" Bronze trophy; any 70 counts for 100%.',
-      'Tick each challenge in the Challenges section below — the counter follows your ticks.',
+      'Expand “All 80 challenges” in this card and tick each one — the counter follows your ticks.',
     ],
     prerequisites: ['Tracks across combat, driving, exploration, gambling, and survival'],
     missableRisk: 'safe_post_game',

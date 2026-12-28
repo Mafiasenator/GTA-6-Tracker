@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.9.2 — 2026-12-28
+- Challenges: removed the separate foldable card. The 80-challenges dropdown now expands inside the existing “Challenges Completed” card in the 100% checklist; Home/search jumps open that card expanded.
+
 ## 1.9.1 — 2026-12-28
 - Challenges section is now a foldable dropdown: collapsed by default showing progress and the 50/70 milestones, tap to expand search, category filters and all 80 tick rows (smooth animation, state remembered). Tapping the Home Challenges card opens it expanded.
 
