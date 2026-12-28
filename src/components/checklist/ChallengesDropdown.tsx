@@ -20,8 +20,8 @@ interface Props {
   forceOpen?: boolean;
 }
 
-/** All 80 Challenges: search, category filter, 50/70 milestones, tick rows. */
-export function ChallengesSection({ subChecked, manualCurrent, onToggle, onJumpToTrophy, forceOpen = false }: Props) {
+/** All 80 Challenges dropdown, embedded inside the existing Challenges Completed checklist card. */
+export function ChallengesDropdown({ subChecked, manualCurrent, onToggle, onJumpToTrophy, forceOpen = false }: Props) {
   const [open, setOpen] = useRememberedOpen('gta6-challenges-open-v1', false, forceOpen);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ChallengeCategory | 'All'>('All');
@@ -37,18 +37,18 @@ export function ChallengesSection({ subChecked, manualCurrent, onToggle, onJumpT
   const checked = useMemo(() => new Set(subChecked), [subChecked]);
 
   return (
-    <section id="challenges-section" aria-label="Challenges checklist" className="glass-card p-5">
+    <div className="mt-3 border-t border-[var(--border-hairline)] pt-3" aria-label="All 80 challenges">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <button
           type="button"
           onClick={() => { triggerHaptic('light'); setOpen((v) => !v); }}
           aria-expanded={open}
           aria-controls="challenges-body"
-          aria-label={`${open ? 'Collapse' : 'Expand'} Challenges checklist`}
+          aria-label={`${open ? 'Collapse' : 'Expand'} all 80 challenges`}
           className="flex min-w-0 flex-1 items-start gap-2 text-left"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-base font-bold tracking-tight">Challenges</span>
+            <span className="block text-sm font-bold tracking-tight">All 80 challenges</span>
             <span className="block text-xs text-[var(--text-secondary)]">
               Any {CHALLENGE_TROPHY_TARGET} = “One Last Thing” trophy · any {CHALLENGE_100_TARGET} = 100%.
               Skip the 10 hardest.
@@ -63,7 +63,7 @@ export function ChallengesSection({ subChecked, manualCurrent, onToggle, onJumpT
           />
         </button>
         <div className="text-right">
-          <div className="text-2xl font-bold tabular-nums" style={{ color: 'var(--accent-tertiary)' }}>
+          <div className="text-xl font-bold tabular-nums" style={{ color: 'var(--accent-tertiary)' }}>
             {progress.done}<span className="text-sm text-[var(--text-muted)]"> / {progress.total}</span>
           </div>
           <button
@@ -186,6 +186,6 @@ export function ChallengesSection({ subChecked, manualCurrent, onToggle, onJumpT
         )}
       </div>
       </FoldableBody>
-    </section>
+    </div>
   );
 }

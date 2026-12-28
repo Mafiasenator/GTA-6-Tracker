@@ -3,7 +3,7 @@
  * FILE: src/components/checklist/ChecklistView.tsx — Liquid Glass 100% Checklist
  * ============================================================================
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Check,
   ChevronRight,
@@ -40,7 +40,7 @@ import {
   GlassSegmentedControl,
   triggerHaptic,
 } from '../ui/LiquidGlass';
-import { ChallengesSection } from './ChallengesSection';
+import { ChallengesDropdown } from './ChallengesDropdown';
 import {
   DroneRaceMatrix,
   ShootingRangeMatrix,
@@ -133,10 +133,17 @@ export function ChecklistView({
   useEffect(() => {
     if (highlightedId) {
       if (highlightedId === 'challenges') {
-        // Home/search arrival: expand the foldable Challenges section itself
-        // (forceOpen below) instead of opening the detail sheet.
-        const el = document.getElementById('challenges-section');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // Home/search arrival: show the existing Challenges Completed card
+        // (clear anything that could filter it out) with its embedded
+        // 80-challenges dropdown expanded, instead of the detail sheet.
+        setViewMode('cards');
+        clearFilters();
+        const scrollTimer = window.setTimeout(() => {
+          document.getElementById('chk-challenges')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+        const timer = window.setTimeout(onClearHighlight, 2500);
+        return () => { window.clearTimeout(scrollTimer); window.clearTimeout(timer); };
       } else {
         setSelectedId(highlightedId);
         const el = document.getElementById(`chk-${highlightedId}`);
@@ -283,14 +290,6 @@ export function ChecklistView({
           </span>
         </Explainable>
       </div>
-
-      <ChallengesSection
-        subChecked={state.checklist['challenges']?.subChecked ?? []}
-        manualCurrent={state.checklist['challenges']?.current ?? 0}
-        onToggle={(id) => onToggleSubItem('challenges', id)}
-        onJumpToTrophy={onJumpToTrophy}
-        forceOpen={highlightedId === 'challenges'}
-      />
 
       {viewMode === 'mirror' ? (
         <div className="glass-card overflow-hidden">
@@ -506,6 +505,15 @@ export function ChecklistView({
                         onOpenDetail={() => setSelectedId(item.id)}
                         onSetValue={(v) => onSetValue(item.id, v)}
                         onToggleComplete={() => onToggleComplete(item.id)}
+                        embedded={item.id === 'challenges' ? (
+                          <ChallengesDropdown
+                            subChecked={state.checklist['challenges']?.subChecked ?? []}
+                            manualCurrent={state.checklist['challenges']?.current ?? 0}
+                            onToggle={(id) => onToggleSubItem('challenges', id)}
+                            onJumpToTrophy={onJumpToTrophy}
+                            forceOpen={highlightedId === 'challenges'}
+                          />
+                        ) : undefined}
                       />
                     </ScrollReveal>
                   </div>
@@ -691,6 +699,7 @@ function ChecklistCardRow({
   onOpenDetail,
   onSetValue,
   onToggleComplete,
+  embedded,
 }: {
   item: ChecklistItem;
   progress: TrackerState['checklist'][string];
@@ -699,6 +708,8 @@ function ChecklistCardRow({
   onOpenDetail: () => void;
   onSetValue: (val: number) => void;
   onToggleComplete: () => void;
+  /** Extra content rendered inside this card (e.g. the 80-challenges dropdown). */
+  embedded?: ReactNode;
 }) {
   const current = progress?.current ?? 0;
   const done = Boolean(progress?.completed || current >= item.requiredCount);
@@ -845,6 +856,7 @@ function ChecklistCardRow({
           }} />
         </div>
       </div>
+      {embedded}
     </div>
   );
 }

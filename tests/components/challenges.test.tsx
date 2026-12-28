@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ChallengesSection } from '../../src/components/checklist/ChallengesSection';
+import { ChallengesDropdown } from '../../src/components/checklist/ChallengesDropdown';
+import { ChecklistView } from '../../src/components/checklist/ChecklistView';
+import { computeAnalytics } from '../../src/utils/progress';
+import { createInitialState } from '../../src/utils/storage';
 import {
   CHALLENGES,
   CHALLENGE_CATEGORIES,
@@ -27,7 +30,7 @@ describe('challenges data', () => {
     const item = CHECKLIST_MAP['challenges'];
     expect(item.requiredCount).toBe(70);
     expect(item.totalAvailable).toBe(80);
-    // Individual challenges render in ChallengesSection (lazy chunk), ticks
+    // Individual challenges render in ChallengesDropdown (lazy chunk), ticks
     // persist in this item's subChecked.
     expect(item.relatedTrophyIds).toContain('one-last-thing');
   });
@@ -52,28 +55,29 @@ describe('challenges data', () => {
   });
 });
 
-describe('ChallengesSection', () => {
+describe('ChallengesDropdown', () => {
   beforeEach(() => window.localStorage.clear());
 
   it('is foldable: collapsed by default with progress/milestones, tap expands', () => {
     const onToggle = vi.fn();
     render(
-      <ChallengesSection
+      <ChallengesDropdown
         subChecked={[CHALLENGES[0].id]}
         manualCurrent={1}
         onToggle={onToggle}
         onJumpToTrophy={vi.fn()}
       />,
     );
-    expect(screen.getByText('Challenges')).toBeTruthy();
+    expect(screen.getByText('All 80 challenges')).toBeTruthy();
+    expect(document.getElementById('challenges-section')).toBeNull();
     expect(screen.getByText(/49 to trophy/)).toBeTruthy();
     expect(screen.getByText(/more for the 100% target/)).toBeTruthy();
-    const toggle = screen.getByRole('button', { name: 'Expand Challenges checklist' });
+    const toggle = screen.getByRole('button', { name: 'Expand all 80 challenges' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(document.getElementById('challenges-body')).toHaveAttribute('aria-hidden', 'true');
 
     fireEvent.click(toggle);
-    expect(screen.getByRole('button', { name: 'Collapse Challenges checklist' }))
+    expect(screen.getByRole('button', { name: 'Collapse all 80 challenges' }))
       .toHaveAttribute('aria-expanded', 'true');
     expect(document.getElementById('challenges-body')).toHaveAttribute('aria-hidden', 'false');
     expect(window.localStorage.getItem('gta6-challenges-open-v1')).toBe('1');
@@ -86,16 +90,51 @@ describe('ChallengesSection', () => {
   it('remembers expanded state and forceOpen (Home card) opens it', () => {
     window.localStorage.setItem('gta6-challenges-open-v1', '1');
     const { unmount } = render(
-      <ChallengesSection subChecked={[]} manualCurrent={0} onToggle={vi.fn()} onJumpToTrophy={vi.fn()} />,
+      <ChallengesDropdown subChecked={[]} manualCurrent={0} onToggle={vi.fn()} onJumpToTrophy={vi.fn()} />,
     );
-    expect(screen.getByRole('button', { name: 'Collapse Challenges checklist' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Collapse all 80 challenges' })).toBeTruthy();
     unmount();
 
     window.localStorage.setItem('gta6-challenges-open-v1', '0');
     render(
-      <ChallengesSection subChecked={[]} manualCurrent={0} onToggle={vi.fn()} onJumpToTrophy={vi.fn()} forceOpen />,
+      <ChallengesDropdown subChecked={[]} manualCurrent={0} onToggle={vi.fn()} onJumpToTrophy={vi.fn()} forceOpen />,
     );
-    expect(screen.getByRole('button', { name: 'Collapse Challenges checklist' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Collapse all 80 challenges' })).toBeTruthy();
     expect(window.localStorage.getItem('gta6-challenges-open-v1')).toBe('1');
+  });
+});
+
+describe('Challenges merged into existing checklist card', () => {
+  it('dropdown lives inside the Challenges Completed card; Home/search highlight expands it there', () => {
+    window.localStorage.clear();
+    Element.prototype.scrollIntoView = vi.fn();
+    const state = createInitialState();
+    render(
+      <ChecklistView
+        state={state}
+        analytics={computeAnalytics(state)}
+        highlightedId="challenges"
+        onClearHighlight={vi.fn()}
+        onSetValue={vi.fn()}
+        onToggleComplete={vi.fn()}
+        onToggleSubItem={vi.fn()}
+        onToggleDroneCell={vi.fn()}
+        onToggleShootingCell={vi.fn()}
+        onSetWainkCategory={vi.fn()}
+        onToggleFocusItem={vi.fn()}
+        onSetNote={vi.fn()}
+        onSetCustomStatus={vi.fn()}
+        onJumpToTrophy={vi.fn()}
+        onShowOnMap={vi.fn()}
+      />,
+    );
+    const card = document.getElementById('chk-challenges');
+    expect(card).toBeTruthy();
+    expect(card?.textContent).toContain('Challenges Completed');
+    expect(card?.textContent).toContain('All 80 challenges');
+    expect(card?.querySelector('#challenges-body')).toBeTruthy();
+    expect(document.getElementById('challenges-section')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Collapse all 80 challenges' }))
+      .toHaveAttribute('aria-expanded', 'true');
   });
 });
