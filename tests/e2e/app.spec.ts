@@ -85,7 +85,7 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await page.waitForTimeout(300);
     const after = await page.getByText(/remaining/).first().textContent();
     expect(after).not.toBe(before);
-    // Tab bar fits 390px with 7 tabs, no overflow
+    // Tab bar fits 390px with 6 tabs, no overflow
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
   });
@@ -273,6 +273,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     expect(og).toContain('14,159');
     await page.goto('/?tab=settings');
     await expect(page.getByText(/What's new/)).toBeVisible();
-    await expect(page.getByText(/v1.7.1/).first()).toBeVisible();
+    await expect(page.getByText(/v1.8.0/).first()).toBeVisible();
   });
 });

@@ -54,9 +54,6 @@ const MapView = lazy(() =>
 const Fast100View = lazy(() =>
   import('./components/fast/Fast100View').then((m) => ({ default: m.Fast100View }))
 );
-const CountySpotlightView = lazy(() =>
-  import('./components/spotlight/CountySpotlightView').then((m) => ({ default: m.CountySpotlightView }))
-);
 const CountySweepView = lazy(() =>
   import('./components/sweep/CountySweepView').then((m) => ({ default: m.CountySweepView }))
 );
@@ -68,7 +65,6 @@ const VALID_SECTIONS: NavSection[] = [
   'trophies',
   'map',
   'sweep',
-  'spotlight',
   'guides',
   'legal',
   'settings',
@@ -81,6 +77,7 @@ const LEGACY_SECTION_MAP: Record<string, NavSection> = {
   missables: 'guides',
   journal: 'dashboard',
   gallery: 'settings',
+  spotlight: 'map',
 };
 
 function resolveSection(raw: string | null): NavSection | null {
@@ -453,23 +450,6 @@ export function App() {
             />
           )}
 
-          {section === 'spotlight' && (
-            <CountySpotlightView
-              state={tracker.state}
-              onNavigate={navigate}
-              onShowOnMap={showOnMap}
-              onOpenCountyMap={(countyId) => {
-                navigateToSection('map');
-                try {
-                  const url = new URL(window.location.href);
-                  url.searchParams.set('county', countyId);
-                  window.history.replaceState({ section: 'map' }, '', `${url.pathname}${url.search}${url.hash}`);
-                } catch { /* ignore */ }
-                window.scrollTo({ top: 0, behavior: 'auto' });
-              }}
-              onMigratePinIds={tracker.migratePinIds}
-            />
-          )}
 
           {section === 'legal' && <LegalView />}
 

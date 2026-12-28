@@ -40,9 +40,6 @@ import { dailySeed } from '../../utils/fastScheduler';
 const DeadlinePlanCard = lazy(() =>
   import('../coach/DeadlinePlanCard').then((m) => ({ default: m.DeadlinePlanCard })),
 );
-const DailySpotlightCard = lazy(() =>
-  import('../spotlight/DailySpotlightCard').then((m) => ({ default: m.DailySpotlightCard })),
-);
 const CoachCard = lazy(() =>
   import('../coach/CoachCard').then((m) => ({ default: m.CoachCard })),
 );
@@ -467,7 +464,6 @@ export function DashboardView({
 
       <Suspense fallback={null}><CoachCard state={state} analytics={analytics} onNavigate={onNavigate} /></Suspense>
 
-      <Suspense fallback={null}><DailySpotlightCard state={state} onNavigate={onNavigate} /></Suspense>
 
       {(() => {
         const challenge = dailyChallenge(state);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0 — 2026-12-28
+- Removed the Spot tab and all County Spotlight functionality (carousel, daily Home card, routes, share card); back to 6 tabs. Old #spotlight links land on Map.
+- Map UI rebuilt clean: edge-to-edge map, square segmented controls (Filters / View / zoom / fullscreen), no surface clutter, smaller pins, flat solid dark filter drawer with left icon rail (Personal, Robberies, Activities, Exploration, Cards, Vehicles, Guns, Clothing, Food, Animals, Local), subcategory counts with ONLY/eye, Full list/100%/Trophies, search in drawer, Hide found/Show all, compact flush bottom-sheet pin card, one yellow accent. Original icons/data.
+
 ## 1.7.1 — 2026-12-28
 - County Spotlight (Spot) is now swipeable carousel slides: each slide is a full map zoomed to the county/city/area (white outline, dashed area circle for cities) with ONLY one category family's pins, huge condensed title (Standout Vehicles / Robberies / Illegal Operations / Collectible Cards / Exploration / WAiNK Locations / Activities / Trophy Pins), yellow 'N IN <PLACE>' subtitle, slide counter and dots. Selector includes counties plus cities/towns/areas from tracker district data (radius-based, no invented boundaries). Swipe/arrows between slides, tap a pin for its card; headline/share/Full Map/Sweep compact below, list collapsed secondary.
 - Map Filters redesign: left icon rail (Personal, Robberies, Activities, Exploration, Cards, Vehicles, Guns, Clothing store, Food, Animals, Local), selecting a group shows subcategories with found/total, group eye show/hide, ONLY per group/category, Collectible Cards expandable by set derived from pin names with real counts and per-set ONLY. Top Full list/100%/Trophies tabs, My filters save/apply, Hide found/Show all. Original UI/icons/data.
