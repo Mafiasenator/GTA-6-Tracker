@@ -13,6 +13,7 @@
 import type { CSSProperties } from 'react';
 import { PIN_CATEGORY_META } from '../../data/mapPins';
 import type { MapPinCategory } from '../../types';
+import type { GangIdentity } from '../../utils/gangIcons';
 
 export interface GlyphElement {
   d: string;
@@ -336,6 +337,142 @@ export const CATEGORY_GLYPHS: Record<MapPinCategory, GlyphElement[]> = {
     f('M12 8.2a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6Z'),
   ],
 };
+
+/**
+ * Distinct original glyph per gang (hand-drawn for this project) so gang
+ * hideouts no longer all share the skull. Keyed by gang id from gangIcons.
+ */
+export const GANG_GLYPHS: Record<string, GlyphElement[]> = {
+  // Kingfishers: fish with crest
+  'gang-kingfishers': [
+    s('M3.5 14.5c3-3.6 6.4-5.3 9.8-5 2.5.2 4.7 1.8 6.2 4.5-1.5 2.7-3.7 4.3-6.2 4.5-3.4.3-6.8-1.4-9.8-5Z'),
+    s('M3.5 14.5 2 10.6M3.5 14.5 2 18.4M9 9.8c.8-2 2.4-3.4 4.6-4'),
+    f('M16.4 12.6a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z'),
+  ],
+  // Kolt & Associates: bowling pin
+  'gang-kolt': [
+    s('M12 3.2c1.9 0 3 1.6 2.8 3.7-.1 1.6.5 2.8 1.4 4.3 1.2 2 2 4 2 6a6.2 6.2 0 1 1-12.4 0c0-2 .8-4 2-6 .9-1.5 1.5-2.7 1.4-4.3C9 4.8 10.1 3.2 12 3.2Z'),
+    s('M8.9 9.6c2 .9 4.2.9 6.2 0M8.5 12.4c2.3 1 4.7 1 7 0'),
+  ],
+  // San4San: speaker with sound waves
+  'gang-san4san': [
+    f('M4 9.5h3.6L13 5v14l-5.4-4.5H4z'),
+    s('M16 9.2a4.2 4.2 0 0 1 0 5.6M18.6 6.8a7.6 7.6 0 0 1 0 10.4'),
+  ],
+  // Final Chapter MC: winged wheel
+  'gang-final-chapter': [
+    s('M12 12.8a5.6 5.6 0 1 0 0 11.2 5.6 5.6 0 0 0 0-11.2Z'),
+    f('M12 16.6a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z'),
+    s('M3 5.5c3.4.2 6.4 1.6 8.4 4M21 5.5c-3.4.2-6.4 1.6-8.4 4M4.6 9.4c2.4.1 4.5 1 6 2.6M19.4 9.4c-2.4.1-4.5 1-6 2.6'),
+  ],
+  // Guardia Brothers: shield with G notch
+  'gang-guardia': [
+    s('M12 3.2 19 5.6v6c0 4.6-3 7.7-7 9.2-4-1.5-7-4.6-7-9.2v-6z'),
+    s('M15.6 10.2a3.9 3.9 0 1 0 .4 4h-3.4'),
+  ],
+  // PTT Youngin$: money tag
+  'gang-ptt': [
+    s('M4.5 4.5h7.6L20 12.4a2 2 0 0 1 0 2.8l-4.8 4.8a2 2 0 0 1-2.8 0L4.5 12.1z'),
+    f('M8.2 7a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z'),
+    s('M13.8 10.6v6M12.2 12.2c.5-.7 2.7-.7 3.2.2.5 1-.4 1.7-1.6 1.9-1.2.2-2 .8-1.6 1.8.4.9 2.7.9 3.2.2'),
+  ],
+  // M7: seven in a diamond
+  'gang-m7': [
+    s('M12 3 20.5 12 12 21 3.5 12z'),
+    s('M8.6 8.2h6.8L11 16.4'),
+  ],
+  // La Polilla Negra: moth
+  'gang-polilla': [
+    f('M11 10.5C8.6 6.8 5 4.8 3.2 6.2c-1.7 1.4-.6 5.4 2.4 8.2 1.8 1.7 4 2.3 5.4 1.8zM13 10.5c2.4-3.7 6-5.7 7.8-4.3 1.7 1.4.6 5.4-2.4 8.2-1.8 1.7-4 2.3-5.4 1.8z'),
+    s('M12 8.5v9M10 5.2C9.4 3.9 8.2 3 6.8 2.8M14 5.2c.6-1.3 1.8-2.2 3.2-2.4'),
+    f('M12 6.4a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Z'),
+  ],
+  // Other Criminals: domino mask
+  'gang-other': [
+    s('M3.5 9.2c2.8-1.6 5.7-1.7 8.5-.4 2.8-1.3 5.7-1.2 8.5.4-.3 3.4-2 5.6-4.6 5.8-1.7.1-3-.8-3.9-2-.9 1.2-2.2 2.1-3.9 2-2.6-.2-4.3-2.4-4.6-5.8Z'),
+    f('M7.6 10.6a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3ZM16.4 10.6a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Z'),
+    s('M8.5 18.6c2.2 1.2 4.8 1.2 7 0'),
+  ],
+};
+
+const gangPath2dCache = new Map<string, Path2D[]>();
+
+/** Draw a gang glyph centred at (cx, cy); falls back to the skull. */
+export function drawGangGlyph(
+  ctx: CanvasRenderingContext2D,
+  gangId: string,
+  cx: number,
+  cy: number,
+  size: number,
+): void {
+  const elements = GANG_GLYPHS[gangId];
+  if (!elements) {
+    drawCategoryGlyph(ctx, 'gang', cx, cy, size);
+    return;
+  }
+  let paths = gangPath2dCache.get(gangId);
+  if (!paths) {
+    paths = elements.map((el) => new Path2D(el.d));
+    gangPath2dCache.set(gangId, paths);
+  }
+  const scale = size / 24;
+  ctx.save();
+  ctx.translate(cx - size / 2, cy - size / 2);
+  ctx.scale(scale, scale);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  elements.forEach((el, i) => {
+    if (el.fill) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fill(paths![i]);
+    } else {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.9;
+      ctx.stroke(paths![i]);
+    }
+  });
+  ctx.restore();
+}
+
+/** Gang disc icon: gang colour + its own glyph + monogram badge. */
+export function GangIcon({ gang, size = 28, done = false }: { gang: GangIdentity; size?: number; done?: boolean }) {
+  const glyphPx = Math.round(size * 0.74);
+  const elements = GANG_GLYPHS[gang.id] ?? CATEGORY_GLYPHS.gang;
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        position: 'relative', display: 'inline-flex', flexShrink: 0,
+        alignItems: 'center', justifyContent: 'center',
+        width: size, height: size, borderRadius: '9999px',
+        background: `linear-gradient(145deg, ${gang.color}, ${gang.color}bb)`,
+        border: '1.5px solid rgba(255,255,255,0.92)',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.4), 0 0 0 1.5px rgba(13,15,23,0.8)',
+        opacity: done ? 0.62 : 1,
+      }}
+    >
+      <svg width={glyphPx} height={glyphPx} viewBox="0 0 24 24" aria-hidden="true" focusable="false" style={{ display: 'block' }}>
+        {elements.map((el, i) =>
+          el.fill ? (
+            <path key={i} d={el.d} fill="#fff" stroke="none" />
+          ) : (
+            <path key={i} d={el.d} fill="none" stroke="#fff" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+          ),
+        )}
+      </svg>
+      <span
+        style={{
+          position: 'absolute', right: -5, bottom: -4, padding: '0 3px',
+          borderRadius: 9999, background: '#0d1117', color: '#fff',
+          border: '1px solid rgba(255,255,255,0.75)',
+          fontSize: 7.5, fontWeight: 900, lineHeight: '11px', letterSpacing: '0.02em',
+        }}
+      >
+        {gang.monogram}
+      </span>
+    </span>
+  );
+}
 
 /** Legacy emoji stored on old custom pins -> nearest new SVG icon category. */
 const LEGACY_EMOJI_ICON: Record<string, MapPinCategory> = {

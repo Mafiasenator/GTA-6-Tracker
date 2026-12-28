@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 — 2026-12-28
+- Map Filters modernised: rounded glass drawer/pin card/controls, soft shadows, smooth transitions (no more boxy square UI).
+- Gang Operations now distinct per gang: each of the 9 gangs (Kingfishers, Kolt & Associates, San4San, Final Chapter MC, Guardia Brothers, PTT Youngin$, M7, La Polilla Negra, Other Criminals) has its own original icon, colour and monogram badge on map pins, search, pin card and Filters. Gang rows expand in Filters with found/total, toggle and ONLY per gang. Original artwork only.
+
 ## 1.8.0 — 2026-12-28
 - Removed the Spot tab and all County Spotlight functionality (carousel, daily Home card, routes, share card); back to 6 tabs. Old #spotlight links land on Map.
 - Map UI rebuilt clean: edge-to-edge map, square segmented controls (Filters / View / zoom / fullscreen), no surface clutter, smaller pins, flat solid dark filter drawer with left icon rail (Personal, Robberies, Activities, Exploration, Cards, Vehicles, Guns, Clothing, Food, Animals, Local), subcategory counts with ONLY/eye, Full list/100%/Trophies, search in drawer, Hide found/Show all, compact flush bottom-sheet pin card, one yellow accent. Original icons/data.

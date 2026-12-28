@@ -56,7 +56,8 @@ import type { MapPin as MapPinType, MapPinCategory, TrackerState } from '../../t
 import { buildGtadbTileUrl, MAP_TILE_BOUNDS } from '../../utils/mapPipeline';
 import { feedbackIssueUrl } from '../../utils/feedback';
 import { exportStateAsJson } from '../../utils/storage';
-import { CategoryIcon, drawCategoryGlyph, resolveIconCategory } from './categoryIcons';
+import { CategoryIcon, GangIcon, drawCategoryGlyph, drawGangGlyph, resolveIconCategory } from './categoryIcons';
+import { gangCounts, gangOfPin } from '../../utils/gangIcons';
 import { isPinFound } from '../../utils/countySweep';
 import { heatmapCells } from '../../utils/playPlus';
 import { MAP_FILTER_GROUPS, cardSetCounts, cardSetOf } from '../../utils/mapFilterGroups';
@@ -125,6 +126,7 @@ interface PersistedFilters {
   categories: MapPinCategory[];
   county: string;
   cardSets?: string[] | null;
+  gangs?: string[] | null;
 }
 
 function loadPersistedFilters(): PersistedFilters | null {
@@ -144,10 +146,11 @@ function loadPersistedFilters(): PersistedFilters | null {
           ? parsed.county
           : 'all';
     const cardSets = Array.isArray(parsed?.cardSets) ? parsed.cardSets.filter((v): v is string => typeof v === 'string') : null;
+    const gangs = Array.isArray(parsed?.gangs) ? parsed.gangs.filter((v): v is string => typeof v === 'string') : null;
     if (catParam && PIN_CATEGORY_META[catParam as MapPinCategory]) {
-      return { categories: [catParam as MapPinCategory], county, cardSets: null };
+      return { categories: [catParam as MapPinCategory], county, cardSets: null, gangs: null };
     }
-    return { categories: categories ?? ['safehouse'], county, cardSets };
+    return { categories: categories ?? ['safehouse'], county, cardSets, gangs };
   } catch {
     return null;
   }
@@ -174,7 +177,7 @@ interface DrawnItem {
 }
 
 const panelBtn =
-  'pointer-events-auto flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-[3px] border border-white/25 bg-[#0d1117]/95 px-3.5 text-[11px] font-black uppercase tracking-[0.14em] text-white active:bg-[#1c2431] disabled:opacity-40';
+  'pointer-events-auto flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-[#101623]/85 px-4 text-xs font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:bg-[#1a2336]/90 active:scale-95 disabled:opacity-40';
 
 function Seg<T extends string>({
   label,
@@ -278,6 +281,10 @@ export function MapView(props: MapViewProps) {
     () => loadPersistedFilters()?.cardSets ?? null,
   );
   const [cardsExpanded, setCardsExpanded] = useState(true);
+  const [activeGangs, setActiveGangs] = useState<string[] | null>(
+    () => loadPersistedFilters()?.gangs ?? null,
+  );
+  const [gangsExpanded, setGangsExpanded] = useState(true);
   const [myFiltersSaved, setMyFiltersSaved] = useState<boolean>(() => {
     try { return Boolean(window.localStorage.getItem('gta6-map-my-filters-v1')); } catch { return false; }
   });
@@ -345,10 +352,10 @@ export function MapView(props: MapViewProps) {
     try {
       window.localStorage.setItem(
         FILTERS_KEY,
-        JSON.stringify({ categories: activeCategories, county: activeCounty, cardSets }),
+        JSON.stringify({ categories: activeCategories, county: activeCounty, cardSets, gangs: activeGangs }),
       );
     } catch { /* quota */ }
-  }, [activeCategories, activeCounty, cardSets]);
+  }, [activeCategories, activeCounty, cardSets, activeGangs]);
 
   useEffect(() => {
     try {
@@ -400,11 +407,12 @@ export function MapView(props: MapViewProps) {
     return countyScoped.filter((pin) => {
       if (!cats.has(pin.category)) return false;
       if (pin.category === 'card' && cardSets && !cardSets.includes(cardSetOf(pin))) return false;
+      if (pin.category === 'gang' && activeGangs && !activeGangs.includes(gangOfPin(pin)?.id ?? '')) return false;
       if (favs && !favs.has(pin.id)) return false;
       if (prefs.foundMode === 'hide' && foundSet.has(pin.id)) return false;
       return true;
     });
-  }, [countyScoped, activeCategories, favouritesOnly, favouriteIds, prefs.foundMode, foundSet, cardSets]);
+  }, [countyScoped, activeCategories, favouritesOnly, favouriteIds, prefs.foundMode, foundSet, cardSets, activeGangs]);
 
   const selectedPin = selectedPinId ? pinsById.get(selectedPinId) ?? null : null;
   const namesOn = prefs.countyLabels && prefs.cityLabels !== 'off';
@@ -792,9 +800,12 @@ export function MapView(props: MapViewProps) {
       ctx.fill();
       ctx.beginPath();
       ctx.arc(sx, sy, r, 0, Math.PI * 2);
-      ctx.fillStyle = pin.color && /^#[0-9a-f]{6}$/i.test(pin.color)
-        ? pin.color
-        : PIN_CATEGORY_META[pin.category].color;
+      const gang = gangOfPin(pin);
+      ctx.fillStyle = gang
+        ? gang.color
+        : pin.color && /^#[0-9a-f]{6}$/i.test(pin.color)
+          ? pin.color
+          : PIN_CATEGORY_META[pin.category].color;
       ctx.fill();
       ctx.lineWidth = selected ? 2.5 : 1.6;
       ctx.strokeStyle = '#ffffff';
@@ -818,7 +829,8 @@ export function MapView(props: MapViewProps) {
         ctx.textBaseline = 'middle';
         ctx.fillText('?', sx, sy + 0.5);
       } else if (r >= 6.5) {
-        drawCategoryGlyph(ctx, resolveIconCategory(pin.icon, pin.category), sx, sy, r * 1.42);
+        if (gang) drawGangGlyph(ctx, gang.id, sx, sy, r * 1.5);
+        else drawCategoryGlyph(ctx, resolveIconCategory(pin.icon, pin.category), sx, sy, r * 1.42);
       }
       ctx.restore();
       if (tick) {
@@ -1043,6 +1055,7 @@ export function MapView(props: MapViewProps) {
     .filter((g) => g.categories.length > 0), [filterTabCats]);
   const activeRailGroup = railGroups.find((g) => g.id === filterGroup) ?? railGroups[0];
   const cardSetsList = useMemo(() => cardSetCounts(countyScoped, foundSet), [countyScoped, foundSet]);
+  const gangList = useMemo(() => gangCounts(countyScoped, foundSet), [countyScoped, foundSet]);
   const groupCounts = (cats: MapPinCategory[]) => cats.reduce(
     (acc, c) => {
       const e = categoryCounts.get(c) ?? { found: 0, total: 0 };
@@ -1100,7 +1113,7 @@ export function MapView(props: MapViewProps) {
         </div>
       </div>
 
-      <div className="pointer-events-none absolute right-3 top-1/2 z-[500] flex -translate-y-1/2 flex-col gap-0 [&>button]:-mt-px">
+      <div className="pointer-events-none absolute right-3 top-1/2 z-[500] flex -translate-y-1/2 flex-col gap-2">
         <button type="button" className={`${panelBtn} !px-0`} aria-label="Zoom in" disabled={zoomLevel >= 5} onClick={() => mapRef.current?.zoomIn(1)}>
           <Plus className="h-5 w-5" aria-hidden />
         </button>
@@ -1172,10 +1185,10 @@ export function MapView(props: MapViewProps) {
       {/* ---- Filters panel: segregated icon rail + subcategories ---- */}
       {filtersOpen && (
         <div className="absolute inset-0 z-[600]" role="dialog" aria-modal="true" aria-label="Map filters">
-          <button type="button" aria-label="Dismiss filters" className="absolute inset-0 h-full w-full bg-black/35" onClick={() => setFiltersOpen(false)} />
-          <aside className="map-dark-panel map-drawer-in absolute inset-y-0 left-0 flex w-[94%] max-w-[384px] flex-col shadow-2xl">
+          <button type="button" aria-label="Dismiss filters" className="absolute inset-0 h-full w-full bg-black/40 backdrop-blur-[2px]" onClick={() => setFiltersOpen(false)} />
+          <aside className="map-dark-panel map-drawer-in absolute inset-y-0 left-0 flex w-[94%] max-w-[392px] flex-col overflow-hidden rounded-r-[28px] border-r border-white/15 shadow-[24px_0_60px_rgba(0,0,0,0.45)]">
             <div className="flex items-center px-4 pb-1 pt-[max(1rem,env(safe-area-inset-top))]">
-              <h2 className="text-sm font-black uppercase tracking-[0.18em]">Filters</h2>
+              <h2 className="text-lg font-extrabold tracking-tight">Filters</h2>
               <ExplainInfoButton
                 className={`-my-2 ${DARK_INFO}`}
                 explanation={{
@@ -1192,11 +1205,11 @@ export function MapView(props: MapViewProps) {
               </button>
             </div>
             {/* Top tabs */}
-            <div className="mx-3 flex rounded-full border border-white/20 p-1" role="tablist" aria-label="Filter scope">
+            <div className="mx-3 flex rounded-full border border-white/12 bg-white/[0.06] p-1 shadow-inner" role="tablist" aria-label="Filter scope">
               {([['full', 'Full list'], ['100', '100%'], ['trophies', 'Trophies']] as const).map(([id, label]) => (
                 <button key={id} type="button" role="tab" aria-selected={filterTab === id}
                   onClick={() => setFilterTab(id)}
-                  className={`min-h-11 flex-1 rounded-full text-xs font-bold ${filterTab === id ? 'bg-white text-[#141922]' : 'text-white/80'}`}>
+                  className={`min-h-11 flex-1 rounded-full text-xs font-bold transition-all duration-200 ${filterTab === id ? 'bg-white text-[#141922] shadow' : 'text-white/75 active:bg-white/10'}`}>
                   {label}
                 </button>
               ))}
@@ -1207,11 +1220,11 @@ export function MapView(props: MapViewProps) {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search places"
                 aria-label="Search places and categories"
-                className="h-11 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 text-sm text-white outline-none placeholder:text-white/50 focus:border-white/50"
+                className="h-11 min-w-0 flex-1 rounded-2xl border border-white/15 bg-white/[0.07] px-4 text-sm text-white outline-none transition placeholder:text-white/45 focus:border-white/45 focus:bg-white/10"
               />
               <select aria-label="Select county filter" value={activeCounty}
                 onChange={(e) => setActiveCounty(e.target.value)}
-                className="h-11 w-[132px] shrink-0 rounded-xl border border-white/20 bg-[#1e2635] px-2 text-xs font-semibold text-white outline-none">
+                className="h-11 w-[132px] shrink-0 rounded-2xl border border-white/15 bg-[#1e2635] px-3 text-xs font-semibold text-white outline-none">
                 <option value="all">All Leonida</option>
                 {LEONIDA_COUNTIES.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -1234,12 +1247,12 @@ export function MapView(props: MapViewProps) {
                 Hide found
               </button>
               <button type="button"
-                onClick={() => { setActiveCategories(ALL_CATEGORIES); setCardSets(null); }}
+                onClick={() => { setActiveCategories(ALL_CATEGORIES); setCardSets(null); setActiveGangs(null); }}
                 className="min-h-11 flex-1 rounded-full border border-white/25 px-1 text-[11px] font-bold text-white/85">
                 Show all
               </button>
               <button type="button"
-                onClick={() => { setActiveCategories([]); setCardSets(null); }}
+                onClick={() => { setActiveCategories([]); setCardSets(null); setActiveGangs(null); }}
                 className="min-h-11 flex-1 rounded-full border border-white/25 px-1 text-[11px] font-bold text-white/85">
                 Hide all
               </button>
@@ -1254,7 +1267,7 @@ export function MapView(props: MapViewProps) {
                   <button key={pin.id} type="button"
                     className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left active:bg-white/10"
                     onClick={() => { setFiltersOpen(false); selectPin(pin, true); }}>
-                    <CategoryIcon category={pin.category} size={26} done={foundSet.has(pin.id)} />
+                    {gangOfPin(pin) ? <GangIcon gang={gangOfPin(pin)!} size={28} done={foundSet.has(pin.id)} /> : <CategoryIcon category={pin.category} size={26} done={foundSet.has(pin.id)} />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-white">{pin.title}</span>
                       <span className="block truncate text-[11px] text-white/55">
@@ -1268,7 +1281,7 @@ export function MapView(props: MapViewProps) {
               <div className="flex min-h-0 flex-1 pt-2">
                 {/* Left icon rail */}
                 <nav aria-label="Filter groups"
-                  className="flex w-[78px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-white/10 px-1.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                  className="flex w-[82px] shrink-0 flex-col gap-1.5 overflow-y-auto px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
                   {railGroups.map((group) => {
                     const counts = groupCounts(group.categories);
                     const anyOn = group.categories.some((c) => activeCategories.includes(c));
@@ -1277,7 +1290,7 @@ export function MapView(props: MapViewProps) {
                       <button key={group.id} type="button" aria-pressed={selectedGroup}
                         aria-label={`${group.label} filters, ${counts.found} of ${counts.total} found`}
                         onClick={() => setFilterGroup(group.id)}
-                        className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center ${selectedGroup ? 'bg-white text-[#141922]' : 'text-white/80 active:bg-white/10'}`}>
+                        className={`flex min-h-[68px] flex-col items-center justify-center gap-1 rounded-[20px] px-1 py-2 text-center transition-all duration-200 active:scale-95 ${selectedGroup ? 'bg-gradient-to-b from-white to-white/85 text-[#141922] shadow-[0_10px_24px_rgba(0,0,0,0.35)]' : 'bg-white/[0.04] text-white/80 hover:bg-white/10'}`}>
                         <span className={anyOn ? '' : 'opacity-40'}>
                           <CategoryIcon category={group.icon} size={30} />
                         </span>
@@ -1314,7 +1327,7 @@ export function MapView(props: MapViewProps) {
                           </button>
                           <button type="button" aria-label={`Show only ${group.label}`}
                             onClick={() => { setActiveCategories(group.categories); if (group.id === 'cards') setCardSets(null); }}
-                            className="min-h-11 shrink-0 rounded-full bg-[#ffd400] px-3 text-[11px] font-extrabold tracking-wide text-black">
+                            className="min-h-11 shrink-0 rounded-full bg-gradient-to-b from-[#ffe14d] to-[#ffd400] px-3.5 text-[11px] font-extrabold tracking-wide text-black shadow transition active:scale-95">
                             ONLY
                           </button>
                         </div>
@@ -1324,7 +1337,7 @@ export function MapView(props: MapViewProps) {
                           const on = activeCategories.includes(cat);
                           return (
                             <div key={cat}>
-                              <div className="flex min-h-11 items-center gap-2 rounded-xl px-1.5 py-1 active:bg-white/5">
+                              <div className={`mb-1.5 flex min-h-11 items-center gap-2 rounded-[20px] border px-2 py-1.5 transition-all duration-200 ${on ? 'border-white/15 bg-white/[0.08] shadow-[0_6px_18px_rgba(0,0,0,0.25)]' : 'border-white/[0.06] bg-white/[0.03]'}`}>
                                 <button type="button" role="switch" aria-checked={on}
                                   aria-label={`Toggle ${meta.label}`}
                                   className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left"
@@ -1340,17 +1353,17 @@ export function MapView(props: MapViewProps) {
                                     <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? 'left-[22px]' : 'left-0.5'}`} />
                                   </span>
                                 </button>
-                                {cat === 'card' && (
-                                  <button type="button" aria-expanded={cardsExpanded}
-                                    aria-label="Expand collectible card sets"
-                                    onClick={() => setCardsExpanded((v) => !v)}
-                                    className="flex h-11 w-9 shrink-0 items-center justify-center rounded-full text-white/80">
-                                    <ChevronDown className={`h-4 w-4 transition-transform ${cardsExpanded ? 'rotate-180' : ''}`} aria-hidden />
+                                {(cat === 'card' || cat === 'gang') && (
+                                  <button type="button" aria-expanded={cat === 'card' ? cardsExpanded : gangsExpanded}
+                                    aria-label={cat === 'card' ? 'Expand collectible card sets' : 'Expand gangs'}
+                                    onClick={() => (cat === 'card' ? setCardsExpanded((v) => !v) : setGangsExpanded((v) => !v))}
+                                    className="flex h-11 w-9 shrink-0 items-center justify-center rounded-full text-white/80 transition active:scale-90">
+                                    <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${(cat === 'card' ? cardsExpanded : gangsExpanded) ? 'rotate-180' : ''}`} aria-hidden />
                                   </button>
                                 )}
                                 <button type="button" aria-label={`Show only ${meta.label}`}
                                   className="min-h-11 shrink-0 rounded-full border border-white/25 px-2.5 text-[10px] font-extrabold tracking-wide text-white/85 active:bg-white active:text-[#141922]"
-                                  onClick={() => { setActiveCategories([cat]); if (cat === 'card') setCardSets(null); }}>
+                                  onClick={() => { setActiveCategories([cat]); if (cat === 'card') setCardSets(null); if (cat === 'gang') setActiveGangs(null); }}>
                                   ONLY
                                 </button>
                               </div>
@@ -1386,6 +1399,46 @@ export function MapView(props: MapViewProps) {
                                         <button type="button" aria-label={`Show only ${set} cards`}
                                           className="min-h-11 shrink-0 rounded-full border border-white/25 px-2.5 text-[10px] font-extrabold tracking-wide text-white/85"
                                           onClick={() => { setActiveCategories(['card']); setCardSets([set]); }}>
+                                          ONLY
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                              {cat === 'gang' && gangsExpanded && (
+                                <div className="mb-2 ml-4 space-y-1.5 border-l border-white/12 pl-2.5">
+                                  <div className="px-1 py-1 text-[10px] font-bold uppercase tracking-wider text-white/50">
+                                    Gangs — each with its own icon
+                                  </div>
+                                  {gangList.map(({ gang, found, total }) => {
+                                    const gangOn = on && (!activeGangs || activeGangs.includes(gang.id));
+                                    return (
+                                      <div key={gang.id} className={`flex min-h-11 items-center gap-2 rounded-2xl border px-2 py-1 transition-all duration-200 ${gangOn ? 'border-white/12 bg-white/[0.06]' : 'border-transparent'}`}>
+                                        <button type="button" role="switch" aria-checked={gangOn}
+                                          aria-label={`Toggle ${gang.name}`}
+                                          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left"
+                                          onClick={() => {
+                                            if (!on) setActiveCategories((prev) => [...new Set([...prev, 'gang' as MapPinCategory])]);
+                                            setActiveGangs((prev) => {
+                                              const all = gangList.map((x) => x.gang.id);
+                                              const cur = prev ?? all;
+                                              const next = cur.includes(gang.id) ? cur.filter((x) => x !== gang.id) : [...cur, gang.id];
+                                              return next.length === all.length ? null : next;
+                                            });
+                                          }}>
+                                          <GangIcon gang={gang} size={30} />
+                                          <span className="min-w-0 flex-1">
+                                            <span className={`block truncate text-xs font-bold ${gangOn ? 'text-white' : 'text-white/55'}`}>{gang.name}</span>
+                                            <span className="block text-[10px] tabular-nums text-white/50">
+                                              {found.toLocaleString()}/{total.toLocaleString()} found
+                                            </span>
+                                          </span>
+                                          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: gangOn ? gang.color : 'rgba(255,255,255,0.25)' }} aria-hidden />
+                                        </button>
+                                        <button type="button" aria-label={`Show only ${gang.name}`}
+                                          className="min-h-11 shrink-0 rounded-full border border-white/25 px-2.5 text-[10px] font-extrabold tracking-wide text-white/85 transition active:scale-95"
+                                          onClick={() => { setActiveCategories(['gang']); setActiveGangs([gang.id]); }}>
                                           ONLY
                                         </button>
                                       </div>
@@ -1671,7 +1724,7 @@ export function MapView(props: MapViewProps) {
       {/* ---- Pin card ---- */}
       {selectedPin && !filtersOpen && !viewOpen && (
         <div
-          className="map-dark-panel map-sheet-in absolute inset-x-0 bottom-0 z-[550] flex max-h-[72dvh] flex-col rounded-none border-t-2 border-t-[#ffd400] p-3 shadow-2xl"
+          className="map-dark-panel map-sheet-in absolute inset-x-2 bottom-2 z-[550] flex max-h-[72dvh] flex-col rounded-[28px] border border-white/15 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
           role="dialog"
           aria-label={selectedMasked ? 'Hidden pin' : selectedPin.title}
         >
@@ -1685,7 +1738,7 @@ export function MapView(props: MapViewProps) {
                 action: 'Use Filters to show or hide this whole category, or Only there to isolate it.',
               }}
             >
-              <CategoryIcon category={selectedPin.category} size={40} done={selectedFound} selected />
+              {gangOfPin(selectedPin) ? <GangIcon gang={gangOfPin(selectedPin)!} size={42} done={selectedFound} /> : <CategoryIcon category={selectedPin.category} size={40} done={selectedFound} selected />}
             </Explainable>
             <div className="min-w-0 flex-1">
               <Explainable
@@ -1705,6 +1758,7 @@ export function MapView(props: MapViewProps) {
                   {selectedMasked ? 'Hidden pin' : selectedPin.title}
                 </span>
                 <span className="mt-0.5 block break-words text-xs leading-relaxed text-white/60">
+                  {gangOfPin(selectedPin) ? `${gangOfPin(selectedPin)!.name} · ` : ''}
                   {PIN_CATEGORY_META[selectedPin.category].label}
                   {selectedCounty ? ` · ${COUNTY_MAP[selectedCounty]?.name ?? selectedCounty}` : ''}
                   {selectedPin.region ? ` · ${selectedPin.region}` : ''}
