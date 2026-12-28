@@ -10,6 +10,7 @@
  * ============================================================================
  */
 import type { ChecklistItem } from '../types';
+import { CHALLENGES } from './challenges';
 
 // Exact 35 requirements from GTA VI's official in-game 100% Completion Checklist
 // (Progress > Stats > 100% Completion — revealed after credits; retroactive).
@@ -1065,9 +1066,16 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     isNumerical: true,
     weightPercent: 1,
     instructions: [
-      'Complete 70 out of the 80 multi-tier gameplay Challenges tracked in your Progress menu.',
-      'Hitting 50 unlocks the "One Last Thing" Bronze trophy.',
+      'Complete any 70 of the 80 Challenges (8 categories × 10) tracked under Progress > Challenges.',
+      'Hitting any 50 unlocks the "One Last Thing" Bronze trophy; any 70 counts for 100%.',
+      'Tick each challenge in the Challenges section below — the counter follows your ticks.',
     ],
+    subItems: CHALLENGES.map((ch) => ({
+      id: ch.id,
+      label: ch.name,
+      detail: ch.requirement,
+      group: ch.category,
+    })),
     prerequisites: ['Tracks across combat, driving, exploration, gambling, and survival'],
     missableRisk: 'safe_post_game',
     recommendedStage: 'Ongoing / Post-Game',

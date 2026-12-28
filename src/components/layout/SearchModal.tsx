@@ -40,7 +40,7 @@ const ALL_SEARCH_DOCS: SearchDoc[] = [
     kind: 'checklist' as const,
     title: c.name,
     subtitle: c.oneLiner,
-    keywords: `${c.name} ${c.oneLiner} ${c.category} ${c.instructions.join(' ')} ${c.tips.join(' ')}`,
+    keywords: `${c.name} ${c.oneLiner} ${c.category} ${c.instructions.join(' ')} ${c.tips.join(' ')} ${c.subItems?.map((x) => `${x.label} ${x.detail ?? ''}`).join(' ') ?? ''}`,
   })),
   ...ALL_GUIDES.map((g) => ({
     id: g.id,

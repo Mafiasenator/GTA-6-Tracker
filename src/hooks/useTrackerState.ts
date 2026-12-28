@@ -636,9 +636,16 @@ export function useTrackerState() {
             itemId === 'bank-jobs' ||
             itemId === 'collectible-cards' ||
             itemId === 'unique-playlists' ||
-            itemId === 'video-games')
+            itemId === 'video-games' ||
+            itemId === 'challenges')
         ) {
           nextCurrent = Math.max(cur.current, Math.min(meta.requiredCount, subChecked.length));
+          // Challenges: once ticks catch up with a manual counter they become
+          // the source of truth, so unticking lowers the count again. A manual
+          // counter ahead of ticks is never wiped by ticking one challenge.
+          if (itemId === 'challenges' && cur.subChecked.length >= cur.current) {
+            nextCurrent = Math.min(meta.requiredCount, subChecked.length);
+          }
         }
 
         const nowComplete = meta ? nextCurrent >= meta.requiredCount : cur.completed;

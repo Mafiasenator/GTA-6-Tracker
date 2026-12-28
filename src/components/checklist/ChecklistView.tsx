@@ -40,6 +40,7 @@ import {
   GlassSegmentedControl,
   triggerHaptic,
 } from '../ui/LiquidGlass';
+import { ChallengesSection } from './ChallengesSection';
 import {
   DroneRaceMatrix,
   ShootingRangeMatrix,
@@ -275,6 +276,13 @@ export function ChecklistView({
           </span>
         </Explainable>
       </div>
+
+      <ChallengesSection
+        subChecked={state.checklist['challenges']?.subChecked ?? []}
+        manualCurrent={state.checklist['challenges']?.current ?? 0}
+        onToggle={(id) => onToggleSubItem('challenges', id)}
+        onJumpToTrophy={onJumpToTrophy}
+      />
 
       {viewMode === 'mirror' ? (
         <div className="glass-card overflow-hidden">
