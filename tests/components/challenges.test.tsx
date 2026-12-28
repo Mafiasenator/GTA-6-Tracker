@@ -27,8 +27,9 @@ describe('challenges data', () => {
     const item = CHECKLIST_MAP['challenges'];
     expect(item.requiredCount).toBe(70);
     expect(item.totalAvailable).toBe(80);
-    expect(item.subItems).toHaveLength(80);
-    expect(item.subItems?.map((s) => s.id)).toEqual(CHALLENGES.map((c) => c.id));
+    // Individual challenges render in ChallengesSection (lazy chunk), ticks
+    // persist in this item's subChecked.
+    expect(item.relatedTrophyIds).toContain('one-last-thing');
   });
 
   it('milestones: 50 trophy, 70 for 100%, manual counter honoured', () => {

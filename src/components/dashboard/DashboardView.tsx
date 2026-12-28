@@ -23,7 +23,6 @@ import {
 } from 'lucide-react';
 import { CHAPTER_MAP, CHAPTERS } from '../../data/chapters';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
-import { challengeProgress } from '../../data/challenges';
 import { MANUAL_SAVE_PLAN } from '../../data/missables';
 import { findPinIdForChecklist } from '../../data/pinLinks';
 import { TROPHIES } from '../../data/trophies';
@@ -389,7 +388,8 @@ export function DashboardView({
         </div>
       </section>
 
-      {(() => { const cp = challengeProgress(state.checklist['challenges']?.subChecked ?? [], state.checklist['challenges']?.current ?? 0); return (
+      {(() => { const doneCount = Math.min(80, Math.max(state.checklist['challenges']?.subChecked?.length ?? 0, state.checklist['challenges']?.current ?? 0));
+          const cp = { done: doneCount, total: 80, trophyDone: doneCount >= 50, hundredDone: doneCount >= 70, toTrophy: Math.max(0, 50 - doneCount), toHundred: Math.max(0, 70 - doneCount) }; return (
         <button type="button" onClick={() => onJumpToChecklist('challenges')}
           className="glass-card flex w-full items-center gap-4 p-4 text-left" aria-label="Challenges progress">
           <Trophy className="h-6 w-6 shrink-0 text-amber-500" />
