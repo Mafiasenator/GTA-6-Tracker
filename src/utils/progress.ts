@@ -305,15 +305,21 @@ export function computeAnalytics(state: TrackerState): TrackerAnalytics {
 }
 
 const analyticsLruCache = new LruCache<string, TrackerAnalytics>(16);
+const analyticsIdentityCache = new WeakMap<TrackerState, TrackerAnalytics>();
 
 /**
- * Memoized analytics selector keyed by a fingerprint of every input
+ * Memoized analytics selector. State is updated immutably throughout the
+ * app, so the same state object always means the same analytics: that
+ * identity hit skips building the fingerprint below on every read.
+ * A different state object is keyed by a fingerprint of every input
  * computeAnalytics actually reads (checklist counts/completions, trophy
  * unlocks/statuses, current chapter). A timestamp-only key served stale
  * analytics to a different state saved in the same second (import/merge/
  * account switch), so it is deliberately not part of the key.
  */
 export function computeAnalyticsMemoized(state: TrackerState): TrackerAnalytics {
+  const identityHit = analyticsIdentityCache.get(state);
+  if (identityHit) return identityHit;
   const checklistKey = CHECKLIST_ITEMS.map((c) => {
     const p = state.checklist[c.id];
     return `${p?.current ?? 0}${p?.completed ? '!' : ''}`;
@@ -324,8 +330,12 @@ export function computeAnalyticsMemoized(state: TrackerState): TrackerAnalytics 
   }).join(',');
   const key = `${state.settings.currentChapter}|${checklistKey}|${trophyKey}`;
   const lruHit = analyticsLruCache.get(key);
-  if (lruHit) return lruHit;
+  if (lruHit) {
+    analyticsIdentityCache.set(state, lruHit);
+    return lruHit;
+  }
   const computed = computeAnalytics(state);
   analyticsLruCache.set(key, computed);
+  analyticsIdentityCache.set(state, computed);
   return computed;
 }
