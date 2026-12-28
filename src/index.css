@@ -1434,11 +1434,13 @@ textarea:focus-visible {
 .map-sheet-in { animation: mapSheetIn 0.24s cubic-bezier(0.32,0.72,0,1); }
 @media (prefers-reduced-motion: reduce) { .map-drawer-in, .map-sheet-in { animation: none; } }
 
-/* ===== Map clean rebuild: flat, square, one accent (original styling) ===== */
+/* ===== Map modern glass: rounded, soft, smooth (original styling) ===== */
 .map-clean { background:#0d1117; }
-.map-clean .map-dark-panel { background:#0d1117; border-right:1px solid rgba(255,255,255,.14); }
-.map-clean .rounded-full,.map-clean .rounded-2xl,.map-clean .rounded-3xl,.map-clean .rounded-xl,.map-clean .rounded-lg,.map-clean .rounded-t-3xl { border-radius:3px !important; }
-.map-clean .map-dark-panel h2,.map-clean .map-dark-panel h3 { text-transform:uppercase; letter-spacing:.14em; }
-.map-clean input,.map-clean select { border-radius:3px !important; background:#161c26 !important; }
-.map-clean .bg-\[\#ffd400\] { background:#ffd400 !important; }
+.map-clean .map-dark-panel {
+  background: linear-gradient(165deg, rgba(24,31,46,0.94), rgba(13,17,25,0.96));
+  backdrop-filter: blur(22px) saturate(1.35);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+}
+.map-clean button { transition: background-color .18s ease, transform .15s ease, box-shadow .18s ease, opacity .18s ease; }
+.map-clean input,.map-clean select { background:rgba(255,255,255,0.07); }
 .map-clean .leaflet-container { background:#1a6f8e; font:inherit; }
