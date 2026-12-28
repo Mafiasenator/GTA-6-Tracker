@@ -615,7 +615,7 @@ describe('data/pin datasets', () => {
   // BUG: plain-object lookup leaks Object.prototype members:
   // findPinIdForChecklist('__proto__') returns {} (not string|undefined),
   // likewise 'constructor'/'toString' return functions.
-  it.fails('BUG pinLinks: prototype keys return undefined', () => {
+  it('BUG pinLinks: prototype keys return undefined', () => {
     expect(findPinIdForChecklist('__proto__')).toBeUndefined();
     expect(findPinIdForChecklist('constructor')).toBeUndefined();
     expect(findPinIdForTrophy('toString')).toBeUndefined();
@@ -626,7 +626,7 @@ describe('data/pin datasets', () => {
   // resolves aliases, so those checklist/trophy "show on map" links land
   // nowhere: gang-operations, underwater-discoveries, stunts,
   // fenced-narcotics, little-boxes, lets-go-bowling.
-  it.fails('BUG pinLinks: every linked pin id exists in the loaded dataset', () => {
+  it('BUG pinLinks: every linked pin id exists in the loaded dataset', () => {
     const ids = new Set(ALL_PINS.map((p) => p.id));
     for (const v of [...Object.values(CHECKLIST_PIN_ID_MAP), ...Object.values(TROPHY_PIN_ID_MAP)]) {
       expect(ids.has(v), v).toBe(true);
@@ -650,7 +650,7 @@ describe('data/pin datasets', () => {
   // BUG: 4 of 14 drone-route ids (pin-tf-2/6/13/14) are legacy ids absent
   // from the loaded dataset; MapView.loadRoute filters by pinsById, so the
   // Drone Loop silently loads 10 stops instead of 14.
-  it.fails('BUG DRONE_ROUTE_PIN_IDS: every stop exists in the loaded dataset', () => {
+  it('BUG DRONE_ROUTE_PIN_IDS: every stop exists in the loaded dataset', () => {
     const ids = new Set(ALL_PINS.map((p) => p.id));
     for (const id of DRONE_ROUTE_PIN_IDS) expect(ids.has(id), id).toBe(true);
   });

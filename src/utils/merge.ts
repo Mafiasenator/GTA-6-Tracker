@@ -55,6 +55,26 @@ function dedupeById<T extends { id: string }>(primary: T[], secondary: T[]): T[]
   return Array.from(map.values());
 }
 
+function sameStringSet(a: readonly string[] = [], b: readonly string[] = []): boolean {
+  const setA = new Set(a);
+  const setB = new Set(b);
+  if (setA.size !== setB.size) return false;
+  for (const value of setA) if (!setB.has(value)) return false;
+  return true;
+}
+
+/** Idempotent note union: re-merging an already-merged note never duplicates a side. */
+function mergeNotes(a: string | undefined, b: string | undefined): string {
+  const segments: string[] = [];
+  for (const note of [a, b]) {
+    if (!note) continue;
+    for (const segment of note.split('\n---\n')) {
+      if (segment && !segments.includes(segment)) segments.push(segment);
+    }
+  }
+  return segments.join('\n---\n').slice(0, 2000);
+}
+
 /**
  * Returns true if two states have meaningfully different user progress
  * (ignoring timestamps or minor UI prefs).
@@ -65,7 +85,7 @@ export function statesHaveProgressDiff(a: TrackerState, b: TrackerState): boolea
     const cb = b.checklist[c.id];
     if (!ca || !cb) continue;
     if (ca.current !== cb.current || ca.completed !== cb.completed) return true;
-    if (ca.subChecked.length !== cb.subChecked.length) return true;
+    if (!sameStringSet(ca.subChecked, cb.subChecked)) return true;
     if (ca.note !== cb.note) return true;
   }
   for (const t of TROPHIES) {
@@ -74,12 +94,27 @@ export function statesHaveProgressDiff(a: TrackerState, b: TrackerState): boolea
     if (!ta || !tb) continue;
     if (ta.unlocked !== tb.unlocked || ta.status !== tb.status) return true;
     if ((ta.currentCount ?? 0) !== (tb.currentCount ?? 0)) return true;
+    if (!sameStringSet(ta.subChecked ?? [], tb.subChecked ?? [])) return true;
     if (ta.note !== tb.note) return true;
   }
-  if (a.journal.length !== b.journal.length) return true;
-  if (a.customPins.length !== b.customPins.length) return true;
-  if (Object.keys(a.droneMatrix).length !== Object.keys(b.droneMatrix).length) return true;
-  if (Object.keys(a.shootingMatrix).length !== Object.keys(b.shootingMatrix).length) return true;
+  if (!sameStringSet(a.journal.map((j) => j.id), b.journal.map((j) => j.id))) return true;
+  const journalB = new Map(b.journal.map((j) => [j.id, j]));
+  for (const entry of a.journal) {
+    const other = journalB.get(entry.id);
+    if (other && (entry.title !== other.title || entry.body !== other.body)) return true;
+  }
+  if (!sameStringSet(a.customPins.map((p) => p.id), b.customPins.map((p) => p.id))) return true;
+  if (!sameStringSet(a.hiddenPinIds, b.hiddenPinIds)) return true;
+  if (!sameStringSet(a.bookmarkedGuideIds, b.bookmarkedGuideIds)) return true;
+  if (!sameStringSet(a.completedRegions, b.completedRegions)) return true;
+  if (!sameStringSet(Object.keys(a.droneMatrix), Object.keys(b.droneMatrix))) return true;
+  if (!sameStringSet(Object.keys(a.shootingMatrix), Object.keys(b.shootingMatrix))) return true;
+  const overrideIds = new Set([...Object.keys(a.pinOverrides), ...Object.keys(b.pinOverrides)]);
+  for (const id of overrideIds) {
+    const pa = a.pinOverrides[id];
+    const pb = b.pinOverrides[id];
+    if (!pa || !pb || pa.x !== pb.x || pa.y !== pb.y) return true;
+  }
   for (const k of Object.keys({ ...a.wainkCounts, ...b.wainkCounts })) {
     if ((a.wainkCounts[k] ?? 0) !== (b.wainkCounts[k] ?? 0)) return true;
   }
@@ -102,10 +137,7 @@ export function mergeTrackerStates(cloud: TrackerState, guest: TrackerState): Tr
     const ga = guest.checklist[c.id];
     const current = Math.max(ca?.current ?? 0, ga?.current ?? 0);
     const subChecked = dedupeStrings(ca?.subChecked ?? [], ga?.subChecked ?? []);
-    const note =
-      ca?.note && ga?.note && ca.note !== ga.note
-        ? `${ca.note}\n---\n${ga.note}`.slice(0, 2000)
-        : (ca?.note || ga?.note || '');
+    const note = mergeNotes(ca?.note, ga?.note);
     const customStatus =
       ca?.customStatus && ca.customStatus !== 'default'
         ? ca.customStatus
@@ -136,10 +168,7 @@ export function mergeTrackerStates(cloud: TrackerState, guest: TrackerState): Tr
     const currentCount = t.targetCount
       ? Math.max(ta?.currentCount ?? 0, tb?.currentCount ?? 0)
       : undefined;
-    const note =
-      ta?.note && tb?.note && ta.note !== tb.note
-        ? `${ta.note}\n---\n${tb.note}`.slice(0, 2000)
-        : (ta?.note || tb?.note || '');
+    const note = mergeNotes(ta?.note, tb?.note);
     const unlockedAt =
       ta?.unlockedAt && tb?.unlockedAt
         ? (ta.unlockedAt <= tb.unlockedAt ? ta.unlockedAt : tb.unlockedAt)

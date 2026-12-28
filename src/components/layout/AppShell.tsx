@@ -381,8 +381,8 @@ export function AppShell({
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-semibold leading-tight">{cloudUser.displayName || cloudUser.email}</div>
-                    <div className="text-[11px] leading-tight text-emerald-600 dark:text-emerald-400">
-                      {cloudStatus === 'syncing' || cloudStatus === 'connecting' ? 'Syncing…' : cloudStatus === 'offline' ? 'Offline' : 'Synced'}
+                    <div className={`text-[11px] leading-tight ${cloudStatus === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                      {cloudStatus === 'syncing' || cloudStatus === 'connecting' ? 'Syncing…' : cloudStatus === 'offline' ? 'Offline' : cloudStatus === 'error' ? 'Sync error — retry' : 'Synced'}
                     </div>
                   </div>
                 </button>
@@ -395,7 +395,7 @@ export function AppShell({
                 </button>
                 <ExplainInfoButton className="-mx-1" explanation={{
                   title: 'Cloud sync',
-                  meaning: 'You are signed in, so your progress backs up to the cloud and follows you to other devices. “Synced” means everything is saved; “Syncing” means it is saving now; “Offline” means it will save when you are back online.',
+                  meaning: 'You are signed in, so your progress backs up to the cloud and follows you to other devices. “Synced” means everything is saved; “Syncing” means it is saving now; “Offline” means it will save when you are back online; “Sync error” means the last save failed and will retry.',
                   action: 'Tap your name for sync settings, or the round arrow to sync right now.',
                 }} />
               </div>
@@ -434,7 +434,9 @@ export function AppShell({
   ) : null;
 
   return (
-    <div className="relative min-h-[100dvh]">
+    // While the modal drawer is open the whole background shell is inert
+    // (the drawer itself is portaled to <body>, outside this subtree).
+    <div className="relative min-h-[100dvh]" inert={mobileDrawerOpen}>
       {/* Living Gradient-Mesh Ambient Background */}
       <div className="ambient-backdrop" aria-hidden="true">
         <div className="mesh-orb mesh-orb-1" />
@@ -557,7 +559,7 @@ export function AppShell({
           </div>
 
           {syncError && !isMapView && (
-            <div className="mt-4 rounded-2xl border border-rose-500/25 bg-rose-500/12 backdrop-blur-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-700 dark:text-rose-200">
+            <div role="alert" className="mt-4 rounded-2xl border border-rose-500/25 bg-rose-500/12 backdrop-blur-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-700 dark:text-rose-200">
               <Explainable className="min-w-0" explanation={{
                 title: 'Sync problem',
                 meaning: 'Your latest changes could not be saved to the cloud. They are still saved on this device, so nothing is lost.',

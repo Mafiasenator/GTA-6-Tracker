@@ -31,7 +31,11 @@ class TrieNode {
 function tokenize(text: string): string[] {
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9\s]+/g, ' ')
+    // Fold accents (ü -> u, é -> e) so ASCII queries match, while keeping
+    // non-Latin scripts (CJK etc.) searchable instead of stripping them.
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
     .split(/\s+/)
     .filter((t) => t.length >= 2);
 }
@@ -169,7 +173,7 @@ export class SearchIndex {
 
   search(rawQuery: string, limit = 30, includeSpoilers = true): SearchDoc[] {
     const q = rawQuery.trim().toLowerCase();
-    if (!q) return [];
+    if (!q || !(limit > 0)) return [];
     const cacheKey = `${includeSpoilers ? '1' : '0'}:${limit}:${q}`;
     const cached = this.queryCache.get(cacheKey);
     if (cached) return cached;

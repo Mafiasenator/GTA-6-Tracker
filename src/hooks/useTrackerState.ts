@@ -66,6 +66,12 @@ function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+/** Map-space clamp (768x1024); non-finite coords land at 0, never persist. */
+function clampPinCoord(value: number, max: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(max, Math.round(value * 10) / 10));
+}
+
 function pushHistory(
   history: HistoryEntry[],
   entry: Omit<HistoryEntry, 'id' | 'timestamp'>
@@ -396,6 +402,8 @@ export function useTrackerState() {
       const subList = TROPHY_SUB_CHECKLISTS[trophyId] ?? [];
       const meta = TROPHY_MAP[trophyId];
       if (!meta) return;
+      // Bogus sub ids never tick, count, or auto-unlock.
+      if (!subList.some((sub) => sub.id === subId)) return;
 
       let platPopped = false;
       let autoUnlocked = false;
@@ -409,7 +417,8 @@ export function useTrackerState() {
         const subChecked = existing.includes(subId)
           ? existing.filter((id) => id !== subId)
           : [...existing, subId];
-        const allSubDone = subList.length > 0 && subChecked.length >= subList.length;
+        const realChecked = subList.filter((sub) => subChecked.includes(sub.id)).length;
+        const allSubDone = subList.length > 0 && realChecked >= subList.length;
         const shouldUnlock = prev.settings.autoSyncEnabled && allSubDone && !cur.unlocked;
         autoUnlocked = shouldUnlock;
         const now = new Date().toISOString();
@@ -419,10 +428,10 @@ export function useTrackerState() {
           [trophyId]: {
             ...cur,
             subChecked,
-            currentCount: meta.targetCount ? Math.min(meta.targetCount, subChecked.length) : cur.currentCount,
+            currentCount: meta.targetCount ? Math.min(meta.targetCount, realChecked) : cur.currentCount,
             status: shouldUnlock
               ? 'completed'
-              : !cur.unlocked && subChecked.length > 0 && cur.status === 'not_started'
+              : !cur.unlocked && realChecked > 0 && cur.status === 'not_started'
                 ? 'in_progress'
                 : cur.status,
             unlocked: shouldUnlock ? true : cur.unlocked,
@@ -462,6 +471,7 @@ export function useTrackerState() {
   );
 
   const setTrophyNote = useCallback((trophyId: string, note: string) => {
+    if (!TROPHY_MAP[trophyId]) return;
     setState((prev) => ({
       ...prev,
       lastSavedAt: new Date().toISOString(),
@@ -473,7 +483,8 @@ export function useTrackerState() {
   }, []);
 
   const toggleTrophySpoiler = useCallback((trophyId: string) => {
-    setState((prev) => ({
+    if (!TROPHY_MAP[trophyId]) return;
+    setState((prev) => (prev.trophies[trophyId] ? {
       ...prev,
       lastSavedAt: new Date().toISOString(),
       trophies: {
@@ -483,14 +494,14 @@ export function useTrackerState() {
           spoilerRevealed: !prev.trophies[trophyId].spoilerRevealed,
         },
       },
-    }));
+    } : prev));
   }, []);
 
   // ---- Checklist Actions ----
   const setChecklistValue = useCallback(
     (itemId: string, nextValue: number) => {
       const meta = CHECKLIST_MAP[itemId];
-      if (!meta) return;
+      if (!meta || !Number.isFinite(nextValue)) return;
       const clamped = Math.max(0, Math.min(meta.requiredCount, Math.round(nextValue)));
       const nowComplete = clamped >= meta.requiredCount;
 
@@ -602,6 +613,7 @@ export function useTrackerState() {
 
   const toggleChecklistSubItem = useCallback(
     (itemId: string, subId: string) => {
+      if (!CHECKLIST_MAP[itemId]) return;
       let syncedNames: string[] = [];
       let platPopped = false;
       let prevSnapshot: TrackerState | null = null;
@@ -825,6 +837,8 @@ export function useTrackerState() {
     (pin: Omit<MapPin, 'id' | 'isCustom'>) => {
       const created: MapPin = {
         ...pin,
+        x: clampPinCoord(pin.x, 768),
+        y: clampPinCoord(pin.y, 1024),
         id: makeId('pin'),
         isCustom: true,
         isApprox: false,
@@ -856,17 +870,21 @@ export function useTrackerState() {
           pinOverrides: nextOverrides,
         };
       });
-      notify('Pin removed', removedTitle, 'info', {
-        label: 'Undo',
-        onClick: undoLastAction,
-      });
+      if (removedTitle !== undefined) {
+        notify('Pin removed', removedTitle, 'info', {
+          label: 'Undo',
+          onClick: undoLastAction,
+        });
+      }
     },
     [notify, stashUndo, undoLastAction]
   );
 
   const clearAllCustomPins = useCallback(() => {
+    let cleared = false;
     setState((prev) => {
       if (prev.customPins.length === 0) return prev;
+      cleared = true;
       stashUndo(prev);
       const customIds = new Set(prev.customPins.map((p) => p.id));
       const nextOverrides = { ...prev.pinOverrides };
@@ -879,15 +897,17 @@ export function useTrackerState() {
         hiddenPinIds: prev.hiddenPinIds.filter((id) => !customIds.has(id)),
       };
     });
-    notify('Custom pins cleared', 'Click Undo to restore.', 'warning', {
-      label: 'Undo',
-      onClick: undoLastAction,
-    });
+    if (cleared) {
+      notify('Custom pins cleared', 'Click Undo to restore.', 'warning', {
+        label: 'Undo',
+        onClick: undoLastAction,
+      });
+    }
   }, [notify, stashUndo, undoLastAction]);
 
   const movePin = useCallback((pinId: string, x: number, y: number) => {
-    const rx = Math.round(x * 10) / 10;
-    const ry = Math.round(y * 10) / 10;
+    const rx = clampPinCoord(x, 768);
+    const ry = clampPinCoord(y, 1024);
     setState((prev) => {
       const isCustom = prev.customPins.some((p) => p.id === pinId);
       if (isCustom) {
@@ -981,8 +1001,10 @@ export function useTrackerState() {
   }, [notify]);
 
   const endSession = useCallback(() => {
+    let ended = false;
     setState((prev) => {
       if (!prev.session.activeStartedAt) return prev;
+      ended = true;
       const a = computeAnalytics(prev);
       const mins = Math.max(
         1,
@@ -1017,7 +1039,7 @@ export function useTrackerState() {
         },
       });
     });
-    notify('Session logged', 'Saved summary to Journal & History.', 'success');
+    if (ended) notify('Session logged', 'Saved summary to Journal & History.', 'success');
   }, [notify]);
 
   const toggleFocusItem = useCallback(

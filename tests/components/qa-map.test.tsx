@@ -304,7 +304,7 @@ describe('MapView filters panel', () => {
   // BUG (MapView.tsx:1218 filters / 1507 view dialogs): aria-modal dialogs
   // have no Escape handler and no focus management; keyboard users must
   // hunt for the close button. App.tsx Escape only closes search.
-  it.fails('Escape closes the filters and view dialogs', async () => {
+  it('Escape closes the filters and view dialogs', async () => {
     await renderMap();
     fireEvent.click(screen.getByRole('button', { name: 'Open filters' }));
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -314,7 +314,7 @@ describe('MapView filters panel', () => {
   // BUG (MapView.tsx:1097 applyMyFilters): saved county is applied without
   // validation (unlike loadPersistedFilters), so a stale/corrupt county id
   // scopes the map to zero pins with the raw id as the label.
-  it.fails('applyMyFilters rejects an unknown saved county', async () => {
+  it('applyMyFilters rejects an unknown saved county', async () => {
     localStorage.setItem('gta6-map-my-filters-v1', JSON.stringify({ categories: ['vault'], county: 'atlantis' }));
     await renderMap();
     fireEvent.click(screen.getByRole('button', { name: 'Open filters' }));
@@ -548,7 +548,7 @@ describe('categoryIcons branches', () => {
   // BUG (categoryIcons.tsx:524 drawCategoryGlyph / 505 markup / 571 icon):
   // an unknown category (e.g. from a future/corrupt custom pin that slips
   // sanitisation) throws instead of falling back like drawGangGlyph does.
-  it.fails('unknown category glyph falls back instead of throwing', () => {
+  it('unknown category glyph falls back instead of throwing', () => {
     const ctx = {
       save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(),
       stroke: vi.fn(), fill: vi.fn(),

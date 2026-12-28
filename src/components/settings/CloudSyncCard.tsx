@@ -149,7 +149,7 @@ export function CloudSyncCard({
                 />
               ) : (
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-soft-secondary)] text-sm font-bold text-[var(--accent-secondary-ink)] shrink-0">
-                  {(user.displayName ?? user.email ?? 'U')[0].toUpperCase()}
+                  {((user.displayName || user.email || 'U').trim()[0] ?? 'U').toUpperCase()}
                 </div>
               )}
               <div className="min-w-0">

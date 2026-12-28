@@ -134,7 +134,7 @@ function loadPersistedFilters(): PersistedFilters | null {
     const raw = window.localStorage.getItem(FILTERS_KEY);
     const parsed = raw ? (JSON.parse(raw) as Partial<PersistedFilters>) : null;
     const categories = Array.isArray(parsed?.categories)
-      ? parsed.categories.filter((c): c is MapPinCategory => Boolean(PIN_CATEGORY_META[c as MapPinCategory]))
+      ? parsed.categories.filter((c): c is MapPinCategory => Object.hasOwn(PIN_CATEGORY_META, c))
       : null;
     const county =
       parsed?.county && (parsed.county === 'all' || LEONIDA_COUNTIES.some((c) => c.id === parsed.county))
@@ -267,7 +267,10 @@ export function MapView(props: MapViewProps) {
   const [favouritesOnly, setFavouritesOnly] = useState(false);
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   // Temporary focus from Fast/etc: suspends user filters, never mutates them.
-  const [focusOverride, setFocusOverride] = useState<MapFocusRequest | null>(() => props.mapFocus ?? null);
+  // Starts null even when props.mapFocus is set: the effect below applies it
+  // only after validating that it matches at least one loaded pin, so a
+  // bogus deep link cannot empty the map behind a "Showing linked pin" banner.
+  const [focusOverride, setFocusOverride] = useState<MapFocusRequest | null>(null);
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
   const [filterGroup, setFilterGroup] = useState<string>('robberies');
   const [filterTab, setFilterTab] = useState<'full' | '100' | 'trophies'>('full');
@@ -452,7 +455,13 @@ export function MapView(props: MapViewProps) {
      Restore brings them back exactly. */
   const applyMapFocus = (focus: MapFocusRequest) => {
     const pins = pinsForMapFocus(allPins, focus, getCountyForPin);
-    if (!pins.length) return;
+    if (!pins.length) {
+      // Unvalidated/bogus focus (e.g. deep-link pin/category/county that
+      // matches nothing): keep the user's own filters instead of an
+      // empty map.
+      setFocusOverride(null);
+      return;
+    }
     setFocusOverride(focus);
     setFiltersOpen(false);
     setViewOpen(false);
@@ -470,7 +479,6 @@ export function MapView(props: MapViewProps) {
   };
   useEffect(() => {
     if (!props.mapFocus || dataPins.length === 0) return;
-    setFocusOverride(props.mapFocus);
     applyMapFocus(props.mapFocus);
     props.onClearMapFocus?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -488,6 +496,20 @@ export function MapView(props: MapViewProps) {
     setFocusOverride(null);
     setSelectedPinId(null);
   };
+
+  /* Escape closes the topmost aria-modal map dialog (custom-pin form,
+     then filters, then view options). */
+  useEffect(() => {
+    if (!filtersOpen && !viewOpen && !pendingCoords) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (pendingCoords) setPendingCoords(null);
+      else if (filtersOpen) setFiltersOpen(false);
+      else if (viewOpen) setViewOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [filtersOpen, viewOpen, pendingCoords]);
 
   /* ---- Leaflet init (once) ---- */
   useEffect(() => {
@@ -1100,10 +1122,18 @@ export function MapView(props: MapViewProps) {
       if (!raw) { saveMyFilters(); return; }
       const parsed = JSON.parse(raw) as { categories?: MapPinCategory[]; cardSets?: string[] | null; county?: string };
       if (Array.isArray(parsed.categories)) {
-        setActiveCategories(parsed.categories.filter((c) => PIN_CATEGORY_META[c]));
+        setActiveCategories(parsed.categories.filter((c) => Object.hasOwn(PIN_CATEGORY_META, c)));
       }
       setCardSets(Array.isArray(parsed.cardSets) ? parsed.cardSets : null);
-      if (parsed.county) setActiveCounty(parsed.county);
+      // Validate like loadPersistedFilters: a stale/corrupt county id must
+      // not scope the map to zero pins under a raw-id label.
+      if (parsed.county) {
+        setActiveCounty(
+          parsed.county === 'all' || LEONIDA_COUNTIES.some((c) => c.id === parsed.county)
+            ? parsed.county
+            : 'all',
+        );
+      }
     } catch { /* ignore */ }
   };
   const selectedFound = selectedPin ? foundSet.has(selectedPin.id) : false;

@@ -137,7 +137,7 @@ export function TrophiesView({
     setMissableOnly(false);
     setStoryOnly(false);
     setPostGameOnly(false);
-    setSortMode('order');
+    setSortMode(deadlineOn ? 'deadline' : platinum ? 'roadmap' : 'order');
   };
 
   const filtered = useMemo(() => {
@@ -166,7 +166,13 @@ export function TrophiesView({
       if (postGameOnly && !t.postGameAvailable) return false;
 
       if (q) {
-        const hay = `${t.name} ${t.officialDescription} ${t.unlockExplanation} ${t.category} ${t.walkthrough.join(' ')} ${t.relatedMissions.join(' ')} ${t.tips.join(' ')} ${t.knownBugs ?? ''}`.toLowerCase();
+        // Masked hidden trophies: search only what the row actually shows
+        // (name/category), never the spoiler text Spoiler-Free is hiding.
+        const isMasked = state.settings.spoilerFree && t.hidden && !p?.spoilerRevealed && !unlocked;
+        const hay = (isMasked
+          ? `${t.name} ${t.category}`
+          : `${t.name} ${t.officialDescription} ${t.unlockExplanation} ${t.category} ${t.walkthrough.join(' ')} ${t.relatedMissions.join(' ')} ${t.tips.join(' ')} ${t.knownBugs ?? ''}`
+        ).toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -525,9 +531,9 @@ export function TrophiesView({
             setSelectedId(null);
             onJumpToChecklist(cid);
           }}
-          onShowOnMap={(pinId) => {
+          onShowOnMap={(pinId, focus) => {
             setSelectedId(null);
-            onShowOnMap(pinId);
+            onShowOnMap(pinId, focus);
           }}
         />
       )}

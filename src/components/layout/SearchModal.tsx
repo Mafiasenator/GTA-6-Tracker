@@ -117,6 +117,15 @@ export function SearchModal({
   useShellScaleEffect(open);
 
   useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  useEffect(() => {
     if (open) {
       setRecent(loadRecentSearches());
       window.setTimeout(() => inputRef.current?.focus(), 60);
@@ -146,13 +155,21 @@ export function SearchModal({
 
   if (!open) return null;
 
+  // "No matches" must reflect the active kind filter, not all kinds: a
+  // filter with zero hits would otherwise render a blank sheet.
   const hasAny =
     results &&
-    (results.trophies.length > 0 ||
-      results.checklist.length > 0 ||
-      results.guides.length > 0 ||
-      results.missables.length > 0 ||
-      results.pins.length > 0);
+    (kindFilter === 'trophy'
+      ? results.trophies.length > 0
+      : kindFilter === 'checklist'
+        ? results.checklist.length > 0
+        : kindFilter === 'pin'
+          ? results.pins.length > 0
+          : results.trophies.length > 0 ||
+            results.checklist.length > 0 ||
+            results.guides.length > 0 ||
+            results.missables.length > 0 ||
+            results.pins.length > 0);
 
   return (
     <div
@@ -276,7 +293,7 @@ export function SearchModal({
                       <Trophy className="h-4 w-4 text-amber-500 shrink-0" />
                       <div className="min-w-0">
                         <div className="text-sm font-medium truncate">
-                          {spoilerFree && t.hidden ? `${t.name} (Hidden)` : t.name}
+                          {spoilerFree && t.hidden ? 'Hidden trophy' : t.name}
                         </div>
                         <div className="text-xs text-[var(--text-muted)] truncate">
                           {spoilerFree && t.hidden ? 'Hidden description — tap to inspect' : t.officialDescription}

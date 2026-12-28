@@ -116,7 +116,9 @@ export class Quadtree<T extends SpatialPoint> {
           const dx = p.x - x;
           const dy = p.y - y;
           const dSq = dx * dx + dy * dy;
-          if (dSq < bestDistSq) {
+          // `<=` via the null check: a point exactly at maxRadius counts,
+          // but an equal-distance later point does not replace the first.
+          if (dSq < bestDistSq || (dSq === bestDistSq && best === null)) {
             bestDistSq = dSq;
             best = p;
           }

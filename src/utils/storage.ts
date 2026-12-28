@@ -295,7 +295,10 @@ export function sanitizeAndMergeState(input: unknown): TrackerState {
         current,
         completed: Boolean(incoming.completed || current >= c.requiredCount),
         subChecked: Array.isArray(incoming.subChecked)
-          ? incoming.subChecked.filter((x): x is string => typeof x === 'string')
+          ? incoming.subChecked
+              .filter((x): x is string => typeof x === 'string')
+              .map((x) => x.slice(0, 80))
+              .slice(0, 120)
           : [],
         customStatus:
           incoming.customStatus === 'pinned' ||
@@ -310,13 +313,28 @@ export function sanitizeAndMergeState(input: unknown): TrackerState {
   }
 
   base.bookmarkedGuideIds = Array.isArray(obj.bookmarkedGuideIds)
-    ? obj.bookmarkedGuideIds.filter((x): x is string => typeof x === 'string')
+    ? obj.bookmarkedGuideIds
+        .filter((x): x is string => typeof x === 'string')
+        .map((x) => x.slice(0, 120))
+        .slice(0, 200)
     : [];
 
   base.history = Array.isArray(obj.history)
     ? obj.history
         .filter((h) => h && typeof h === 'object' && typeof h.id === 'string' && typeof h.title === 'string')
         .slice(0, 100)
+        .map((h) => ({
+          id: h.id.slice(0, 120),
+          timestamp:
+            typeof h.timestamp === 'string' && ISO_DATE_RE.test(h.timestamp) ? h.timestamp : '',
+          type:
+            h.type === 'trophy' || h.type === 'checklist' || h.type === 'journal' || h.type === 'milestone'
+              ? h.type
+              : ('milestone' as const),
+          targetId: typeof h.targetId === 'string' ? h.targetId.slice(0, 120) : undefined,
+          title: h.title.slice(0, 300),
+          detail: typeof h.detail === 'string' ? h.detail.slice(0, 1000) : '',
+        }))
     : [];
 
   base.journal = Array.isArray(obj.journal)
@@ -324,7 +342,23 @@ export function sanitizeAndMergeState(input: unknown): TrackerState {
         .filter((j) => j && typeof j === 'object' && typeof j.id === 'string' && typeof j.title === 'string')
         .slice(0, 200)
         .map((j) => ({
-          ...j,
+          id: j.id.slice(0, 120),
+          createdAt:
+            typeof j.createdAt === 'string' && ISO_DATE_RE.test(j.createdAt)
+              ? j.createdAt
+              : new Date(0).toISOString(),
+          chapter:
+            typeof j.chapter === 'number' && Number.isInteger(j.chapter) && j.chapter >= 0 && j.chapter <= 6
+              ? (j.chapter as TrackerState['journal'][number]['chapter'])
+              : (1 as const),
+          title: j.title.slice(0, 300),
+          body: typeof j.body === 'string' ? j.body.slice(0, 10000) : '',
+          tags: Array.isArray(j.tags)
+            ? j.tags
+                .filter((x): x is string => typeof x === 'string')
+                .map((x) => x.slice(0, 40))
+                .slice(0, 20)
+            : [],
           imageDataUrl: isProofDataUrl(j.imageDataUrl) ? j.imageDataUrl : undefined,
           pinId: typeof j.pinId === 'string' ? j.pinId.slice(0, 120) : undefined,
         }))
@@ -365,7 +399,10 @@ export function sanitizeAndMergeState(input: unknown): TrackerState {
       .slice(-60);
   }
   if (Array.isArray(obj.completedRegions)) {
-    base.completedRegions = obj.completedRegions.filter((r): r is string => typeof r === 'string');
+    base.completedRegions = obj.completedRegions
+      .filter((r): r is string => typeof r === 'string')
+      .map((r) => r.slice(0, 80))
+      .slice(0, 100);
   }
   if (obj.session && typeof obj.session === 'object') {
     base.session = {

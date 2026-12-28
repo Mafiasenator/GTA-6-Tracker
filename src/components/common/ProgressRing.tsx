@@ -26,13 +26,21 @@ export function ProgressRing({
   label,
   sublabel,
 }: ProgressRingProps) {
-  const clamped = Math.max(0, Math.min(100, percent));
+  const clamped = Number.isNaN(percent) ? 0 : Math.max(0, Math.min(100, percent));
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference - (clamped / 100) * circumference;
 
   return (
-    <div className="relative inline-flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
+    <div
+      className="relative inline-flex items-center justify-center shrink-0"
+      style={{ width: size, height: size }}
+      role="progressbar"
+      aria-label="Progress"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Number(clamped.toFixed(1))}
+    >
       <svg width={size} height={size} className="-rotate-90">
         <circle
           cx={size / 2}

@@ -137,7 +137,7 @@ describe('useTrackerState checklist + trophies', () => {
 
   // BUG (useTrackerState.ts:493): NaN slips through Math.max/min clamp and
   // poisons current + analytics + the persisted guest save.
-  it.fails('setChecklistValue rejects NaN/Infinity', () => {
+  it('setChecklistValue rejects NaN/Infinity', () => {
     const { result } = renderHook(() => useTrackerState());
     act(() => result.current.setChecklistValue(firstChecklist.id, Number.NaN));
     expect(Number.isFinite(result.current.state.checklist[firstChecklist.id].current)).toBe(true);
@@ -167,7 +167,7 @@ describe('useTrackerState checklist + trophies', () => {
   // BUG (useTrackerState.ts:475 toggleTrophySpoiler, :603
   // toggleChecklistSubItem): unknown ids throw TypeError inside the state
   // updater instead of no-opping like setTrophyUnlocked/setChecklistValue.
-  it.fails('unknown trophy/checklist ids no-op instead of throwing', () => {
+  it('unknown trophy/checklist ids no-op instead of throwing', () => {
     const { result } = renderHook(() => useTrackerState());
     expect(() => act(() => result.current.toggleTrophySpoiler('nope'))).not.toThrow();
     expect(() => act(() => result.current.toggleChecklistSubItem('nope', 'x'))).not.toThrow();
@@ -184,7 +184,7 @@ describe('useTrackerState checklist + trophies', () => {
 
   // BUG (useTrackerState.ts:418): allSubDone is length-based, so ticking
   // N bogus sub ids auto-unlocks the trophy without any real sub-item.
-  it.fails('bogus trophy sub-item ids do not auto-unlock', () => {
+  it('bogus trophy sub-item ids do not auto-unlock', () => {
     const { result } = renderHook(() => useTrackerState());
     const n = TROPHY_SUB_CHECKLISTS['little-boxes'].length;
     for (let i = 0; i < n; i++) act(() => result.current.toggleTrophySubItem('little-boxes', `bogus-${i}`));
@@ -259,7 +259,7 @@ describe('useTrackerState pins / journal / session / misc', () => {
   // BUG (useTrackerState.ts:888 movePin / :824 addCustomPin): no clamping
   // or finiteness check — NaN/off-map coords persist (MapView clamps its
   // own taps, but the hook is the shared write path).
-  it.fails('movePin/addCustomPin clamp coords into the map and reject NaN', () => {
+  it('movePin/addCustomPin clamp coords into the map and reject NaN', () => {
     const { result } = renderHook(() => useTrackerState());
     act(() => result.current.movePin('builtin-1', Number.NaN, 99999));
     const ov = result.current.state.pinOverrides['builtin-1'];
@@ -269,7 +269,7 @@ describe('useTrackerState pins / journal / session / misc', () => {
 
   // BUG (useTrackerState.ts:842 deleteCustomPin, :983 endSession): success
   // toasts fire even when nothing was deleted / no session was active.
-  it.fails('deleting a missing pin / ending a non-session does not claim success', () => {
+  it('deleting a missing pin / ending a non-session does not claim success', () => {
     const { result } = renderHook(() => useTrackerState());
     act(() => result.current.deleteCustomPin('missing'));
     act(() => result.current.endSession());
@@ -469,7 +469,7 @@ describe('useCloudSync auth + hydration', () => {
   // BUG (useCloudSync.ts:135-152): direct account switch A->B clears the
   // SWR mirror but never resets in-memory state, so if B's cloud is empty
   // the seed pushed to B is A's local state (cross-account data leak).
-  it.fails('account switch A->B never pushes A state into B', async () => {
+  it('account switch A->B never pushes A state into B', async () => {
     const { hook } = await signedInHydrated();
     fb.pushCloudState.mockClear();
     act(() => fb.authCb!(userB));
@@ -531,7 +531,7 @@ describe('useCloudSync push queue + actions', () => {
   // BUG (useCloudSync.ts:176-205 doPush): if the in-flight push fails, a
   // queued newer edit is silently dropped (finally clears in-flight but
   // never retries queuedPushStateRef) until the next edit.
-  it.fails('queued edit is retried after the in-flight push fails', async () => {
+  it('queued edit is retried after the in-flight push fails', async () => {
     const { hook, props } = await signedInHydrated();
     let rejectFirst!: (e: Error) => void;
     fb.pushCloudState.mockClear()

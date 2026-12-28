@@ -18,6 +18,7 @@
  */
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ComponentType,
@@ -27,20 +28,25 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { getKeyboardInset } from '../../utils/pwa';
 
-// Global ref-counted shell scale-down manager so stacked sheets stay smooth
+// Global ref-counted shell scale-down manager so stacked sheets stay smooth.
+// The pre-sheet body overflow is captured once, when the first sheet opens,
+// and restored when the last one closes — regardless of close order, so
+// out-of-order closes can never restore an inner sheet's captured 'hidden'.
 let activeSheetCount = 0;
+let savedBodyOverflow: string | null = null;
 export function useShellScaleEffect(active: boolean) {
   useEffect(() => {
     if (!active) return;
+    if (activeSheetCount === 0) savedBodyOverflow = document.body.style.overflow;
     activeSheetCount += 1;
     document.documentElement.setAttribute('data-sheet-open', 'true');
-    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       activeSheetCount = Math.max(0, activeSheetCount - 1);
       if (activeSheetCount === 0) {
         document.documentElement.removeAttribute('data-sheet-open');
-        document.body.style.overflow = prevOverflow;
+        document.body.style.overflow = savedBodyOverflow ?? '';
+        savedBodyOverflow = null;
       }
     };
   }, [active]);
@@ -112,8 +118,13 @@ export function GlassChip({
   className?: string;
 }) {
   const timerRef = useRef<number | null>(null);
+  // A pending long-press must never fire after the chip unmounts.
+  useEffect(() => () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+  }, []);
   const startPress = () => {
     if (!onLongPress) return;
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
       triggerHaptic('light');
       onLongPress();
@@ -607,11 +618,13 @@ export function LiquidProgressRing({
   sublabel?: string;
   strokeColor?: string;
 }) {
-  const clamped = Math.max(0, Math.min(100, percent));
+  const clamped = Number.isNaN(percent) ? 0 : Math.max(0, Math.min(100, percent));
   const r = (size - strokeWidth) / 2;
   const c = 2 * Math.PI * r;
   const offset = c - (clamped / 100) * c;
-  const gradId = `liquid-ring-${size}-${strokeColor ? strokeColor.replace(/[^a-z0-9]/gi, '') : 'g'}`;
+  // Unique per instance: duplicate gradient ids are invalid and url(#…)
+  // would resolve to the first ring's gradient.
+  const gradId = `liquid-ring-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <div
       className="relative inline-flex items-center justify-center shrink-0"

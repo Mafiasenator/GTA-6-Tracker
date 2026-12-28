@@ -487,12 +487,19 @@ export function resolveIconCategory(
   fallback: MapPinCategory,
 ): MapPinCategory {
   if (!icon) return fallback;
-  if (icon in CATEGORY_GLYPHS) return icon as MapPinCategory;
+  if (Object.hasOwn(CATEGORY_GLYPHS, icon)) return icon as MapPinCategory;
   return LEGACY_EMOJI_ICON[icon] ?? fallback;
 }
 
+/** Unknown categories (future/corrupt pins) fall back to the custom glyph. */
+function glyphElements(category: MapPinCategory): GlyphElement[] {
+  return Object.hasOwn(CATEGORY_GLYPHS, category)
+    ? CATEGORY_GLYPHS[category]
+    : CATEGORY_GLYPHS.custom;
+}
+
 function glyphSvgInner(category: MapPinCategory): string {
-  return CATEGORY_GLYPHS[category]
+  return glyphElements(category)
     .map((el) =>
       el.fill
         ? `<path d="${el.d}" fill="#fff" stroke="none"/>`
@@ -511,7 +518,7 @@ const path2dCache = new Map<string, Path2D[]>();
 function glyphPath2ds(category: MapPinCategory): Path2D[] {
   let cached = path2dCache.get(category);
   if (!cached) {
-    cached = CATEGORY_GLYPHS[category].map((el) => new Path2D(el.d));
+    cached = glyphElements(category).map((el) => new Path2D(el.d));
     path2dCache.set(category, cached);
   }
   return cached;
@@ -534,7 +541,7 @@ export function drawCategoryGlyph(
   ctx.scale(scale, scale);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  const elements = CATEGORY_GLYPHS[category];
+  const elements = glyphElements(category);
   const paths = glyphPath2ds(category);
   for (let i = 0; i < elements.length; i++) {
     if (elements[i].fill) {
@@ -579,7 +586,9 @@ export function CategoryIcon({
   style,
   label,
 }: CategoryIconProps) {
-  const meta = PIN_CATEGORY_META[category];
+  const meta = Object.hasOwn(PIN_CATEGORY_META, category)
+    ? PIN_CATEGORY_META[category]
+    : PIN_CATEGORY_META.custom;
   const disc = color ?? meta.color;
   const glyphPx = Math.round(size * 0.72);
   const glyph = (
@@ -591,7 +600,7 @@ export function CategoryIcon({
       focusable="false"
       style={{ display: 'block' }}
     >
-      {CATEGORY_GLYPHS[category].map((el, i) =>
+      {glyphElements(category).map((el, i) =>
         el.fill ? (
           <path key={i} d={el.d} fill="#fff" stroke="none" />
         ) : (

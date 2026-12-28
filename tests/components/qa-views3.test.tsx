@@ -348,7 +348,7 @@ describe('JournalView', () => {
   // BUG: the entry chapter is initialised once from settings. On the
   // dashboard the chapter selector sits above the journal, so changing
   // chapter there leaves new entries defaulting to the old chapter.
-  it.fails('entry chapter follows settings.currentChapter changes', () => {
+  it('entry chapter follows settings.currentChapter changes', () => {
     const st = createInitialState();
     st.settings.currentChapter = 1;
     const { rerender } = render(<JournalView {...journalProps(st)} />);
@@ -524,7 +524,7 @@ describe('CloudSyncCard', () => {
 
   // BUG: avatar initial does (displayName ?? email ?? 'U')[0].toUpperCase();
   // an empty-string displayName with no email/photo crashes the card.
-  it.fails('empty displayName with no email/photo does not crash', () => {
+  it('empty displayName with no email/photo does not crash', () => {
     render(
       <CloudSyncCard user={user({ displayName: '', email: null, photoURL: null })}
         status="synced" lastSyncedAt={null} errorMsg={null}
@@ -587,7 +587,7 @@ describe('SettingsView — focus/coach/deadline/appearance', () => {
 
   // BUG: clearing Hours-per-day fires onUpdateSettings({deadlineHoursPerDay: 7})
   // (Number('') || 7), so the field can never be cleared to type a new value.
-  it.fails('clearing hours-per-day does not immediately reset it to 7', () => {
+  it('clearing hours-per-day does not immediately reset it to 7', () => {
     const props = settingsProps(createInitialState());
     render(<SettingsView {...props} />);
     fireEvent.change(screen.getByLabelText('Hours per day'), { target: { value: '' } });
@@ -703,7 +703,7 @@ describe('SettingsView — backups, import/export, print, cache', () => {
 
   // BUG: exportStateAsJson can throw (e.g. URL.createObjectURL unavailable);
   // the click handler has no try/catch, so it crashes instead of notifying.
-  it.fails('export failure notifies a warning instead of throwing', () => {
+  it('export failure notifies a warning instead of throwing', () => {
     URL.createObjectURL = vi.fn(() => { throw new Error('no blob urls'); });
     const props = settingsProps(createInitialState());
     render(<SettingsView {...props} />);

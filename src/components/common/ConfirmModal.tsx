@@ -3,6 +3,7 @@
  * FILE: src/components/common/ConfirmModal.tsx — Frosted Confirmation Sheet
  * ============================================================================
  */
+import { useEffect, useId } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { useShellScaleEffect } from '../ui/LiquidGlass';
 
@@ -26,6 +27,15 @@ export function ConfirmModal({
   onCancel,
 }: ConfirmModalProps) {
   useShellScaleEffect(open);
+  const titleId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onCancel]);
   if (!open) return null;
   return (
     <div
@@ -37,6 +47,7 @@ export function ConfirmModal({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -49,7 +60,7 @@ export function ConfirmModal({
             >
               <AlertTriangle className="h-5 w-5" />
             </div>
-            <h3 className="text-base font-bold tracking-tight">{title}</h3>
+            <h3 id={titleId} className="text-base font-bold tracking-tight">{title}</h3>
           </div>
           <button
             onClick={onCancel}

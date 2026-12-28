@@ -102,6 +102,11 @@ export function SettingsView({
   const [friendRace, setFriendRace] = useState<FriendRace | null>(null);
   const [tileCacheStats, setTileCacheStats] = useState<{ count: number; max: number } | null>(null);
   const [resetTarget, setResetTarget] = useState<'checklist' | 'trophies' | 'journal' | 'all' | null>(null);
+  // Local draft so Hours-per-day can be cleared while typing a new value;
+  // null means "show the saved setting". Cleared whenever the saved value
+  // changes (including our own clamped update) and on blur.
+  const [hoursDraft, setHoursDraft] = useState<string | null>(null);
+  useEffect(() => { setHoursDraft(null); }, [state.settings.deadlineHoursPerDay]);
   const [pendingImport, setPendingImport] = useState<{
     state: TrackerState;
     summary: { trophies: number; checklist: number; journal: number; savedAt: string };
@@ -204,6 +209,17 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
     win.document.close();
     win.focus();
     window.setTimeout(() => win.print(), 250);
+  };
+
+  const handleExport = () => {
+    try {
+      exportStateAsJson(state);
+    } catch {
+      onNotify('Could not export backup', 'The backup file could not be created — please try again.', 'warning');
+      return;
+    }
+    onMarkExported();
+    onNotify('Backup exported', 'Saved JSON snapshot to downloads.', 'success');
   };
 
   const unsavedChangesSinceExport =
@@ -347,8 +363,11 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           <label className="block min-w-0">
             <span className="text-xs font-semibold text-[var(--text-muted)]">Hours per day</span>
             <input type="number" aria-label="Hours per day" min={1} max={16} step={1} inputMode="numeric"
-              value={state.settings.deadlineHoursPerDay ?? 7}
+              value={hoursDraft ?? String(state.settings.deadlineHoursPerDay ?? 7)}
+              onBlur={() => setHoursDraft(null)}
               onChange={(e) => {
+                setHoursDraft(e.target.value);
+                if (e.target.value.trim() === '') return; // clearing to retype; keep saved value
                 const v = Math.min(16, Math.max(1, Math.round(Number(e.target.value) || 7)));
                 onUpdateSettings({ deadlineHoursPerDay: v });
               }}
@@ -653,11 +672,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               }} />
             </span>
             <button
-              onClick={() => {
-                exportStateAsJson(state);
-                onMarkExported();
-                onNotify('Backup exported', 'Saved JSON snapshot to downloads.', 'success');
-              }}
+              onClick={handleExport}
               className="inline-flex min-h-11 items-center font-semibold underline"
             >
               Export now
@@ -668,11 +683,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
         <div className="flex flex-wrap gap-2">
           <span className="inline-flex items-center gap-1">
             <button
-              onClick={() => {
-                exportStateAsJson(state);
-                onMarkExported();
-                onNotify('Backup exported', 'Saved JSON snapshot to downloads.', 'success');
-              }}
+              onClick={handleExport}
               className="glass-primary inline-flex min-h-11 items-center gap-2 px-4 text-xs font-semibold"
             >
               <Download className="h-3.5 w-3.5" /> Export JSON

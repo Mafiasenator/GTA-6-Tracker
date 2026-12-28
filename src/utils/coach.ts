@@ -23,17 +23,64 @@ export const EMPTY_COACH_MEMORY: CoachMemory = { history: [], skips: [] };
 const COACH_KEY = 'coach-engine-v1';
 const LEGACY_FAST_KEY = 'fast-coach-v1';
 
+const VALID_KINDS = new Set<ActivityKind>(['story', 'grind', 'activity', 'collectible', 'exploration']);
+
+function sanitizeHistory(raw: unknown): FastHistoryEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((h): h is FastHistoryEntry =>
+      Boolean(h) && typeof h === 'object'
+      && typeof (h as FastHistoryEntry).itemId === 'string'
+      && typeof (h as FastHistoryEntry).category === 'string'
+      && VALID_KINDS.has((h as FastHistoryEntry).kind)
+      && Number.isFinite((h as FastHistoryEntry).gainPercent)
+      && Number.isFinite((h as FastHistoryEntry).at))
+    .map((h) => ({
+      itemId: h.itemId.slice(0, 120),
+      category: h.category.slice(0, 80),
+      kind: h.kind,
+      gainPercent: h.gainPercent,
+      at: h.at,
+    }))
+    .slice(-50);
+}
+
+function sanitizeSkips(raw: unknown): CoachSkip[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((sk): sk is CoachSkip =>
+      Boolean(sk) && typeof sk === 'object'
+      && typeof (sk as CoachSkip).itemId === 'string'
+      && typeof (sk as CoachSkip).category === 'string'
+      && VALID_KINDS.has((sk as CoachSkip).kind)
+      && Number.isFinite((sk as CoachSkip).at))
+    .map((sk) => ({
+      itemId: sk.itemId.slice(0, 120),
+      category: sk.category.slice(0, 80),
+      kind: sk.kind,
+      at: sk.at,
+    }))
+    .slice(-30);
+}
+
+/** Corrupt stored shapes (string/object history, junk entries) never crash the coach. */
+export function sanitizeCoachMemory(raw: unknown): CoachMemory {
+  if (!raw || typeof raw !== 'object') return { history: [], skips: [] };
+  const obj = raw as Partial<CoachMemory>;
+  return { history: sanitizeHistory(obj.history), skips: sanitizeSkips(obj.skips) };
+}
+
 export function loadCoachMemory(): CoachMemory {
   try {
     const raw = localStorage.getItem(COACH_KEY);
-    if (raw) return { ...EMPTY_COACH_MEMORY, ...(JSON.parse(raw) as Partial<CoachMemory>) };
+    if (raw) return sanitizeCoachMemory(JSON.parse(raw) as unknown);
     const legacy = localStorage.getItem(LEGACY_FAST_KEY);
     if (legacy) {
       const parsed = JSON.parse(legacy) as Partial<CoachMemory>;
-      return { ...EMPTY_COACH_MEMORY, history: parsed.history ?? [] };
+      return { history: sanitizeHistory(parsed?.history), skips: [] };
     }
   } catch { /* private mode / corrupt */ }
-  return EMPTY_COACH_MEMORY;
+  return { history: [], skips: [] };
 }
 
 export function saveCoachMemory(memory: CoachMemory): void {
@@ -42,11 +89,13 @@ export function saveCoachMemory(memory: CoachMemory): void {
 
 /** Pure: record a completed chunk. */
 export function recordCoachCompletion(memory: CoachMemory, entry: FastHistoryEntry): CoachMemory {
-  return { ...memory, history: [...memory.history.slice(-49), entry] };
+  const safe = sanitizeCoachMemory(memory);
+  return { ...safe, history: sanitizeHistory([...safe.history.slice(-49), entry]) };
 }
 
 export function recordCoachSkip(memory: CoachMemory, skip: CoachSkip): CoachMemory {
-  return { ...memory, skips: [...memory.skips.slice(-29), skip] };
+  const safe = sanitizeCoachMemory(memory);
+  return { ...safe, skips: sanitizeSkips([...safe.skips.slice(-29), skip]) };
 }
 
 export type CoachAlertTone = 'warning' | 'opportunity' | 'info';
@@ -78,7 +127,7 @@ const KIND_FATIGUE_WEIGHT: Record<ActivityKind, number> = {
 export function fatigueFromHistory(history: FastHistoryEntry[], skips: CoachSkip[], now = Date.now()): {
   score: number; reason: string;
 } {
-  const recent = history.filter((h) => now - h.at < 6 * 3_600_000).slice(-8);
+  const recent = sanitizeHistory(history).filter((h) => now - h.at < 6 * 3_600_000).slice(-8);
   let score = 0;
   recent.forEach((h, i) => {
     const decay = Math.pow(0.75, recent.length - 1 - i);
@@ -90,7 +139,7 @@ export function fatigueFromHistory(history: FastHistoryEntry[], skips: CoachSkip
     if (recent[i].kind === recent[i - 1].kind) streak += 1; else break;
   }
   score += streak * 9;
-  const recentSkips = skips.filter((s) => now - s.at < 3_600_000).length;
+  const recentSkips = sanitizeSkips(skips).filter((s) => now - s.at < 3_600_000).length;
   score += Math.min(24, recentSkips * 8);
   score = Math.round(Math.max(0, Math.min(100, score)));
   const reason = score >= 70
@@ -113,7 +162,8 @@ export function analyseCoach(
   const platinumFocus = isPlatinumFocus(state);
   const ps = platinumStats(state);
 
-  const { score: fatigueScore, reason: fatigueReason } = fatigueFromHistory(memory.history, memory.skips, now);
+  const safeMemory = sanitizeCoachMemory(memory);
+  const { score: fatigueScore, reason: fatigueReason } = fatigueFromHistory(safeMemory.history, safeMemory.skips, now);
   const fatigueLevel = fatigueScore >= 70 ? 'burnout-risk'
     : fatigueScore >= 45 ? 'tired' : fatigueScore >= 20 ? 'steady' : 'fresh';
   const recommendedIntensity = fatigueScore >= 45 ? 'chill' : 'balanced';
@@ -123,9 +173,9 @@ export function analyseCoach(
     if (t.id === PLATINUM_TROPHY_ID || state.trophies[t.id]?.unlocked) continue;
     const target = t.targetCount ?? 0;
     const cur = state.trophies[t.id]?.currentCount ?? 0;
-    if (target > 1 && cur > 0) {
+    if (target > 1 && cur > 0 && Number.isFinite(cur)) {
       const left = target - cur;
-      if (left <= Math.max(3, target * 0.1) && (!trophyClose || left < trophyClose.left)) {
+      if (left > 0 && left <= Math.max(3, target * 0.1) && (!trophyClose || left < trophyClose.left)) {
         trophyClose = { name: t.name, left, target };
       }
     }
@@ -144,7 +194,7 @@ export function analyseCoach(
       detail: `${trophyClose.left} of ${trophyClose.target} left — one chunk could unlock it.`,
     });
   }
-  const last3 = memory.history.slice(-3);
+  const last3 = safeMemory.history.slice(-3);
   if (last3.length === 3 && last3.every((h) => h.kind === last3[0].kind)) {
     alerts.push({
       id: 'inefficient-grind', tone: 'warning', title: 'Inefficient grind pattern',
@@ -174,8 +224,8 @@ export function analyseCoach(
     completionPercent: analytics.story100WeightedPercent,
     platinumPercent: ps.percent,
     trophiesRemaining: ps.remaining,
-    chunksDone: memory.history.length,
-    sessionGainPercent: Math.round(memory.history.reduce((sum, h) => sum + h.gainPercent, 0) * 100) / 100,
+    chunksDone: safeMemory.history.length,
+    sessionGainPercent: Math.round(safeMemory.history.reduce((sum, h) => sum + h.gainPercent, 0) * 100) / 100,
     fatigueScore, fatigueLevel, fatigueReason, recommendedIntensity,
     trophyClose, sessionPlan, alerts: alerts.slice(0, 4), headline,
   };

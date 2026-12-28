@@ -1,4 +1,4 @@
-import { CHECKLIST_ITEMS } from '../data/checklist';
+import { CHECKLIST_ITEMS, CHECKLIST_MAP } from '../data/checklist';
 import { MISSABLE_ENTRIES } from '../data/missables';
 import { TROPHIES } from '../data/trophies';
 import type { ChecklistItem, MapPin, TrackerState } from '../types';
@@ -188,9 +188,20 @@ export function parseVoiceCommand(text: string): VoiceCommand {
 export function encodeTransferCode(state: TrackerState): string {
   const payload = {
     v: 1,
-    c: Object.fromEntries(Object.entries(state.checklist).filter(([, p]) => p.current > 0 || p.completed).map(([id, p]) => [id, p.current])),
-    t: Object.entries(state.trophies).filter(([, p]) => p.unlocked).map(([id]) => id),
-    p: state.hiddenPinIds,
+    // A completed item encodes at its required count even when its stored
+    // current is 0/partial, so the round-trip never loses the completion.
+    c: Object.fromEntries(
+      Object.entries(state.checklist)
+        .filter(([, p]) => p.current > 0 || p.completed)
+        .map(([id, p]) => [
+          id,
+          p.completed
+            ? Math.max(p.current, CHECKLIST_MAP[id]?.requiredCount ?? p.current)
+            : p.current,
+        ]),
+    ),
+    t: [...new Set(Object.entries(state.trophies).filter(([, p]) => p.unlocked).map(([id]) => id))],
+    p: [...new Set(state.hiddenPinIds)],
     ch: state.settings.currentChapter,
   };
   const json = JSON.stringify(payload);
@@ -201,14 +212,27 @@ export function decodeTransferCode(code: string): { checklist: Record<string, nu
   try {
     const raw = code.trim().replace(/^GTA6-/, '').replace(/-/g, '+').replace(/_/g, '/');
     const json = decodeURIComponent(escape(atob(raw)));
-    const p = JSON.parse(json) as { v?: number; c?: Record<string, number>; t?: string[]; p?: string[]; ch?: number };
-    if (p.v !== 1 || typeof p.c !== 'object' || !p.c) return null;
-    return {
-      checklist: p.c,
-      trophies: Array.isArray(p.t) ? p.t.filter((x) => typeof x === 'string') : [],
-      pins: Array.isArray(p.p) ? p.p.filter((x) => typeof x === 'string') : [],
-      chapter: typeof p.ch === 'number' ? p.ch : 1,
-    };
+    const p = JSON.parse(json) as { v?: unknown; c?: unknown; t?: unknown; p?: unknown; ch?: unknown };
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+    if (p.v !== 1 || !p.c || typeof p.c !== 'object' || Array.isArray(p.c)) return null;
+    // Never trust payload shapes: unknown ids, non-finite/negative counts and
+    // duplicates are dropped/clamped before they reach compareWithFriend.
+    const checklist: Record<string, number> = {};
+    for (const [id, value] of Object.entries(p.c as Record<string, unknown>)) {
+      const item = CHECKLIST_MAP[id];
+      if (!item || typeof value !== 'number' || !Number.isFinite(value) || value < 0) continue;
+      checklist[id] = Math.min(item.requiredCount, Math.round(value));
+    }
+    const knownTrophies = new Set(TROPHIES.map((t) => t.id));
+    const trophies = Array.isArray(p.t)
+      ? [...new Set(p.t.filter((x): x is string => typeof x === 'string' && knownTrophies.has(x)))]
+      : [];
+    const pins = Array.isArray(p.p)
+      ? [...new Set(p.p.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 120)))].slice(0, 20000)
+      : [];
+    const chapter =
+      typeof p.ch === 'number' && Number.isInteger(p.ch) && p.ch >= 0 && p.ch <= 6 ? p.ch : 1;
+    return { checklist, trophies, pins, chapter };
   } catch {
     return null;
   }

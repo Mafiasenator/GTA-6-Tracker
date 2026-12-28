@@ -244,7 +244,9 @@ export function computeAnalytics(state: TrackerState): TrackerAnalytics {
   };
   const chapter = state.settings.currentChapter;
 
-  const remainingChecklist = CHECKLIST_ITEMS.filter((c) => !state.checklist[c.id]?.completed).sort(
+  const remainingChecklist = CHECKLIST_ITEMS.filter(
+    (c) => !state.checklist[c.id]?.completed && (state.checklist[c.id]?.current ?? 0) < c.requiredCount,
+  ).sort(
     (a, b) => {
       const aMatch = a.chapter === chapter ? 0 : a.chapter < chapter ? 1 : 2;
       const bMatch = b.chapter === chapter ? 0 : b.chapter < chapter ? 1 : 2;
@@ -302,24 +304,28 @@ export function computeAnalytics(state: TrackerState): TrackerAnalytics {
   };
 }
 
-const analyticsWeakCache = new WeakMap<TrackerState, TrackerAnalytics>();
 const analyticsLruCache = new LruCache<string, TrackerAnalytics>(16);
 
 /**
- * Memoized analytics selector: O(1) WeakMap hit for identical state reference,
- * O(1) LRU fallback keyed by saved timestamp + completion summary.
+ * Memoized analytics selector keyed by a fingerprint of every input
+ * computeAnalytics actually reads (checklist counts/completions, trophy
+ * unlocks/statuses, current chapter). A timestamp-only key served stale
+ * analytics to a different state saved in the same second (import/merge/
+ * account switch), so it is deliberately not part of the key.
  */
 export function computeAnalyticsMemoized(state: TrackerState): TrackerAnalytics {
-  const refHit = analyticsWeakCache.get(state);
-  if (refHit) return refHit;
-  const key = `${state.lastSavedAt}|${state.settings.currentChapter}|${state.settings.spoilerFree ? 1 : 0}`;
+  const checklistKey = CHECKLIST_ITEMS.map((c) => {
+    const p = state.checklist[c.id];
+    return `${p?.current ?? 0}${p?.completed ? '!' : ''}`;
+  }).join(',');
+  const trophyKey = TROPHIES.map((t) => {
+    const p = state.trophies[t.id];
+    return `${p?.unlocked ? 1 : 0}:${p?.status ?? ''}`;
+  }).join(',');
+  const key = `${state.settings.currentChapter}|${checklistKey}|${trophyKey}`;
   const lruHit = analyticsLruCache.get(key);
-  if (lruHit) {
-    analyticsWeakCache.set(state, lruHit);
-    return lruHit;
-  }
+  if (lruHit) return lruHit;
   const computed = computeAnalytics(state);
-  analyticsWeakCache.set(state, computed);
   analyticsLruCache.set(key, computed);
   return computed;
 }

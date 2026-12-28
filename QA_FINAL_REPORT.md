@@ -1,6 +1,12 @@
 # QA_FINAL_REPORT.md — GTA 6 Tracker Principal QA Audit
 
-Mode: REPORT_ONLY (no app source edited; tests/docs/config only). Date: 2026-12-28. Version audited: v1.8.4 (main 44b2dfc).
+Mode: REPORT_ONLY audit, then FIX_AND_RETEST (owner approved "Fix all bugs now"). Date: 2026-12-28. Version audited: v1.8.4; fixes shipped v1.8.5.
+
+## FIX_AND_RETEST outcome (2026-12-28)
+- **69/69 bugs fixed**: all 67 `it.fails` + 2 E2E `test.fail` reproducers flipped to normal passing tests; zero expected-fail markers remain, no assertions weakened (one query made exact-name to avoid ambiguous match).
+- Coverage after fixes: Lines **93.34%** (4952/5305), Statements 91.21%, Branches 85.55%, Functions 87.82%.
+- Regression 57/57, Firestore rules static pass, typecheck pass. E2E chromium-mobile run recorded in PR.
+- Highlights: cross-account cloud leak closed, queued-edit retry, trophy-count regression, pinLinks/drone ids resolve, 299 guide URLs stripped from pin data, bogus deep-link validated, spoiler search masked, Escape/live-region/inert a11y, NaN/corrupt-state sanitisation throughout.
 
 ## Executive summary
 - Verdict: **Ship-worthy core, fix High bugs next.** No critical/security-blocking defect found; XSS escaping, Firestore rules invariants, CSP/headers, corrupted-storage recovery all pass. 67 genuine defects documented as expected-fail reproducers (`it.fails`/`test.fail`) so CI stays green and each flips red when fixed.

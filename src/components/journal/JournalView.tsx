@@ -3,7 +3,7 @@
  * FILE: src/components/journal/JournalView.tsx — Liquid Glass Journal
  * ============================================================================
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CheckSquare,
   Plus,
@@ -42,6 +42,12 @@ export function JournalView({
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [chapter, setChapter] = useState<ChapterId>(state.settings.currentChapter);
+  // Default new entries to the chapter the user is currently on; if they
+  // change chapter elsewhere (e.g. Home), follow it. Picking a chapter in
+  // this form still wins until settings.currentChapter itself changes.
+  useEffect(() => {
+    setChapter(state.settings.currentChapter);
+  }, [state.settings.currentChapter]);
   const [tagInput, setTagInput] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
 
