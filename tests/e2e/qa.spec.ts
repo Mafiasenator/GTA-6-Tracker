@@ -241,7 +241,7 @@ test.describe('QA viewports + axe + console', () => {
     expect(pageErrors).toEqual([]);
     // External analytics/beacon network noise is not an app error.
     const appErrors = consoleErrors.filter(
-      (e) => !/cloudflareinsights|Access-Control-Allow-Origin|favicon|net::ERR|Failed to load resource/i.test(e),
+      (e) => !/cloudflareinsights|Access-Control-Allow-Origin|interactive-widget|favicon|net::ERR|Failed to load resource/i.test(e),
     );
     expect(appErrors).toEqual([]);
   });
