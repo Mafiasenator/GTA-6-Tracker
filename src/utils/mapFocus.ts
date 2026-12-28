@@ -1,7 +1,7 @@
 import type { MapPin, MapPinCategory } from '../types';
 
 /**
- * Temporary map focus from another tab (Fast task, Sweep stop, checklist,
+ * Temporary map focus from another tab (Fast task, checklist,
  * trophy, search, deep link). While active the map shows ONLY the focus
  * pins, suspending the user's own filters without mutating/persisting them,
  * so "Restore my filters" brings the previous setup back exactly.

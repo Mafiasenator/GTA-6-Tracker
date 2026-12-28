@@ -267,7 +267,7 @@ export function useTrackerState() {
     notify('Action undone', 'Previous progress restored.', 'info');
   }, [notify]);
 
-  // Undo toast after every tick, coalesced: rapid/multi-part ticks (Sweep
+  // Undo toast after every tick, coalesced: rapid/multi-part ticks (Map
   // tick = pin + checklist count) produce ONE toast and undo restores the
   // state before the whole tick.
   const tickToastAtRef = useRef(0);

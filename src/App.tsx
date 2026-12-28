@@ -55,9 +55,6 @@ const MapView = lazy(() =>
 const Fast100View = lazy(() =>
   import('./components/fast/Fast100View').then((m) => ({ default: m.Fast100View }))
 );
-const CountySweepView = lazy(() =>
-  import('./components/sweep/CountySweepView').then((m) => ({ default: m.CountySweepView }))
-);
 
 const VALID_SECTIONS: NavSection[] = [
   'dashboard',
@@ -65,7 +62,6 @@ const VALID_SECTIONS: NavSection[] = [
   'checklist',
   'trophies',
   'map',
-  'sweep',
   'guides',
   'legal',
   'settings',
@@ -79,6 +75,7 @@ const LEGACY_SECTION_MAP: Record<string, NavSection> = {
   journal: 'dashboard',
   gallery: 'settings',
   spotlight: 'map',
+  sweep: 'map',
 };
 
 function resolveSection(raw: string | null): NavSection | null {
@@ -436,19 +433,6 @@ export function App() {
             />
           )}
 
-          {section === 'sweep' && (
-            <CountySweepView
-              state={tracker.state}
-              onToggleChecklistSubItem={tracker.toggleChecklistSubItem}
-              onToggleTrophySubItem={tracker.toggleTrophySubItem}
-              onToggleTrophyUnlocked={tracker.setTrophyUnlocked}
-              onToggleDroneCell={tracker.toggleDroneCell}
-              onToggleCustomPinDone={tracker.toggleCustomPinDone}
-              onSetChecklistValue={tracker.setChecklistValue}
-              onMigratePinIds={tracker.migratePinIds}
-              onShowOnMap={showOnMap}
-            />
-          )}
 
 
           {section === 'legal' && <LegalView />}
@@ -612,7 +596,7 @@ export function App() {
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   {tracker.state.settings.deadlinePlanEnabled !== false
-                    ? 'Pick a target date and hours per day. The whole app — Fast, Home, Sweep, Trophies and missables — prioritises around it with daily targets. Change it anytime in Settings.'
+                    ? 'Pick a target date and hours per day. The whole app — Fast, Home, Trophies and missables — prioritises around it with daily targets. Change it anytime in Settings.'
                     : 'Deadline Plan off — classic UI, no daily targets. Turn it on anytime in Settings.'}
                 </p>
                 {tracker.state.settings.deadlinePlanEnabled !== false && (

@@ -81,7 +81,6 @@ export type NavSection =
   | 'checklist'
   | 'trophies'
   | 'map'
-  | 'sweep'
   | 'guides'
   | 'settings'
   | 'legal';

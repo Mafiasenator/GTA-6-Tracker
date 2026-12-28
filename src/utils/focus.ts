@@ -19,7 +19,7 @@ export function isPlatinumFocus(state: TrackerState): boolean {
 
 /**
  * Checklist items that feed at least one still-locked trophy (excluding the
- * Platinum itself). These are the chunks Fast/Sweep/Map prioritise in
+ * Platinum itself). These are the chunks Fast/Map prioritise in
  * Platinum mode; everything else is grind the platinum does not need yet.
  */
 export function platinumChecklistIds(state: TrackerState): Set<string> {

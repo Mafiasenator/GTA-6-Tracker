@@ -143,7 +143,7 @@ export async function generateShareCardBlob(opts: ShareCardOptions): Promise<Blo
   ctx.fillText(handle, W / 2, 1460);
   const extras = [
     opts.streak ? `${opts.streak}-day streak` : '',
-    opts.county ? `Sweeping ${opts.county}` : '',
+    opts.county ? `Exploring ${opts.county}` : '',
   ].filter(Boolean).join('  ·  ');
   if (extras) {
     ctx.fillStyle = '#fde047';

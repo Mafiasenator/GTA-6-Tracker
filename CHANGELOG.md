@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.4 — 2026-12-28
+- Removed the Sweep tab and all County Sweep functionality (view, county-focus Coach suggestion, tour step, swipe stop); back to 5 tabs: Home, Fast, 100%, Trophy, Map. Shared progress/data untouched; old ?tab=sweep links land on Map.
+
 ## 1.8.3 — 2026-12-28
 - Fast Map focus banner now shows immediately on Map mount; Filters badge reads “paused” during focus; service worker update checks every 30s/focus so an open PWA cannot stay on an old bundle; version shown in map credit.
 

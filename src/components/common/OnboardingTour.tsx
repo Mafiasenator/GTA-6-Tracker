@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Compass, Home, Map as MapIcon, X, Zap } from 'lucide-react';
+import { Home, Map as MapIcon, X, Zap } from 'lucide-react';
 import type { NavSection } from '../../types';
 
 export const TOUR_SEEN_KEY = 'gta6-tour-seen-v1';
@@ -13,10 +13,6 @@ const STEPS: { section: NavSection; icon: typeof Home; title: string; body: stri
   {
     section: 'fast', icon: Zap, title: 'Fast — one task at a time',
     body: 'Fast gives you ONE small chunk, mixes task types so you do not burn out, then assigns the next. Tap Done, Partial, or Skip.',
-  },
-  {
-    section: 'sweep', icon: Compass, title: 'Sweep — clear county by county',
-    body: 'Everything except main missions, south to north. Tick items here and Map, 100% and Fast update automatically.',
   },
   {
     section: 'map', icon: MapIcon, title: 'Map — find anything',

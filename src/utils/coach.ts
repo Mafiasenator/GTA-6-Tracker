@@ -2,13 +2,11 @@
  * On-device Coach engine — no LLM, no API, no server.
  * Pure rules/statistics over tracker state + local chunk history.
  * Runs offline, private: memory lives only in localStorage on this device.
- * Recomputed from state on every tick/skip, so Home/Fast/Sweep/Map
+ * Recomputed from state on every tick/skip, so Home/Fast/Map
  * priorities always reflect the latest progress.
  */
-import { DEFAULT_MAP_PINS } from '../data/mapPins';
 import { TROPHIES } from '../data/trophies';
 import type { TrackerState } from '../types';
-import { groupPinsByCounty, currentCounty } from './countySweep';
 import { platinumStats, isPlatinumFocus } from './focus';
 import type { ActivityKind, FastHistoryEntry } from './fastScheduler';
 import { PLATINUM_TROPHY_ID, type TrackerAnalytics } from './progress';
@@ -67,7 +65,6 @@ export interface CoachAnalysis {
   fatigueReason: string;
   /** Effective intensity after burnout protection. */
   recommendedIntensity: 'chill' | 'balanced' | 'grind';
-  countyFocus: { name: string; percent: number; remaining: number } | null;
   trophyClose: { name: string; left: number; target: number } | null;
   sessionPlan: { summary: string };
   alerts: CoachAlert[];
@@ -121,12 +118,6 @@ export function analyseCoach(
     : fatigueScore >= 45 ? 'tired' : fatigueScore >= 20 ? 'steady' : 'fresh';
   const recommendedIntensity = fatigueScore >= 45 ? 'chill' : 'balanced';
 
-  const groups = groupPinsByCounty(DEFAULT_MAP_PINS, state);
-  const county = currentCounty(groups);
-  const countyFocus = county && county.remaining > 0
-    ? { name: county.name, percent: county.percent, remaining: county.remaining }
-    : null;
-
   let trophyClose: CoachAnalysis['trophyClose'] = null;
   for (const t of TROPHIES) {
     if (t.id === PLATINUM_TROPHY_ID || state.trophies[t.id]?.unlocked) continue;
@@ -145,13 +136,6 @@ export function analyseCoach(
     alerts.push({
       id: 'missable', tone: 'warning', title: 'Missable risk',
       detail: `${analytics.highRiskRemaining} high-risk missable${analytics.highRiskRemaining === 1 ? '' : 's'} still open — clear before advancing the story.`,
-    });
-  }
-  const nearlyDoneCounty = groups.find((g) => g.remaining > 0 && g.remaining <= 25 && g.percent >= 80);
-  if (nearlyDoneCounty) {
-    alerts.push({
-      id: 'county-close', tone: 'opportunity', title: `${nearlyDoneCounty.name} nearly swept`,
-      detail: `Only ${nearlyDoneCounty.remaining} left (${nearlyDoneCounty.percent.toFixed(0)}% done) — finish it for a clean county.`,
     });
   }
   if (trophyClose) {
@@ -176,7 +160,6 @@ export function analyseCoach(
 
   const sessionPlan = {
     summary: 'One chunk at a time'
-      + (countyFocus ? `, sweeping ${countyFocus.name}` : '')
       + (platinumFocus ? ', trophy chunks first' : ', mixed kinds'),
   };
 
@@ -184,11 +167,7 @@ export function analyseCoach(
     ? 'Ease off — light chunks only'
     : trophyClose
       ? `${trophyClose.name} is within reach`
-      : nearlyDoneCounty
-        ? `Finish ${nearlyDoneCounty.name}`
-        : countyFocus
-          ? `Sweep ${countyFocus.name} next`
-          : 'Steady progress — keep the rhythm';
+      : 'Steady progress — keep the rhythm';
 
   return {
     enabled, platinumFocus,
@@ -198,6 +177,6 @@ export function analyseCoach(
     chunksDone: memory.history.length,
     sessionGainPercent: Math.round(memory.history.reduce((sum, h) => sum + h.gainPercent, 0) * 100) / 100,
     fatigueScore, fatigueLevel, fatigueReason, recommendedIntensity,
-    countyFocus, trophyClose, sessionPlan, alerts: alerts.slice(0, 4), headline,
+    trophyClose, sessionPlan, alerts: alerts.slice(0, 4), headline,
   };
 }

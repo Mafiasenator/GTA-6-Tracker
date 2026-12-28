@@ -13,14 +13,13 @@ const entry = (over: Partial<FastHistoryEntry> = {}): FastHistoryEntry => ({
 });
 
 describe('coach engine', () => {
-  it('analyses fresh state: progress, county focus, missable alert, session plan', () => {
+  it('analyses fresh state: progress, missable alert, session plan', () => {
     const st = createInitialState();
     const coach = analyseCoach(st, computeAnalytics(st), EMPTY_COACH_MEMORY);
     expect(coach.enabled).toBe(true);
     expect(coach.completionPercent).toBe(0);
     expect(coach.chunksDone).toBe(0);
     expect(coach.trophiesRemaining).toBeGreaterThan(0);
-    expect(coach.countyFocus?.name).toBeTruthy();
     expect(coach.alerts.some((a) => a.id === 'missable')).toBe(true);
     expect(coach.sessionPlan.summary).toContain('One chunk at a time');
     expect(coach.fatigueLevel).toBe('fresh');

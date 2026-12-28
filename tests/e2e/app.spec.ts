@@ -30,12 +30,12 @@ async function prepareGuest(page: Page, theme: 'dark' | 'light' = 'dark', url = 
 }
 
 test.describe('Critical Mobile Journeys (E2E)', () => {
-  test('navigates all 6 bottom tabs cleanly with zero console errors or overflow', async ({ page }) => {
+  test('navigates all 5 bottom tabs cleanly with zero console errors or overflow', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
     await prepareGuest(page, 'dark');
-    for (const label of ['Fast', '100%', 'Trophy', 'Sweep', 'Map']) {
+    for (const label of ['Fast', '100%', 'Trophy', 'Map']) {
       await page.locator('nav[aria-label="Primary Navigation"]').getByRole('button', { name: label }).click();
       await page.waitForTimeout(250);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -100,17 +100,12 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     expect(saved).toContain('gang');
   });
 
-  test('County Sweep: next stop ticks and syncs', async ({ page }) => {
+  test('Legacy Sweep link redirects to Map, 5 tabs, no Sweep tab', async ({ page }) => {
     await prepareGuest(page, 'dark', '/?tab=sweep');
-    await expect(page.getByText(/South → North sweep/i)).toBeVisible();
-    await expect(page.getByLabel('Next stop', { exact: true })).toBeVisible();
-    await expect(page.getByText(/Leonida Keys/).first()).toBeVisible();
-    const before = await page.getByText(/remaining/).first().textContent();
-    await page.getByRole('button', { name: /Mark done — next/i }).click();
-    await page.waitForTimeout(300);
-    const after = await page.getByText(/remaining/).first().textContent();
-    expect(after).not.toBe(before);
-    // Tab bar fits 390px with 6 tabs, no overflow
+    await expect(page.getByRole('button', { name: 'Open filters' })).toBeVisible();
+    const nav = page.locator('nav[aria-label="Primary Navigation"]');
+    await expect(nav.getByRole('button', { name: 'Sweep' })).toHaveCount(0);
+    await expect(nav.getByRole('button')).toHaveCount(5);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
   });
@@ -155,7 +150,7 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
 
   test('axe accessibility audit reports zero critical violations on key views', async ({ page }) => {
     await prepareGuest(page, 'dark');
-    for (const url of ['/', '/?tab=fast', '/?tab=checklist', '/?tab=trophies', '/?tab=sweep', '/?tab=map']) {
+    for (const url of ['/', '/?tab=fast', '/?tab=checklist', '/?tab=trophies', '/?tab=map']) {
       await page.goto(url);
       await page.waitForTimeout(350);
       const results = await new AxeBuilder({ page })
@@ -180,8 +175,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await expect(page.getByText(/Feeds a locked trophy/i)).toBeVisible();
     await page.goto('/?tab=trophies');
     await expect(page.getByRole('button', { name: 'Explain Platinum roadmap' })).toContainText(/Story → Missables/);
-    await page.goto('/?tab=sweep');
-    await expect(page.getByRole('button', { name: 'Platinum only' })).toHaveAttribute('aria-pressed', 'true');
     await page.goto('/?tab=map');
     await page.getByRole('button', { name: 'Open filters' }).click();
     await expect(page.getByRole('dialog', { name: 'Map filters' })).toContainText(/Platinum preset/);
@@ -200,8 +193,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await expect(page.getByLabel('Coach', { exact: true })).toContainText(/Burnout risk/);
     await page.goto('/?tab=fast');
     await expect(page.getByLabel('Coach', { exact: true })).toContainText(/trophies left/);
-    await page.goto('/?tab=sweep');
-    await expect(page.getByLabel('Coach county focus')).toContainText(/Coach:/);
     await page.goto('/?tab=settings');
     const toggle = page.getByRole('switch', { name: 'Coach engine' });
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
@@ -240,7 +231,7 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
 
   test('Tap-to-explain on every tab', async ({ page }) => {
     await prepareGuest(page, 'dark');
-    for (const tab of ['checklist', 'trophies', 'sweep', 'map', 'guides', 'legal', 'settings']) {
+    for (const tab of ['checklist', 'trophies', 'map', 'guides', 'legal', 'settings']) {
       await page.goto(`/?tab=${tab}`);
       const explain = page.getByRole('button', { name: /^Explain / }).first();
       await expect(explain).toBeVisible();
@@ -253,7 +244,7 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     }
   });
 
-  test('First-time tour walks Home Fast Sweep Map and can be replayed', async ({ page }) => {
+  test('First-time tour walks Home Fast Map and can be replayed', async ({ page }) => {
     await prepareGuest(page, 'dark');
     await page.evaluate(() => localStorage.removeItem('gta6-tour-seen-v1'));
     await page.reload();
@@ -262,8 +253,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await tour.getByRole('button', { name: 'Next' }).click();
     await expect(tour).toContainText(/Fast — one task/);
     await expect(page.getByText(/DO THIS NEXT/i)).toBeVisible();
-    await tour.getByRole('button', { name: 'Next' }).click();
-    await expect(tour).toContainText(/Sweep — clear county/);
     await tour.getByRole('button', { name: 'Next' }).click();
     await expect(tour).toContainText(/Map — find anything/);
     await tour.getByRole('button', { name: 'Start playing' }).click();
@@ -303,6 +292,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     expect(og).toContain('14,159');
     await page.goto('/?tab=settings');
     await expect(page.getByText(/What's new/)).toBeVisible();
-    await expect(page.getByText(/v1.8.3/).first()).toBeVisible();
+    await expect(page.getByText(/v1.8.4/).first()).toBeVisible();
   });
 });

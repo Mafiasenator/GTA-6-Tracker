@@ -42,16 +42,12 @@ detail sheet (status, Platinum auto-unlock, earned date, masked/Reveal,
 description, badges, missable warning, known bug, How to Unlock, Walkthrough,
 sub-checklist, tips, linked Map/checklist, personal note, sources).
 
-## Sweep (`CountySweepView`)
-Header progress, Coach strip, Next stop (Mark done/Map/badges), filters
-(search/category/Hide done/Platinum only), per-county header
-(found/total/remaining/%/expand), item rows (type/region/badges + tick/map),
-Show more, loading/empty states.
+
 
 ## County Spotlight (`CountySpotlightView`, `DailySpotlightCard`)
 Tab intro ?, per-county mapped-items ? in expanded card, Home daily
 spotlight ?; county map (headline/buckets/%/left overlays), type filter chips,
-item rows (tap = Map), Map/Sweep/Share buttons.
+item rows (tap = Map), Map/Share buttons.
 
 ## Map (`MapView`)
 Filters ?, View ?, zoom/fullscreen/pinch/cluster ?, credit (CC BY),

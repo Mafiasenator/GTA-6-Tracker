@@ -242,13 +242,13 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           <ExplainedToggle
             explanation={{
               title: 'Platinum Trophy focus',
-              meaning: 'On means Home, Fast, Sweep, Map and Trophies point you at trophy progress first. Off means they point you at 100% story completion first.',
+              meaning: 'On means Home, Fast, Map and Trophies point you at trophy progress first. Off means they point you at 100% story completion first.',
               action: 'Tap the switch to flip your main goal. Nothing is deleted either way — only the order of suggestions changes.',
             }}
             label="Platinum Trophy focus"
             description={
               state.settings.focusMode === 'platinum'
-                ? 'On: Home, Fast, Sweep, Map & Trophies guide you to the Platinum first.'
+                ? 'On: Home, Fast, Map & Trophies guide you to the Platinum first.'
                 : 'Off: app focuses on 100% completion. Turn on to chase trophies first.'
             }
             checked={state.settings.focusMode === 'platinum'}
@@ -257,7 +257,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               onNotify(
                 val ? 'Platinum focus on' : '100% completion focus on',
                 val
-                  ? 'Fast, Sweep, Map and Trophies now prioritise trophy progress.'
+                  ? 'Fast, Map and Trophies now prioritise trophy progress.'
                   : 'Back to full 100% completion prioritisation.',
                 'info',
               );
@@ -272,7 +272,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
             <h2 className="text-base font-bold tracking-tight">Coach</h2>
             <p className="text-xs text-[var(--text-muted)]">
               On-device analysis only — no AI service, no API, works offline. Watches your chunk mix,
-              watches burnout risk and reprioritises Fast, Sweep and Map as you tick or skip.
+              watches burnout risk and reprioritises Fast and Map as you tick or skip.
             </p>
           </div>
           <ExplainInfoButton className="-mr-2 -mt-2 shrink-0" explanation={{
@@ -285,7 +285,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           <ExplainedToggle
             explanation={{
               title: 'Coach engine',
-              meaning: 'On shows the Coach card, alerts and session plan, and lets Coach reorder Fast, Sweep and Map as you tick or skip tasks. Off hides all of that.',
+              meaning: 'On shows the Coach card, alerts and session plan, and lets Coach reorder Fast and Map as you tick or skip tasks. Off hides all of that.',
               action: 'Tap the switch to turn Coach on or off. Your progress itself is never changed by this.',
             }}
             label="Coach engine"
@@ -320,7 +320,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           <ExplainedToggle
             explanation={{
               title: 'Deadline Plan on/off',
-              meaning: 'On shows daily targets and today list on Home and Fast, deadline banners and ordering in Sweep, Trophies and Missables, and chapter pace. Off completely restores the older UI everywhere — Fast keeps its anti-burnout shuffle and chunk caps, just without deadline boosts. Your saved date and hours are kept.',
+              meaning: 'On shows daily targets and today list on Home and Fast, deadline banners and ordering in Trophies and Missables, and chapter pace. Off completely restores the older UI everywhere — Fast keeps its anti-burnout shuffle and chunk caps, just without deadline boosts. Your saved date and hours are kept.',
               action: 'Tap the switch to turn the plan on or off. Progress is never changed.',
             }}
             label="Deadline Plan"
@@ -363,7 +363,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           <div>
             <h2 className="text-base font-bold tracking-tight">Help</h2>
             <p className="text-xs text-[var(--text-muted)]">
-              30-second tour of Home, Fast, Sweep and Map. Tip: tap any stat or the ? icons anywhere to see what it means.
+              30-second tour of Home, Fast and Map. Tip: tap any stat or the ? icons anywhere to see what it means.
             </p>
           </div>
           <ExplainInfoButton className="-mr-2 -mt-2 shrink-0" explanation={{
@@ -378,7 +378,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           </button>
           <ExplainInfoButton explanation={{
             title: 'Replay app tour',
-            meaning: 'Starts the 30-second walkthrough of Home, Fast, Sweep and Map again, just like the first time you opened the app.',
+            meaning: 'Starts the 30-second walkthrough of Home, Fast and Map again, just like the first time you opened the app.',
             action: 'Tap it if you want a refresher. It does not change any progress or settings.',
           }} />
         </div>

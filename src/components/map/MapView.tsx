@@ -60,7 +60,7 @@ import { CategoryIcon, GangIcon, drawCategoryGlyph, drawGangGlyph, resolveIconCa
 import { gangCounts, gangOfPin } from '../../utils/gangIcons';
 import { APP_VERSION } from '../../constants/version';
 import { pinsForMapFocus, type MapFocusRequest } from '../../utils/mapFocus';
-import { isPinFound } from '../../utils/countySweep';
+import { isPinFound } from '../../utils/pinState';
 import { heatmapCells } from '../../utils/playPlus';
 import { MAP_FILTER_GROUPS, cardSetCounts, cardSetOf } from '../../utils/mapFilterGroups';
 import { clusterBadgeRadius, shouldClusterPins } from '../../utils/nextPack';
@@ -266,7 +266,7 @@ export function MapView(props: MapViewProps) {
   const [favouriteIds, setFavouriteIds] = useState<string[]>(() => loadFavourites());
   const [favouritesOnly, setFavouritesOnly] = useState(false);
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
-  // Temporary focus from Fast/Sweep/etc: suspends user filters, never mutates them.
+  // Temporary focus from Fast/etc: suspends user filters, never mutates them.
   const [focusOverride, setFocusOverride] = useState<MapFocusRequest | null>(() => props.mapFocus ?? null);
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
   const [filterGroup, setFilterGroup] = useState<string>('robberies');
@@ -1580,7 +1580,7 @@ export function MapView(props: MapViewProps) {
               onChange={(v) => updatePrefs({ heatmap: v === 'on' })}
               explanation={{
                 title: 'Remaining heatmap',
-                meaning: 'Warm glow where pins you have not found yet cluster together. Brighter means more remaining nearby, so you can pick a dense area to sweep.',
+                meaning: 'Warm glow where pins you have not found yet cluster together. Brighter means more remaining nearby, so you can pick a dense area to clear.',
                 action: 'Turn On to spot busy areas, Off for the clean map. It never changes progress.',
               }}
             />
@@ -1847,7 +1847,7 @@ export function MapView(props: MapViewProps) {
                     className="inline-flex items-center rounded-full bg-white/10 px-3 text-[11px] font-bold tabular-nums text-white/70"
                     explanation={{
                       title: `${siblingIndex + 1} of ${siblings.length}`,
-                      meaning: `This is number ${siblingIndex + 1} of ${siblings.length} ${PIN_CATEGORY_META[selectedPin.category].label} pins in ${countyLabel}, ordered south to north so you can sweep the map in one direction.`,
+                      meaning: `This is number ${siblingIndex + 1} of ${siblings.length} ${PIN_CATEGORY_META[selectedPin.category].label} pins in ${countyLabel}, ordered south to north so you can clear the map in one direction.`,
                       action: 'Use the ‹ › arrows below to step to the previous or next pin in this category — the map flies to it for you.',
                     }}
                   >

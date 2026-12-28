@@ -16,7 +16,6 @@ export const SWIPE_TAB_ORDER: NavSection[] = [
   'fast',
   'checklist',
   'trophies',
-  'sweep',
   'map',
 ];
 
