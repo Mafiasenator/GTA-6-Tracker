@@ -145,13 +145,3 @@ export const CHEAT_SHEET_CARDS: CheatSheetCard[] = [
   },
 ];
 
-export const COUNTY_SWEEP_ORDER = [
-  { id: 'Leonida Keys', subtitle: 'Kenton Sets, Underwater, 3 Drone Vans, Early Fishing' },
-  { id: 'Port Gellhorn', subtitle: 'Kingpin Bowling, Drone Van, Small Banks, Gang Ops' },
-  { id: 'Vice City', subtitle: 'All 8 Vaults, Playlists, Small Banks, 5 Drone Vans, Hoops' },
-  { id: 'Balsero', subtitle: 'Griffin Shooting Range (18 Golds), Guardia Ops, Drone Van' },
-  { id: 'Kelly County', subtitle: 'Rodgers Ranch (24 Golds), Bret Decks, Swamp Drone Van' },
-  { id: 'Ambrosia', subtitle: 'Final Chapter MC Ops, Garages, Shorefront Bank, Drone Van' },
-  { id: 'Moreau', subtitle: 'Millport & Moreau Drone Vans, Bret Hunts, Wildlife' },
-  { id: 'Statewide', subtitle: 'Cards (15/18), WAiNK (100/108), Flamingos (100), Stunts (300)' },
-] as const;

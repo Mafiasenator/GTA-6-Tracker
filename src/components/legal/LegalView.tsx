@@ -125,7 +125,7 @@ export function LegalView() {
           About &amp; FAQ
         </SectionHead>
         <ul className="space-y-2">
-          <li><strong>What is this?</strong> A free fan-made GTA VI companion: weighted 100% checklist, 55 trophies, Fast one-task coach, County Sweep, and a Leonida map with 14,159 pins. No ads, no paywall.</li>
+          <li><strong>What is this?</strong> A free fan-made GTA VI companion: weighted 100% checklist, 55 trophies, Fast one-task coach and a Leonida map with 14,159 pins. No ads, no paywall.</li>
           <li><strong>Do I need to sign in?</strong> No. Everything works signed out and saves on this device. Google sign-in only adds cloud backup/sync.</li>
           <li><strong>Exact vs Approximate pins?</strong> Exact = game-files verified spot. Approximate = nearby area estimate from community data; search around the pin.</li>
           <li><strong>Offline?</strong> After first load the app and visited map tiles work offline. Cloud sync resumes when you reconnect; export a JSON backup in Settings for extra safety.</li>

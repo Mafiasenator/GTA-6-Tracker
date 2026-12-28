@@ -12,7 +12,7 @@ A phone-first, unofficial fan web app for tracking **GTA VI 100% Story Completio
 
 ## Bottom tabs
 
-**Home · Fast · 100% · Trophy · Sweep · Map**
+**Home · Fast · 100% · Trophy · Map**
 
 More sections (Guides — incl. Saves & Reference — Legal, Settings) are in the menu. 9 sections total; legacy `?tab=planner|play|missables|journal|gallery` links redirect to their successor.
 
@@ -20,10 +20,9 @@ More sections (Guides — incl. Saves & Reference — Legal, Settings) are in th
 
 - **Story 100% checklist — 35 weighted requirements** matching the in-game menu weights (`Story & Tasks 77%`, `Exploration & Activities 20%`, `Discovery 3%`), with counters and sub-trackers (drone vans, shooting ranges, WAiNK, and more).
 - **Platinum trophy tracker — 55 PS5 trophies** (`1P / 2G / 6S / 46B`), spoiler-free blurring for hidden trophies, auto-sync from checklist progress, and automatic Platinum when the other 54 are earned.
-- **Coach engine** — on-device analysis (no LLM/API, offline, private): 100%/Platinum progress and chunks done, burnout-risk score with automatic chunk easing, missable/county-nearly-done/trophy-close/inefficient-grind alerts, session plan. Coach card on Home + Fast, county focus in Sweep; toggle in Settings.
+- **Coach engine** — on-device analysis (no LLM/API, offline, private): 100%/Platinum progress and chunks done, burnout-risk score with automatic chunk easing, missable/trophy-close/inefficient-grind alerts, session plan. Coach card on Home + Fast; toggle in Settings.
 - **Fast 100%** — one-task coach: a single chunk at a time, anti-burnout rotation, realistic time ranges, Done/Partial/Skip assigns the next, plus wake-lock and undo.
-- **Tap-to-explain** — tap any stat/card or ? icon (Fast, Coach, Home, Sweep, Trophies) for a plain-language “what it means + what to do” sheet. First-time 30s tour (Home → Fast → Sweep → Map, replay in Settings), Home “What do I do now?” button, undo toast after ticks, gentle daily goal/streak, local-only backup reminder.
-- **County Sweep** — county-by-county checklist south → north (everything except main missions, 14,159 items): next-stop card, search/category/hide-done, missables flagged first, resume where you left off. Ticks share one progress state with Map found, 100% counts and Fast.
+- **Tap-to-explain** — tap any stat/card or ? icon (Fast, Coach, Home, Trophies) for a plain-language “what it means + what to do” sheet. First-time 30s tour (Home → Fast → Map, replay in Settings), Home “What do I do now?” button, undo toast after ticks, gentle daily goal/streak, local-only backup reminder.
 - **Guides** — walkthroughs plus Saves (15-slot manual save plan) and Reference cheat-sheet tabs. **Journal notes & history** live on Home; note data is unchanged and included in backups.
 - **Themes & accessibility** — one Light/Dark/System picker in Settings (previously chosen visual theme is preserved), text scaling, high contrast, and reduced-transparency options.
 - **Search** — global `⌘K` search across checklist, trophies, guides, and places.

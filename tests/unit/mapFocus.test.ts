@@ -22,8 +22,8 @@ describe('pinsForMapFocus', () => {
     expect(pinsForMapFocus(pins, { pinId: 'a', checklistId: 'decks', category: 'card', source: 'Showing Fast task' })
       .map((p) => p.id)).toEqual(['a']);
   });
-  it('single pin (Sweep/search) shows only that pin', () => {
-    expect(pinsForMapFocus(pins, { pinId: 'c', source: 'Showing Sweep stop' })
+  it('single pin (search) shows only that pin', () => {
+    expect(pinsForMapFocus(pins, { pinId: 'c', source: 'Showing linked pin' })
       .map((p) => p.id)).toEqual(['c']);
   });
   it('category deep link shows only that category', () => {

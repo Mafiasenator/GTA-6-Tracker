@@ -33,7 +33,6 @@ import {
   Settings,
   Sun,
   Trophy,
-  Route,
   Volume2,
   VolumeX,
   X,
@@ -90,7 +89,6 @@ const NAV_ITEMS: {
   { id: 'fast', label: 'Fast 100%', shortLabel: 'Fast', subtitle: 'One chunk at a time', group: 'core', icon: Zap },
   { id: 'checklist', label: 'Story 100%', shortLabel: '100%', subtitle: '35 weighted completion goals', group: 'core', icon: CheckSquare },
   { id: 'trophies', label: 'Trophies', shortLabel: 'Trophies', subtitle: 'All 55 PS5 trophies', group: 'core', icon: Trophy },
-  { id: 'sweep', label: 'County Sweep', shortLabel: 'Sweep', subtitle: 'County-by-county, south to north', group: 'core', icon: Route },
   { id: 'map', label: 'Map', shortLabel: 'Map', subtitle: 'Interactive Leonida atlas', group: 'explore', icon: MapIcon },
   { id: 'guides', label: 'Guides', shortLabel: 'Guides', subtitle: 'Walkthroughs, saves & reference', group: 'explore', icon: BookOpen },
   { id: 'legal', label: 'Legal', shortLabel: 'Legal', subtitle: 'Privacy, licences & info', group: 'system', icon: Scale },
@@ -102,7 +100,6 @@ const MOBILE_TABS: GlassTabItem<NavSection>[] = [
   { id: 'fast', label: 'Fast', icon: Zap },
   { id: 'checklist', label: '100%', icon: CheckSquare },
   { id: 'trophies', label: 'Trophy', icon: Trophy },
-  { id: 'sweep', label: 'Sweep', icon: Route },
   { id: 'map', label: 'Map', icon: MapIcon },
 ];
 
@@ -111,7 +108,6 @@ const NAV_EXPLAIN: Record<NavSection, Explanation> = {
   fast: { title: 'Fast tab', meaning: 'Fast gives you one small task at a time, chosen for good progress and mixed up so you do not burn out.', action: 'Do the chunk it shows, tap Done, and it gives you the next one.' },
   checklist: { title: '100% tab', meaning: 'The 35 weighted Story 100% goals. Story counts 77%, world activities 20% and discovery 3%.', action: 'Tick goals here as you finish them, or let Fast choose chunks for you.' },
   trophies: { title: 'Trophy tab', meaning: 'All 55 PS5 trophies, including hidden and missable ones. Platinum unlocks when the other 54 are done.', action: 'Tap a trophy to see how to unlock it. Check missable ones before big story missions.' },
-  sweep: { title: 'Sweep tab', meaning: 'Every collectible and activity grouped by county, south to north, so you can clear the map area by area. Main missions are not included.', action: 'Open your current county, do the next stop, and tick items as you find them.' },
   map: { title: 'Map tab', meaning: 'The interactive Leonida map with every pin: collectibles, activities, shops and secrets.', action: 'Filter by type, tap a pin for details, and tick it when found.' },
   guides: { title: 'Guides tab', meaning: 'Walkthroughs, the manual-save plan for missable trophies, and reference material.', action: 'Read the save plan before story turning points so nothing is lost.' },
   legal: { title: 'Legal', meaning: 'Privacy, licences and credits. This is an unofficial fan-made tracker, not affiliated with Rockstar Games.', action: 'Nothing to do here unless you want to check how your data is handled.' },
@@ -190,7 +186,7 @@ export function AppShell({
             <div className="flex items-center shrink-0">
             <ExplainInfoButton explanation={{
               title: 'Menu',
-              meaning: 'Every section of the tracker, plus quick controls and cloud sync. The bottom tabs are shortcuts to the main sections: Home, Fast, 100%, Trophy, Sweep, Spot and Map. Tap the ? beside any section below to learn what it does.',
+              meaning: 'Every section of the tracker, plus quick controls and cloud sync. The bottom tabs are shortcuts to the main sections: Home, Fast, 100%, Trophy and Map. Tap the ? beside any section below to learn what it does.',
               action: 'Tap a section name to go there. Tap ✕ or outside the menu to close it.',
             }} />
             <button
@@ -255,7 +251,7 @@ export function AppShell({
                       <ExplainInfoButton className="-my-2" explanation={{
                         title: `${title} sections`,
                         meaning: group === 'core'
-                          ? 'The completion sections: Home, Fast, 100%, Trophies and Sweep. These are also the first five bottom tabs.'
+                          ? 'The completion sections: Home, Fast, 100% and Trophies.'
                           : group === 'explore'
                             ? 'Explore sections: the Map (bottom tab), plus Guides with walkthroughs and the save plan.'
                             : 'Library sections: Legal info and Settings for theme, sync and backups.',
@@ -503,7 +499,7 @@ export function AppShell({
             <div className="flex items-center gap-1.5 shrink-0">
               <ExplainInfoButton className="-mx-2" explanation={{
                 title: `${activeItem.label} screen`,
-                meaning: `${NAV_EXPLAIN[activeSection].meaning} The magnifier searches tasks, trophies, map pins and guides. The menu button opens every section and quick controls. The VI badge goes Home. The bottom tabs switch between Home, Fast, 100%, Trophy, Sweep, Spot and Map.`,
+                meaning: `${NAV_EXPLAIN[activeSection].meaning} The magnifier searches tasks, trophies, map pins and guides. The menu button opens every section and quick controls. The VI badge goes Home. The bottom tabs switch between Home, Fast, 100%, Trophy and Map.`,
                 action: NAV_EXPLAIN[activeSection].action,
               }} />
               {!isMapView && (

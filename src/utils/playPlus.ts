@@ -3,7 +3,7 @@ import { MISSABLE_ENTRIES } from '../data/missables';
 import { TROPHIES } from '../data/trophies';
 import type { ChecklistItem, MapPin, TrackerState } from '../types';
 import { dayKey } from './dailyGoal';
-import { deadlinePinRank, isPinFound } from './countySweep';
+import { deadlinePinRank, isPinFound } from './pinState';
 
 export type CharacterTag = 'lucia' | 'jason' | 'both' | 'any';
 

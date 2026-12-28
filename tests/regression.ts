@@ -565,7 +565,7 @@ check(
 check(
   'TC-PWA-01',
   'Swipe tab navigation traverses core tabs and yields to Map panning',
-  SWIPE_TAB_ORDER.length === 6 && resolveSwipeTarget('sweep', -120, 10, 220) === 'map' && resolveSwipeTarget('trophies', -120, 10, 220) === 'sweep' &&
+  SWIPE_TAB_ORDER.length === 5 && resolveSwipeTarget('trophies', -120, 10, 220) === 'map' &&
     resolveSwipeTarget('dashboard', -120, 10, 220) === 'fast' &&
     resolveSwipeTarget('fast', -120, 10, 220) === 'checklist' &&
     resolveSwipeTarget('checklist', 120, 10, 220) === 'fast' &&
@@ -685,8 +685,8 @@ check(
 
 check(
   'TC-DSA-07',
-  'Swipe order is the 6 mobile tabs',
-  SWIPE_TAB_ORDER.length === 6 && !SWIPE_TAB_ORDER.includes('spotlight' as never) && !SWIPE_TAB_ORDER.includes('play' as never),
+  'Swipe order is the 5 mobile tabs',
+  SWIPE_TAB_ORDER.length === 5 && !SWIPE_TAB_ORDER.includes('sweep' as never) && !SWIPE_TAB_ORDER.includes('spotlight' as never) && !SWIPE_TAB_ORDER.includes('play' as never),
   `tabs=${SWIPE_TAB_ORDER.join(',')}`
 );
 

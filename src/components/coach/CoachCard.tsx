@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { AlertTriangle, BrainCircuit, Compass, Sparkles } from 'lucide-react';
+import { AlertTriangle, BrainCircuit, Map as MapIcon, Sparkles } from 'lucide-react';
 import type { NavSection, TrackerState } from '../../types';
 import { analyseCoach, loadCoachMemory } from '../../utils/coach';
 import type { TrackerAnalytics } from '../../utils/progress';
@@ -26,14 +26,14 @@ export function CoachCard({
         <div className="min-w-0">
           <Explainable className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary-ink)]" explanation={{
             title: 'Coach · on-device',
-            meaning: 'The Coach analyses your progress, county and burnout risk with rules that run entirely on this device. It is not a chatbot and sends nothing anywhere.',
+            meaning: 'The Coach analyses your progress and burnout risk with rules that run entirely on this device. It is not a chatbot and sends nothing anywhere.',
             action: 'Follow its headline and session plan, or turn Coach off in Settings.',
           }}>
             <BrainCircuit className="h-3.5 w-3.5" /> Coach · on-device
           </Explainable>
           <Explainable className="mt-1 block w-full" explanation={{
             title: 'Coach headline',
-            meaning: `This is the Coach's main advice right now: “${coach.headline}” It looks at your progress, trophies, county and burnout risk, all on this device.`,
+            meaning: `This is the Coach's main advice right now: “${coach.headline}” It looks at your progress, trophies and burnout risk, all on this device.`,
             action: 'Follow the plan below it, or tap “Do next chunk” and just do the one task Fast gives you.',
           }}>
             <span className="block text-lg font-bold tracking-tight leading-snug">{coach.headline}</span>
@@ -92,16 +92,6 @@ export function CoachCard({
               <span className="block text-[10px] text-[var(--text-muted)]">Chunks done</span>
               <span className="block font-bold tabular-nums">{coach.chunksDone} · +{coach.sessionGainPercent.toFixed(2)}%</span>
             </Explainable>
-            <Explainable className="glass-well rounded-2xl px-3 py-2 w-full" explanation={{
-              title: 'County focus',
-              meaning: 'The county the Coach suggests sweeping next, usually the southernmost county with items left, so you clear the map in order.',
-              action: 'Open Sweep and tick items there, or ignore it and play anywhere — progress still syncs.',
-            }}>
-              <span className="block text-[10px] text-[var(--text-muted)]">County focus</span>
-              <span className="block font-bold truncate">
-                {coach.countyFocus ? `${coach.countyFocus.name} · ${coach.countyFocus.remaining} left` : 'All swept'}
-              </span>
-            </Explainable>
           </>
         )}
       </div>
@@ -131,13 +121,13 @@ export function CoachCard({
           <button onClick={() => onNavigate('fast')} className="glass-primary min-h-11 min-w-0 flex-1 px-4 text-sm font-bold">
             Do next chunk
           </button>
-          <button onClick={() => onNavigate('sweep')} className="glass-pill min-h-11 min-w-0 flex-1 px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5">
-            <Compass className="h-4 w-4 shrink-0" /> County sweep
+          <button onClick={() => onNavigate('map')} className="glass-pill min-h-11 min-w-0 flex-1 px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5">
+            <MapIcon className="h-4 w-4 shrink-0" /> Open map
           </button>
           <ExplainInfoButton className="-mx-1" explanation={{
             title: 'Coach actions',
-            meaning: '“Do next chunk” opens Fast with one small task chosen for you. “County sweep” opens Sweep to clear your focus county area by area. Both share the same progress.',
-            action: 'Pick Fast for guided play, Sweep for exploring one county.',
+            meaning: '“Do next chunk” opens Fast with one small task chosen for you. “Open map” opens the Leonida map to explore pins area by area. Both share the same progress.',
+            action: 'Pick Fast for guided play, Map for exploring.',
           }} />
         </div>
       )}
