@@ -27,7 +27,7 @@ export function pinsForMapFocus(pins: readonly MapPin[], focus: MapFocusRequest,
     if (linked.length > 0) return linked;
   }
   if (focus.county && countyOf) return pins.filter((p) => countyOf(p) === focus.county);
+  if (focus.pinId) { const one = pins.filter((p) => p.id === focus.pinId); if (one.length) return one; }
   if (focus.category) return pins.filter((p) => p.category === focus.category);
-  if (focus.pinId) return pins.filter((p) => p.id === focus.pinId);
   return [];
 }
