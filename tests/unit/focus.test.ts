@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CHECKLIST_ITEMS } from '../../src/data/checklist';
-import { DEFAULT_MAP_PINS } from '../../src/data/mapPins';
+import { DEFAULT_MAP_PINS } from '../../src/data/defaultMapPins';
 import { TROPHIES } from '../../src/data/trophies';
 import { buildFastTaskQueue } from '../../src/utils/fastQueue';
 import { pickNextChunk } from '../../src/utils/fastScheduler';
 import {
-  focusMode, isPlatinumPin, platinumChecklistIds, platinumStats,
+  focusMode, platinumChecklistIds, platinumStats,
   roadmapStage, sortRoadmap,
 } from '../../src/utils/focus';
 import { PLATINUM_TROPHY_ID } from '../../src/utils/progress';
@@ -54,17 +54,6 @@ describe('focus mode toggle', () => {
     const rank = { story: 0, missables: 1, collectibles: 2, grind: 3 } as const;
     const ranks = sorted.slice(0, -1).map((t) => rank[roadmapStage(t)]);
     expect([...ranks].sort((a, b) => a - b)).toEqual(ranks);
-  });
-
-  it('isPlatinumPin matches trophy/checklist/category links only', () => {
-    const st = createInitialState();
-    const ids = platinumChecklistIds(st);
-    const linked = [...ids][0];
-    const base = DEFAULT_MAP_PINS[0];
-    expect(isPlatinumPin({ ...base, trophyId: 'x', checklistId: undefined }, ids)).toBe(true);
-    expect(isPlatinumPin({ ...base, trophyId: undefined, checklistId: linked }, ids)).toBe(true);
-    expect(isPlatinumPin({ ...base, trophyId: undefined, checklistId: 'nope' }, ids, linked)).toBe(true);
-    expect(isPlatinumPin({ ...base, trophyId: undefined, checklistId: 'nope' }, ids)).toBe(false);
   });
 
   it('fast scheduler prioritises trophy chunks in platinum focus', () => {

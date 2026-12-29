@@ -32,10 +32,6 @@ export function isIosDevice(): boolean {
   }
 }
 
-export function getDisplayMode(): 'standalone' | 'browser' {
-  return isStandalonePwa() ? 'standalone' : 'browser';
-}
-
 /** Stamps data-standalone / data-ios on <html> so CSS safe-area tuning can react immediately. */
 export function applyPwaRootAttributes(): { standalone: boolean; ios: boolean } {
   const standalone = isStandalonePwa();

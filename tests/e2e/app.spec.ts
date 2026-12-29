@@ -292,6 +292,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     expect(og).toContain('14,159');
     await page.goto('/?tab=settings');
     await expect(page.getByText(/What's new/)).toBeVisible();
-    await expect(page.getByText(/v1.10.0/).first()).toBeVisible();
+    await expect(page.getByText(/v1.11.0/).first()).toBeVisible();
   });
 });

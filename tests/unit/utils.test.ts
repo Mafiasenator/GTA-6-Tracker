@@ -1,18 +1,19 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { CHECKLIST_ITEMS } from '../../src/data/checklist';
 import { COUNTY_MAP, getCountyBounds, getCountyForPin, isPointInPolygon, LEONIDA_COUNTIES } from '../../src/data/counties';
-import { DEFAULT_MAP_PINS, MAP_HEIGHT, MAP_WIDTH } from '../../src/data/mapPins';
+import { MAP_HEIGHT, MAP_WIDTH } from '../../src/data/mapPins';
+import { DEFAULT_MAP_PINS } from '../../src/data/defaultMapPins';
 import { findPinIdForChecklist, findPinIdForTrophy } from '../../src/data/pinLinks';
 import { TROPHIES } from '../../src/data/trophies';
 import { resolveSwipeTarget, SWIPE_TAB_ORDER } from '../../src/hooks/useSwipeTabs';
-import { buildFastTaskQueue, groupFastQueue } from '../../src/utils/fastQueue';
-import { formatDateTime, formatNumber, formatRelativeTime } from '../../src/utils/format';
+import { buildFastTaskQueue } from '../../src/utils/fastQueue';
+import { formatDateTime, formatNumber } from '../../src/utils/format';
 import { clearGuestState, hasMeaningfulProgress, readGuestState, writeGuestState } from '../../src/utils/guestStorage';
 import { LruCache } from '../../src/utils/lruCache';
 import { buildGtadbTileUrl } from '../../src/utils/mapPipeline';
 import { mergeTrackerStates, statesHaveProgressDiff, summarizeState } from '../../src/utils/merge';
-import { computeAnalytics, computeAnalyticsMemoized, getChecklistItemFraction, isPlatinumReady, PLATINUM_TROPHY_ID } from '../../src/utils/progress';
-import { applyPwaRootAttributes, getDisplayMode, getKeyboardInset, isIosDevice, isStandalonePwa, subscribeAppResume } from '../../src/utils/pwa';
+import { computeAnalytics, computeAnalyticsMemoized, getChecklistItemFraction, PLATINUM_TROPHY_ID } from '../../src/utils/progress';
+import { applyPwaRootAttributes, getKeyboardInset, isIosDevice, isStandalonePwa, subscribeAppResume } from '../../src/utils/pwa';
 import { BKTree, boundedLevenshtein, SearchIndex } from '../../src/utils/searchIndex';
 import { createInitialState, sanitizeAndMergeState, sanitizeCustomPins, sanitizePinOverrides, validateBackupJson } from '../../src/utils/storage';
 import { clearSwrCache, readSwrCache, writeSwrCache } from '../../src/utils/swrCache';
@@ -24,7 +25,6 @@ describe('progress & analytics', () => {
     const a0 = computeAnalytics(fresh);
     expect(a0.story100WeightedPercent).toBe(0);
     expect(a0.trophiesUnlocked).toBe(0);
-    expect(isPlatinumReady(fresh)).toBe(false);
 
     const full = createInitialState();
     for (const c of CHECKLIST_ITEMS) {
@@ -37,7 +37,6 @@ describe('progress & analytics', () => {
         full.trophies[t.id].status = 'completed';
       }
     }
-    expect(isPlatinumReady(full)).toBe(true);
     const aFull = computeAnalytics(full);
     expect(Math.abs(aFull.story100WeightedPercent - 100)).toBeLessThan(0.05);
     expect(aFull.platinumUnlocked).toBe(true);
@@ -159,14 +158,6 @@ describe('search, LRU & format utils', () => {
     expect(formatNumber(500, true)).toBe('$500');
     expect(formatDateTime('2026-12-25T12:00:00Z')).not.toBe('—');
     expect(formatDateTime('bad')).toBe('—');
-    expect(formatRelativeTime()).toBe('Never');
-    expect(formatRelativeTime('invalid')).toBe('Unknown');
-    expect(formatRelativeTime(new Date().toISOString())).toBe('Just now');
-    expect(formatRelativeTime(new Date(Date.now() - 30_000).toISOString())).toMatch(/s ago$/);
-    expect(formatRelativeTime(new Date(Date.now() - 300_000).toISOString())).toMatch(/m ago$/);
-    expect(formatRelativeTime(new Date(Date.now() - 7_200_000).toISOString())).toMatch(/h ago$/);
-    expect(formatRelativeTime(new Date(Date.now() - 172_800_000).toISOString())).not.toBe('Never');
-    expect(typeof formatRelativeTime(new Date().toISOString())).toBe('string');
     expect(findPinIdForChecklist('vaults-hit')).toBeTruthy();
     expect(findPinIdForTrophy('little-boxes')).toBeTruthy();
     for (const c of LEONIDA_COUNTIES) {
@@ -197,9 +188,6 @@ describe('Fast 100%, PWA & swipe hooks', () => {
       snoozedIds: new Set(),
     });
     expect(queue.length).toBe(CHECKLIST_ITEMS.length);
-    const groups = groupFastQueue(queue);
-    expect(groups.doNext).toBeTruthy();
-    expect(groups.next5.length).toBe(5);
     expect(queue[0].proximity).toBeLessThanOrEqual(queue[queue.length - 1].proximity);
     const filtered = buildFastTaskQueue(CHECKLIST_ITEMS, st.checklist, DEFAULT_MAP_PINS, {
       currentChapter: 2,
@@ -224,7 +212,6 @@ describe('Fast 100%, PWA & swipe hooks', () => {
     expect(typeof attrs.standalone).toBe('boolean');
     expect(typeof isStandalonePwa()).toBe('boolean');
     expect(typeof isIosDevice()).toBe('boolean');
-    expect(['standalone', 'browser']).toContain(getDisplayMode());
     expect(getKeyboardInset(844, 520, 0)).toBe(324);
     expect(getKeyboardInset(844, 830, 0)).toBe(0);
     expect(SWIPE_TAB_ORDER).toContain('fast');
@@ -232,3 +219,4 @@ describe('Fast 100%, PWA & swipe hooks', () => {
     expect(resolveSwipeTarget('map', -100, 5, 200)).toBeNull();
   });
 });
+

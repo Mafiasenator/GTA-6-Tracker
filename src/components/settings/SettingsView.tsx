@@ -396,16 +396,16 @@ export function SettingsView({
         <div>
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-[14px] font-medium">Accent colours</div>
+              <div className="text-[14px] font-medium">Visual themes</div>
               <div className="text-xs text-[var(--text-muted)]">Works with Light, Dark and System above.</div>
             </div>
             <ExplainInfoButton className="-mr-2" explanation={{
-              title: 'Accent colours',
+              title: 'Visual themes',
               meaning: 'Nine colour themes for buttons, rings and highlights. They combine with Light, Dark or System — pick a colour, then pick how bright the app is.',
               action: 'Tap a colour to preview it instantly. It only changes looks, never progress.',
             }} />
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Accent colours">
+          <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Visual themes">
             {VISUAL_THEMES.map((theme) => {
               const active = (state.settings.visualTheme ?? DEFAULT_VISUAL_THEME) === theme.id;
               return (

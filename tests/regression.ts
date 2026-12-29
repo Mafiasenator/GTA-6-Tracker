@@ -15,8 +15,8 @@
  */
 import { CHECKLIST_ITEMS, CHECKLIST_MAP } from '../src/data/checklist';
 import { PLATINUM_GUIDE, STORY_100_GUIDE } from '../src/data/guides';
+import { DEFAULT_MAP_PINS } from '../src/data/defaultMapPins';
 import {
-  DEFAULT_MAP_PINS,
   MAP_HEIGHT,
   MAP_WIDTH,
   PIN_CATEGORY_GROUPS,
@@ -32,7 +32,6 @@ import {
   computeAnalytics,
   computeAnalyticsMemoized,
   getChecklistItemFraction,
-  isPlatinumReady,
   PLATINUM_TROPHY_ID,
 } from '../src/utils/progress';
 import {
@@ -45,7 +44,7 @@ import { APP_VERSION, SW_CACHE_NAME } from '../src/constants/version';
 import { DEFAULT_VISUAL_THEME, isValidVisualTheme, VISUAL_THEMES } from '../src/constants/themes';
 import { hasMeaningfulProgress } from '../src/utils/guestStorage';
 import { mergeTrackerStates, statesHaveProgressDiff } from '../src/utils/merge';
-import { buildFastTaskQueue, groupFastQueue } from '../src/utils/fastQueue';
+import { buildFastTaskQueue } from '../src/utils/fastQueue';
 import { getKeyboardInset } from '../src/utils/pwa';
 import { resolveSwipeTarget, SWIPE_TAB_ORDER } from '../src/hooks/useSwipeTabs';
 import { applyChecklistToTrophySync, AUTO_SYNC_RULES } from '../src/utils/sync';
@@ -173,7 +172,7 @@ check(
 
 const almost = structuredClone(full);
 almost.trophies[TROPHIES.find((t) => t.id !== PLATINUM_TROPHY_ID)!.id].unlocked = false;
-check('TC-MATH-03', '53/54 does not unlock Platinum', !isPlatinumReady(almost) && !computeAnalytics(almost).platinumUnlocked, 'checked');
+check('TC-MATH-03', '53/54 does not unlock Platinum', !computeAnalytics(almost).platinumUnlocked, 'checked');
 
 check(
   'TC-MATH-04',
@@ -531,7 +530,7 @@ const fastQueueAll = buildFastTaskQueue(CHECKLIST_ITEMS, blankFastState.checklis
 const sortedDesc = fastQueueAll.every(
   (t, i) => i === 0 || fastQueueAll[i - 1].proximity <= t.proximity
 );
-const groupedFast = groupFastQueue(fastQueueAll);
+const groupedFast = { doNext: fastQueueAll[0] ?? null, next5: fastQueueAll.slice(1, 6), bigChunks: fastQueueAll.filter((t) => t.gainPercent >= 2) };
 const ch1Only = buildFastTaskQueue(CHECKLIST_ITEMS, blankFastState.checklist, DEFAULT_MAP_PINS, {
   currentChapter: 1,
   currentRegion: 'Leonida Keys',

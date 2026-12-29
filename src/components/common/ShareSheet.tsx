@@ -6,6 +6,7 @@ import { shareOrDownloadProgressCard } from '../../utils/shareCard';
 import { dailyGoalState, loadDailyActivity } from '../../utils/dailyGoal';
 import { GlassBottomSheet } from '../ui/LiquidGlass';
 import { ExplainInfoButton } from './Explain';
+import { readFastCoachFields } from '../../utils/persistedValue';
 
 /** The one share surface: progress card image or session recap text. */
 export function ShareSheet({
@@ -47,11 +48,11 @@ export function ShareSheet({
   const shareRecap = async () => {
     setBusy('recap');
     const s = session ?? (() => {
-      try {
-        const raw = window.localStorage.getItem('fast-coach-v1');
-        const parsed = raw ? JSON.parse(raw) as { sessionChunks?: number; sessionGain?: number } : null;
-        return { chunks: parsed?.sessionChunks ?? 0, gain: parsed?.sessionGain ?? 0 };
-      } catch { return { chunks: 0, gain: 0 }; }
+      const parsed = readFastCoachFields(['sessionChunks', 'sessionGain']);
+      return {
+        chunks: typeof parsed.sessionChunks === 'number' ? parsed.sessionChunks : 0,
+        gain: typeof parsed.sessionGain === 'number' ? parsed.sessionGain : 0,
+      };
     })();
     const text = `GTA 6 Tracker session: ${s.chunks} chunks, +${s.gain.toFixed(2)}% · now ${analytics.story100WeightedPercent.toFixed(1)}%`;
     try {

@@ -6,7 +6,7 @@
  */
 import { CHECKLIST_ITEMS } from '../data/checklist';
 import { TROPHIES } from '../data/trophies';
-import type { FocusMode, MapPin, TrackerState, TrophyItem } from '../types';
+import type { FocusMode, TrackerState, TrophyItem } from '../types';
 import { PLATINUM_TROPHY_ID } from './progress';
 
 export function focusMode(state: TrackerState): FocusMode {
@@ -40,16 +40,6 @@ export function platinumChecklistIds(state: TrackerState): Set<string> {
 
 /** Is this pin needed for the platinum? Direct trophy link, checklist link,
  *  or its category's linked checklist item feeds a locked trophy. */
-export function isPlatinumPin(
-  pin: MapPin,
-  platinumIds: Set<string>,
-  categoryLinkedChecklistId?: string,
-): boolean {
-  if (pin.trophyId && pin.trophyId !== PLATINUM_TROPHY_ID) return true;
-  if (pin.checklistId && platinumIds.has(pin.checklistId)) return true;
-  if (categoryLinkedChecklistId && platinumIds.has(categoryLinkedChecklistId)) return true;
-  return false;
-}
 
 export interface PlatinumStats {
   unlocked: number;

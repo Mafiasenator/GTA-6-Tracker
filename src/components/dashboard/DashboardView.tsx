@@ -28,6 +28,7 @@ import { ScrollReveal, useScrollMetrics } from '../common/ScrollReveal';
 import { LiquidProgressRing } from '../ui/LiquidGlass';
 import { JournalView } from '../journal/JournalView';
 import { dailySeed } from '../../utils/fastScheduler';
+import { readFastCoachFields } from '../../utils/persistedValue';
 
 const DeadlinePlanCard = lazy(() =>
   import('../coach/DeadlinePlanCard').then((m) => ({ default: m.DeadlinePlanCard })),
@@ -99,11 +100,9 @@ export function DashboardView({
     [fastTasks],
   );
   const todayPlan = (() => {
-    try {
-      const raw = window.localStorage.getItem('fast-coach-v1');
-      const parsed = raw ? JSON.parse(raw) as { todayPlan?: { date: string; chunks: number; gain: number } } : null;
-      return parsed?.todayPlan?.date === dailySeed() ? parsed.todayPlan : { chunks: 0, gain: 0 };
-    } catch { return { chunks: 0, gain: 0 }; }
+    const parsed = readFastCoachFields(['todayPlan']).todayPlan as
+      { date: string; chunks: number; gain: number } | undefined;
+    return parsed?.date === dailySeed() ? parsed : { chunks: 0, gain: 0 };
   })();
 
   const almostThereTrophies = useMemo(() => {

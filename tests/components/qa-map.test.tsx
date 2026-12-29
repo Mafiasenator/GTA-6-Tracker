@@ -78,7 +78,6 @@ import { MapView } from '../../src/components/map/MapView';
 import {
   CategoryIcon,
   GangIcon,
-  categoryGlyphSvgMarkup,
   drawCategoryGlyph,
   drawGangGlyph,
   resolveIconCategory,
@@ -538,11 +537,9 @@ describe('categoryIcons branches', () => {
     expect((ctx as never as { save: ReturnType<typeof vi.fn> }).save).toHaveBeenCalledTimes(5);
   });
 
-  it('resolveIconCategory + markup edge cases', () => {
+  it('resolveIconCategory edge cases', () => {
     expect(resolveIconCategory('', 'safe')).toBe('safe');
     expect(resolveIconCategory('⚠️', 'custom')).toBe('encounter');
-    expect(categoryGlyphSvgMarkup('stunt', 20)).toContain('fill="#fff"');
-    expect(categoryGlyphSvgMarkup('vault', 20)).toContain('stroke="#fff"');
   });
 
   // BUG (categoryIcons.tsx:524 drawCategoryGlyph / 505 markup / 571 icon):
@@ -554,6 +551,6 @@ describe('categoryIcons branches', () => {
       stroke: vi.fn(), fill: vi.fn(),
     } as unknown as CanvasRenderingContext2D;
     expect(() => drawCategoryGlyph(ctx, 'bogus' as never, 0, 0, 24)).not.toThrow();
-    expect(() => categoryGlyphSvgMarkup('bogus' as never, 16)).not.toThrow();
   });
 });
+

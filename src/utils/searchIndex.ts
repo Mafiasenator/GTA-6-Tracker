@@ -151,7 +151,8 @@ export class SearchIndex {
         node.children.set(ch, next);
       }
       node = next;
-      if (node.docIndices.length < 40 && !node.docIndices.includes(docIdx)) {
+      // Docs insert in ascending order, so a duplicate can only be the last entry.
+      if (node.docIndices.length < 40 && node.docIndices[node.docIndices.length - 1] !== docIdx) {
         node.docIndices.push(docIdx);
       }
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHECKLIST_ITEMS } from '../../src/data/checklist';
-import { DEFAULT_MAP_PINS } from '../../src/data/mapPins';
+import { DEFAULT_MAP_PINS } from '../../src/data/defaultMapPins';
 import { buildFastTaskQueue } from '../../src/utils/fastQueue';
 import {
   FAST_SKIP_COOLDOWN_STEPS, chunkForTask, pickNextChunk, recentSkipPenalty,

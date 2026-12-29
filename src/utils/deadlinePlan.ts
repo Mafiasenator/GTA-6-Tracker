@@ -207,28 +207,6 @@ export function todayStatus(
   return { status: 'on-track', chunksLeftToday, percentLeftToday, label: `On track — ${chunksLeftToday} chunks left today` };
 }
 
-/** Chapter pace: spread remaining chapters over the days left. */
-export function chapterPace(
-  currentChapter: number,
-  plan: DeadlinePlan,
-  now = new Date(),
-): { chapter: number; byDate: string }[] {
-  if (!plan.enabled || plan.overdue || plan.daysLeft <= 0) return [];
-  const chapters: number[] = [];
-  for (let c = Math.max(1, currentChapter); c <= 6; c++) chapters.push(c);
-  const firstDay = startOfDay(now) < startOfDay(parseDay(DEFAULT_PLAN_START, DEFAULT_PLAN_START))
-    && plan.deadlineDate >= DEFAULT_PLAN_START
-    ? startOfDay(parseDay(DEFAULT_PLAN_START, DEFAULT_PLAN_START)) : startOfDay(now);
-  return chapters.map((chapter, i) => {
-    const offset = Math.min(plan.daysLeft - 1, Math.floor(((i + 1) * plan.daysLeft) / chapters.length) - 1);
-    const d = new Date(firstDay.getTime() + Math.max(0, offset) * DAY_MS);
-    return {
-      chapter,
-      byDate: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-    };
-  });
-}
-
 const RISK_RANK: Record<string, number> = {
   confirmed_missable: 0, story_decision: 1, disputed_potential: 2, time_sensitive: 3, safe_post_game: 4,
 };

@@ -83,12 +83,6 @@ export interface TrackerAnalytics {
   recommendedTrophy: TrophyItem | null;
 }
 
-export function isPlatinumReady(state: TrackerState): boolean {
-  return TROPHIES.filter((t) => t.id !== PLATINUM_TROPHY_ID).every(
-    (t) => state.trophies[t.id]?.unlocked
-  );
-}
-
 export function getChecklistItemFraction(item: ChecklistItem, current: number): number {
   if (item.requiredCount <= 0) return 1;
   return Math.max(0, Math.min(1, current / item.requiredCount));
