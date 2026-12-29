@@ -219,8 +219,8 @@ const coreLines = readFileSync(resolve(repoRoot, 'src/data/mapPins.ts'), 'utf8')
 const legacy = [
   ...coreLines.map((l) => JSON.parse(l.trim().replace(/,$/, ''))),
   ...readLegacyArray('src/data/verifiedGtadbPins.ts', 'VERIFIED_GTADB_PINS'),
-  ...readLegacyArray('src/data/collectiblePins.ts', 'COLLECTIBLE_PINS'),
-  ...readLegacyArray('src/data/remainingPins.ts', 'REMAINING_PINS'),
+  ...readLegacyArray('data-archive/collectiblePins.ts', 'COLLECTIBLE_PINS'),
+  ...readLegacyArray('data-archive/remainingPins.ts', 'REMAINING_PINS'),
 ];
 
 /* ------------------------------------------------------------------ */

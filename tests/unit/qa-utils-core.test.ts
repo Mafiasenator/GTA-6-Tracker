@@ -1,7 +1,6 @@
 /**
  * QA Area A — core/pure utils + constants.
- * Covers: format, feedback, dailyGoal, lruCache, routing, spatialIndex,
- * searchIndex, mapPipeline, tilePrefetch, pwa, gangIcons, mapFilterGroups,
+ * Covers: format, feedback, dailyGoal, lruCache, searchIndex, mapPipeline (tile bounds/URLs), pwa, gangIcons, mapFilterGroups,
  * mapFocus, pinState, photo, constants/themes, constants/version.
  * src/types is compile-time only (no runtime exports) — exercised indirectly
  * via typed factories here and in qa-data.test.ts.
@@ -17,15 +16,12 @@ import { GANGS, gangCounts, gangOfPin } from '../../src/utils/gangIcons';
 import { LruCache } from '../../src/utils/lruCache';
 import { cardSetCounts, cardSetOf, MAP_FILTER_GROUPS } from '../../src/utils/mapFilterGroups';
 import { pinsForMapFocus } from '../../src/utils/mapFocus';
-import { buildGtadbTileUrl, buildWorkerQuadtree, MAP_LAYER_PRESETS, MAP_TILE_BOUNDS, MAP_TILE_EXT, runFilterAndClusterPipeline, type WorkerPinRecord } from '../../src/utils/mapPipeline';
+import { buildGtadbTileUrl, MAP_TILE_BOUNDS, MAP_TILE_EXT } from '../../src/utils/mapPipeline';
 import { fileToProofDataUrl, isProofDataUrl } from '../../src/utils/photo';
 import { deadlinePinRank, isMissablePin, isPinFound } from '../../src/utils/pinState';
 import { applyAppleStatusBarStyle, applyPwaRootAttributes, getDisplayMode, getKeyboardInset, isIosDevice, isStandalonePwa, subscribeAppResume } from '../../src/utils/pwa';
-import { computeRouteDistance, optimizeRoute2Opt } from '../../src/utils/routing';
 import { BKTree, boundedLevenshtein, SearchIndex, type SearchDoc } from '../../src/utils/searchIndex';
-import { buildQuadtree, fastGridCluster, Quadtree } from '../../src/utils/spatialIndex';
 import { createInitialState } from '../../src/utils/storage';
-import { getTileUrlsForLogicalBounds, prefetchBaseTiles, prefetchRegionAndAdjacentZoom } from '../../src/utils/tilePrefetch';
 
 const pin = (over: Partial<MapPin> = {}): MapPin => ({
   id: 'p1', title: 'Pin', category: 'vault', x: 100, y: 200, ...over,
@@ -320,111 +316,6 @@ describe('LruCache', () => {
   });
 });
 
-/* ----------------------------------------------------------------- routing */
-describe('routing', () => {
-  const pt = (id: string, x: number, y: number) => ({ id, x, y });
-  it('computeRouteDistance: empty/single/3-4-5/closed loop', () => {
-    expect(computeRouteDistance([])).toBe(0);
-    expect(computeRouteDistance([pt('a', 0, 0)])).toBe(0);
-    expect(computeRouteDistance([pt('a', 0, 0), pt('b', 3, 4)])).toBe(5);
-    expect(computeRouteDistance([pt('a', 0, 0), pt('b', 3, 4), pt('c', 0, 0)])).toBe(10);
-    expect(computeRouteDistance([pt('a', -3, -4), pt('b', 0, 0)])).toBe(5);
-  });
-
-  it('optimizeRoute2Opt untangles a bowtie, preserves set, does not mutate input', () => {
-    const bowtie = [pt('a', 0, 0), pt('c', 10, 10), pt('b', 10, 0), pt('d', 0, 10)];
-    const before = bowtie.map((p) => p.id);
-    const out = optimizeRoute2Opt(bowtie);
-    expect(bowtie.map((p) => p.id)).toEqual(before);
-    expect(out.map((p) => p.id).sort()).toEqual(['a', 'b', 'c', 'd']);
-    expect(computeRouteDistance(out)).toBeLessThan(computeRouteDistance(bowtie));
-    expect(out[0].id).toBe('a'); // open path keeps start fixed
-  });
-
-  it('2-opt: <=3 points returned as copy; maxIterations 0 = no improvement pass', () => {
-    const three = [pt('a', 0, 0), pt('b', 5, 5), pt('c', 1, 1)];
-    const copy = optimizeRoute2Opt(three);
-    expect(copy).toEqual(three);
-    expect(copy).not.toBe(three);
-    const bowtie = [pt('a', 0, 0), pt('c', 10, 10), pt('b', 10, 0), pt('d', 0, 10)];
-    expect(optimizeRoute2Opt(bowtie, 0).map((p) => p.id)).toEqual(['a', 'c', 'b', 'd']);
-    const dup = [pt('a', 1, 1), pt('b', 1, 1), pt('c', 1, 1), pt('d', 1, 1), pt('e', 1, 1)];
-    expect(optimizeRoute2Opt(dup)).toHaveLength(5);
-    expect(computeRouteDistance(optimizeRoute2Opt(dup))).toBe(0);
-  });
-
-  it('2-opt never worsens a random-ish route (seeded points)', () => {
-    let s = 42;
-    const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
-    const pts = Array.from({ length: 30 }, (_, i) => pt(`p${i}`, rnd() * 768, rnd() * 1024));
-    const out = optimizeRoute2Opt(pts);
-    expect(computeRouteDistance(out)).toBeLessThanOrEqual(computeRouteDistance(pts) + 1e-9);
-    expect(new Set(out.map((p) => p.id)).size).toBe(30);
-  });
-});
-
-/* ------------------------------------------------------------ spatialIndex */
-describe('spatialIndex', () => {
-  const pt = (id: string, x: number, y: number) => ({ id, x, y });
-  it('quadtree insert/queryRange incl. edges, outside, inverted range', () => {
-    const tree = buildQuadtree([pt('a', 0, 0), pt('b', 768, 1024), pt('c', 384, 512), pt('out', 900, 10)]);
-    expect(tree.queryRange({ minX: 0, minY: 0, maxX: 768, maxY: 1024 }).map((p) => p.id).sort())
-      .toEqual(['a', 'b', 'c']); // out-of-bounds insert rejected
-    expect(tree.queryRange({ minX: 384, minY: 512, maxX: 384, maxY: 512 }).map((p) => p.id)).toEqual(['c']);
-    expect(tree.queryRange({ minX: 10, minY: 10, maxX: 20, maxY: 20 })).toEqual([]);
-    expect(tree.queryRange({ minX: 100, minY: 100, maxX: 50, maxY: 50 })).toEqual([]);
-    expect(tree.insert(pt('nan', NaN, 5))).toBe(false);
-    expect(tree.insert(pt('edge', 768, 0))).toBe(true);
-  });
-
-  it('quadtree subdivides under load and finds every point (vs brute force)', () => {
-    const pts = Array.from({ length: 500 }, (_, i) => pt(`p${i}`, (i * 37) % 768, (i * 91) % 1024));
-    const tree = buildQuadtree(pts);
-    const range = { minX: 100, minY: 200, maxX: 400, maxY: 600 };
-    const got = tree.queryRange(range).map((p) => p.id).sort();
-    const want = pts.filter((p) => p.x >= 100 && p.x <= 400 && p.y >= 200 && p.y <= 600)
-      .map((p) => p.id).sort();
-    expect(got).toEqual(want);
-    // 200 coincident points: max-depth guard keeps them all retrievable.
-    const same = Array.from({ length: 200 }, (_, i) => pt(`s${i}`, 100, 100));
-    expect(buildQuadtree(same).queryRange({ minX: 0, minY: 0, maxX: 768, maxY: 1024 })).toHaveLength(200);
-  });
-
-  it('findNearest: exact, tie, empty, radius cutoff', () => {
-    const tree = buildQuadtree([pt('a', 0, 0), pt('b', 3, 4), pt('c', 100, 100)]);
-    expect(tree.findNearest(0, 0)).toEqual({ item: pt('a', 0, 0), distance: 0 });
-    expect(tree.findNearest(2, 3)?.item.id).toBe('b');
-    expect(tree.findNearest(2, 3)?.distance).toBeCloseTo(Math.SQRT2, 10);
-    expect(new Quadtree({ minX: 0, minY: 0, maxX: 10, maxY: 10 }).findNearest(5, 5)).toBeNull();
-    expect(tree.findNearest(50, 50, 10)).toBeNull();
-    expect(tree.findNearest(50, 50, 100)?.item.id).toBeDefined();
-  });
-
-  // BUG: radius check is strict `<` on squared distance, so a point exactly
-  // at maxRadius (incl. an exact hit with maxRadius 0) is never returned.
-  it('BUG Quadtree.findNearest: point exactly at maxRadius is included', () => {
-    const tree = buildQuadtree([pt('a', 3, 4)]);
-    expect(tree.findNearest(0, 0, 5)?.item.id).toBe('a');
-    expect(tree.findNearest(3, 4, 0)?.item.id).toBe('a');
-  });
-
-  it('fastGridCluster: disabled/high-zoom/single passthrough, centroid math', () => {
-    const pts = [pt('a', 0, 0), pt('b', 2, 2), pt('far', 700, 900)];
-    expect(fastGridCluster(pts, 0, false)).toEqual({ singles: pts, clusters: [] });
-    expect(fastGridCluster(pts, 3, true).clusters).toEqual([]);
-    expect(fastGridCluster([pts[0]], 0, true)).toEqual({ singles: [pts[0]], clusters: [] });
-    expect(fastGridCluster([], 0, true)).toEqual({ singles: [], clusters: [] });
-    const { singles, clusters } = fastGridCluster(pts, 0, true);
-    expect(singles.map((p) => p.id)).toEqual(['far']);
-    expect(clusters).toHaveLength(1);
-    expect(clusters[0]).toMatchObject({ id: 'cluster-a', x: 1, y: 1 });
-    expect(clusters[0].pins.map((p) => p.id)).toEqual(['a', 'b']);
-    // Conservation: every input appears exactly once across singles+clusters.
-    const all = [...singles, ...clusters.flatMap((c) => c.pins)].map((p) => p.id).sort();
-    expect(all).toEqual(['a', 'b', 'far']);
-  });
-});
-
 /* ------------------------------------------------------------- searchIndex */
 describe('searchIndex', () => {
   it('boundedLevenshtein: identity, edits, bound, empty, unicode code units', () => {
@@ -515,16 +406,6 @@ describe('searchIndex', () => {
 
 /* ------------------------------------------------------------- mapPipeline */
 describe('mapPipeline', () => {
-  const rec = (over: Partial<WorkerPinRecord> = {}): WorkerPinRecord => ({
-    id: 'a', x: 100, y: 100, category: 'vault', county: 'keys',
-    completed: false, searchText: 'vault alpha', color: '#f00', ...over,
-  });
-  const query = (over = {}) => ({
-    activeCategories: ['vault', 'gang'] as WorkerPinRecord['category'][],
-    activeCounty: 'all', hideCompleted: false, searchQuery: '',
-    viewportBounds: null, zoomLevel: 4, clusterEnabled: false, ...over,
-  });
-
   it('tile bounds/url: zooms 0..5 only, ext switch, base concatenation', () => {
     expect(Object.keys(MAP_TILE_BOUNDS)).toEqual(['0', '1', '2', '3', '4', '5']);
     for (const b of Object.values(MAP_TILE_BOUNDS)) {
@@ -536,125 +417,6 @@ describe('mapPipeline', () => {
     expect(buildGtadbTileUrl('https://x/', 2, 3, 4, 'webp')).toBe('https://x/map/gtadb/2/2,3,4.webp');
   });
 
-  it('presets: unique ids, categories valid, unfinished hides completed', () => {
-    expect(new Set(MAP_LAYER_PRESETS.map((p) => p.id)).size).toBe(MAP_LAYER_PRESETS.length);
-    expect(MAP_LAYER_PRESETS.find((p) => p.id === 'unfinished')?.hideCompleted).toBe(true);
-    expect(MAP_LAYER_PRESETS.find((p) => p.id === 'all')?.categories).toBe('all');
-  });
-
-  it('pipeline filters: category/county/completed/search combinations', () => {
-    const pins = [
-      rec(), rec({ id: 'b', category: 'gang', county: 'kelly', searchText: 'gang beta' }),
-      rec({ id: 'c', completed: true }), rec({ id: 'd', category: 'card', searchText: 'card' }),
-    ];
-    const run = (q: object) => runFilterAndClusterPipeline(pins, null, query(q));
-    expect(run({}).singleIds.sort()).toEqual(['a', 'b', 'c']);
-    expect(run({ activeCounty: 'kelly' }).singleIds).toEqual(['b']);
-    expect(run({ hideCompleted: true }).singleIds.sort()).toEqual(['a', 'b']);
-    expect(run({ onlyCompleted: true }).singleIds).toEqual(['c']);
-    expect(run({ hideCompleted: true, onlyCompleted: true }).singleIds).toEqual([]);
-    expect(run({ searchQuery: '  ALPHA ' }).singleIds).toEqual(['a', 'c']);
-    expect(run({ searchQuery: '<script>' }).singleIds).toEqual([]);
-    expect(run({ activeCategories: [] }).totalFiltered).toBe(0);
-    expect(run({}).elapsedMs).toBeGreaterThanOrEqual(0);
-    expect(run({}).culledCount).toBe(0);
-  });
-
-  it('pipeline viewport culling via quadtree reports culledCount with padding', () => {
-    const pins = [rec(), rec({ id: 'far', x: 700, y: 900 })];
-    const tree = buildWorkerQuadtree(pins);
-    const r = runFilterAndClusterPipeline(pins, tree, query({
-      viewportBounds: { minX: 90, minY: 90, maxX: 110, maxY: 110 },
-    }));
-    expect(r.singleIds).toEqual(['a']);
-    expect(r.culledCount).toBe(1);
-  });
-
-  it('pipeline clustering: medoid position, dominant colour, completed count', () => {
-    const pins = [
-      rec({ id: 'a', x: 100, y: 100, color: '#f00', completed: true }),
-      rec({ id: 'b', x: 101, y: 100, color: '#f00' }),
-      rec({ id: 'c', x: 102, y: 100, color: '#00f' }),
-      rec({ id: 'far', x: 700, y: 900 }),
-    ];
-    const r = runFilterAndClusterPipeline(pins, null, query({ zoomLevel: 0, clusterEnabled: true }));
-    expect(r.singleIds).toEqual(['far']);
-    expect(r.clusters).toHaveLength(1);
-    expect(r.clusters[0]).toMatchObject({ count: 3, completedCount: 1, dominantColor: '#f00' });
-    expect(r.clusters[0].pinIds.sort()).toEqual(['a', 'b', 'c']);
-    // Medoid = a real pin position, never an averaged point.
-    expect(pins.some((p) => p.x === r.clusters[0].x && p.y === r.clusters[0].y)).toBe(true);
-    expect(r.totalFiltered).toBe(4);
-  });
-});
-
-/* ------------------------------------------------------------ tilePrefetch */
-describe('tilePrefetch', () => {
-  it('getTileUrlsForLogicalBounds: valid zoom, clamping, cap, invalid inputs', () => {
-    const urls = getTileUrlsForLogicalBounds('https://t/', { minX: 0, minY: 0, maxX: 768, maxY: 1024 }, 0);
-    expect(urls.length).toBeGreaterThan(0);
-    expect(urls.length).toBeLessThanOrEqual(48);
-    expect(urls.every((u) => u.startsWith('https://t/map/gtadb/0/0,'))).toBe(true);
-    expect(new Set(urls).size).toBe(urls.length);
-    expect(getTileUrlsForLogicalBounds('https://t/', { minX: 0, minY: 0, maxX: 10, maxY: 10 }, 6)).toEqual([]);
-    expect(getTileUrlsForLogicalBounds('https://t/', { minX: 0, minY: 0, maxX: 10, maxY: 10 }, -1)).toEqual([]);
-    expect(getTileUrlsForLogicalBounds('https://t/', { minX: 0, minY: 0, maxX: 10, maxY: 10 }, 1.5)).toEqual([]);
-    expect(getTileUrlsForLogicalBounds('https://t/', { minX: 500, minY: 500, maxX: 100, maxY: 100 }, 2)).toEqual([]);
-    expect(getTileUrlsForLogicalBounds('https://t/',
-      { minX: NaN, minY: 0, maxX: 10, maxY: 10 }, 2)).toEqual([]);
-    // Huge bounds at max zoom still capped at 48.
-    expect(getTileUrlsForLogicalBounds('https://t/',
-      { minX: -1e6, minY: -1e6, maxX: 1e6, maxY: 1e6 }, 5)).toHaveLength(48);
-  });
-
-  it('prefetch dispatches via SW postMessage once per URL (dedupe across passes)', () => {
-    const postMessage = vi.fn();
-    Object.defineProperty(navigator, 'serviceWorker', {
-      configurable: true, value: { controller: { postMessage } },
-    });
-    const idle = vi.fn((cb: () => void) => { cb(); return 1; });
-    Object.defineProperty(window, 'requestIdleCallback', { configurable: true, value: idle });
-    prefetchBaseTiles('https://unique-a.example/');
-    expect(postMessage).toHaveBeenCalledTimes(1);
-    const first = postMessage.mock.calls[0][0] as { type: string; urls: string[] };
-    expect(first.type).toBe('PREFETCH_TILES');
-    expect(first.urls.length).toBeGreaterThan(0);
-    expect(first.urls.length).toBeLessThanOrEqual(48);
-    prefetchBaseTiles('https://unique-a.example/'); // all already prefetched
-    expect(postMessage).toHaveBeenCalledTimes(1);
-    prefetchRegionAndAdjacentZoom('https://unique-b.example/',
-      { minX: 300, minY: 400, maxX: 400, maxY: 500 }, 2);
-    expect(postMessage).toHaveBeenCalledTimes(2);
-    const region = postMessage.mock.calls[1][0] as { urls: string[] };
-    expect(region.urls.some((u) => u.includes('/2/'))).toBe(true);
-    expect(region.urls.some((u) => u.includes('/3/'))).toBe(true); // adjacent zoom
-  });
-
-  it('prefetch respects Save-Data / 2G and falls back to fetch without SW', () => {
-    const idle = vi.fn((cb: () => void) => { cb(); return 1; });
-    Object.defineProperty(window, 'requestIdleCallback', { configurable: true, value: idle });
-    Object.defineProperty(navigator, 'connection', {
-      configurable: true, value: { saveData: true, effectiveType: '4g' },
-    });
-    prefetchBaseTiles('https://unique-c.example/');
-    expect(idle).not.toHaveBeenCalled();
-    Object.defineProperty(navigator, 'connection', {
-      configurable: true, value: { saveData: false, effectiveType: '2g' },
-    });
-    prefetchBaseTiles('https://unique-c.example/');
-    expect(idle).not.toHaveBeenCalled();
-    Object.defineProperty(navigator, 'connection', {
-      configurable: true, value: { saveData: false, effectiveType: '4g' },
-    });
-    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: undefined });
-    const fetchMock = vi.fn(() => Promise.resolve(new Response('ok')));
-    vi.stubGlobal('fetch', fetchMock);
-    prefetchBaseTiles('https://unique-d.example/');
-    expect(fetchMock).toHaveBeenCalled();
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ cache: 'force-cache' });
-    vi.unstubAllGlobals();
-    Object.defineProperty(navigator, 'connection', { configurable: true, value: undefined });
-  });
 });
 
 /* --------------------------------------------------------------------- pwa */

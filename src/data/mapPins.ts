@@ -9,9 +9,7 @@
  *   for clean zoomed-out views, and the shortest-path route builder.
  * ============================================================================
  */
-import type { MapPin, MapPinCategory, TrackerState } from '../types';
-import { optimizeRoute2Opt } from '../utils/routing';
-import { fastGridCluster } from '../utils/spatialIndex';
+import type { MapPin, MapPinCategory } from '../types';
 import { VERIFIED_GTADB_PINS } from './verifiedGtadbPins';
 
 export const MAP_WIDTH = 768;
@@ -96,19 +94,6 @@ export const PIN_CATEGORY_GROUPS: PinCategoryGroup[] = [
   { id: 'shops', label: 'Shops, Food & Services', categories: ['shop', 'food', 'weapon', 'atm'] },
   { id: 'travel', label: 'Travel & Vehicles', categories: ['vehicle', 'garage', 'fuel', 'transit', 'airport', 'parking'] },
   { id: 'custom', label: 'Personal Markers', categories: ['custom'] },
-];
-
-// Custom-pin icon choices are category keys rendered as original SVG glyphs
-// (see components/map/categoryIcons.tsx); legacy emoji values on old pins are
-// mapped to the nearest icon at render time.
-export const CUSTOM_PIN_ICONS: MapPinCategory[] = [
-  'custom', 'secret', 'vault', 'payday', 'vehicle', 'gang', 'shooting', 'drone',
-  'waink', 'flamingo', 'card', 'underwater', 'smash', 'treasure', 'encounter', 'safehouse',
-];
-
-export const CUSTOM_PIN_COLORS = [
-  '#14b8a6', '#f59e0b', '#22c55e', '#38bdf8', '#a78bfa',
-  '#ec4899', '#f97316', '#f43f5e', '#eab308', '#64748b',
 ];
 
 export type MapBaseStyle = 'day' | 'night' | 'tactical';
@@ -212,171 +197,9 @@ export function saveMapPrefs(prefs: MapPreferences): void {
   }
 }
 
-export function getCategoryTrackerProgress(
-  cat: MapPinCategory,
-  state: TrackerState
-): { done: number; total: number } | null {
-  const meta = PIN_CATEGORY_META[cat];
-  if (meta.isWaink) {
-    const done = Object.values(state.wainkCounts ?? {}).reduce((a, b) => a + b, 0);
-    return { done, total: 100 };
-  }
-  if (meta.linkedChecklistId) {
-    const entry = state.checklist[meta.linkedChecklistId];
-    if (!entry) return null;
-    if (cat === 'card') return { done: entry.subChecked?.length ?? entry.current, total: 18 };
-    if (cat === 'flamingo') return { done: entry.current, total: 125 };
-    if (cat === 'underwater') return { done: entry.current, total: 33 };
-    if (cat === 'collectible') return { done: entry.current, total: 27 };
-    if (cat === 'stunt') return { done: entry.current, total: 50 };
-    if (cat === 'encounter') return { done: entry.current, total: 15 };
-    if (cat === 'vault') return { done: entry.subChecked?.length ?? entry.current, total: 8 };
-    if (cat === 'small_bank') return { done: entry.subChecked?.length ?? entry.current, total: 14 };
-    if (cat === 'gang') return { done: entry.subChecked?.length ?? entry.current, total: 9 };
-    if (cat === 'drone') {
-      const done = Object.values(state.droneMatrix ?? {}).filter(Boolean).length;
-      return { done, total: 42 };
-    }
-    if (cat === 'shooting') {
-      const done = Object.values(state.shootingMatrix ?? {}).filter(Boolean).length;
-      return { done, total: 42 };
-    }
-    if (cat === 'yoga') {
-      return { done: entry.current, total: 18 };
-    }
-  }
-  if (meta.linkedTrophyId) {
-    const tr = state.trophies[meta.linkedTrophyId];
-    if (tr && cat === 'garage') {
-      return { done: tr.subChecked?.length ?? 0, total: 8 };
-    }
-  }
-  return null;
-}
-
-/**
- * Deterministic spiral offset for overlapping pins at the current zoom level.
- * Returns a map of pinId -> [displayX, displayY] in logical map coords.
- */
-export function computeOverlapOffsets(
-  pins: MapPin[],
-  zoomLevel: number,
-  enabled: boolean
-): Map<string, [number, number]> {
-  const result = new Map<string, [number, number]>();
-  for (const p of pins) {
-    result.set(p.id, [p.x, p.y]);
-  }
-  if (!enabled || pins.length <= 1 || zoomLevel < 2.0) return result;
-
-  const scale = Math.pow(2, zoomLevel);
-  // Gentle separation threshold in logical map units (~22 screen px apart)
-  const threshold = Math.min(18, Math.max(2.5, 22 / Math.max(1, scale)));
-  const used: { id: string; x: number; y: number }[] = [];
-
-  for (const p of pins) {
-    let cx = p.x;
-    let cy = p.y;
-    let colliding = used.some((u) => Math.hypot(u.x - cx, u.y - cy) < threshold);
-    if (colliding) {
-      let angle = 0;
-      let step = 1;
-      // Cap displacement at ~1 threshold: larger spirals pushed coastal land
-      // pins visibly into water (up to ~33 logical units at zoom 2).
-      while (colliding && step <= 6) {
-        const radius = threshold * (0.55 + step * 0.09);
-        angle += 1.05; // golden-ish angle spread
-        cx = Math.max(8, Math.min(MAP_WIDTH - 8, p.x + Math.cos(angle) * radius));
-        cy = Math.max(8, Math.min(MAP_HEIGHT - 8, p.y + Math.sin(angle) * radius));
-        colliding = used.some((u) => Math.hypot(u.x - cx, u.y - cy) < threshold * 0.85);
-        step += 1;
-      }
-    }
-    used.push({ id: p.id, x: cx, y: cy });
-    result.set(p.id, [cx, cy]);
-  }
-  return result;
-}
-
-export type RouteStrategy = 'nearest' | 'region';
-export const ROUTE_PX_PER_MILE = 48;
-
-export function buildAutoRoute(
-  pins: MapPin[],
-  strategy: RouteStrategy,
-  startPoint: { x: number; y: number } | null,
-  maxStops: number | null
-): { ordered: MapPin[]; totalMiles: number } {
-  if (pins.length === 0) return { ordered: [], totalMiles: 0 };
-
-  const orderGroup = (group: MapPin[], origin: { x: number; y: number }): MapPin[] => {
-    const remaining = [...group];
-    const out: MapPin[] = [];
-    let cur = origin;
-    while (remaining.length > 0) {
-      let bestIdx = 0;
-      let bestDist = Infinity;
-      for (let i = 0; i < remaining.length; i++) {
-        const d = Math.hypot(remaining[i].x - cur.x, remaining[i].y - cur.y);
-        if (d < bestDist) {
-          bestDist = d;
-          bestIdx = i;
-        }
-      }
-      const next = remaining.splice(bestIdx, 1)[0];
-      out.push(next);
-      cur = { x: next.x, y: next.y };
-    }
-    return out;
-  };
-
-  let ordered: MapPin[];
-  const origin = startPoint ?? { x: pins[0].x, y: pins[0].y };
-
-  if (strategy === 'region') {
-    const buckets = new Map<string, MapPin[]>();
-    for (const p of pins) {
-      const key = p.region ?? 'Other';
-      const list = buckets.get(key) ?? [];
-      list.push(p);
-      buckets.set(key, list);
-    }
-    // Order regions by distance of centroid to start point
-    const regionEntries = [...buckets.entries()].map(([name, list]) => {
-      const avgX = list.reduce((s, p) => s + p.x, 0) / list.length;
-      const avgY = list.reduce((s, p) => s + p.y, 0) / list.length;
-      return { name, list, dist: Math.hypot(avgX - origin.x, avgY - origin.y) };
-    });
-    regionEntries.sort((a, b) => a.dist - b.dist);
-    ordered = [];
-    let cur = origin;
-    for (const r of regionEntries) {
-      const chunk = orderGroup(r.list, cur);
-      ordered.push(...chunk);
-      if (chunk.length > 0) {
-        const last = chunk[chunk.length - 1];
-        cur = { x: last.x, y: last.y };
-      }
-    }
-  } else {
-    ordered = optimizeRoute2Opt(orderGroup(pins, origin));
-  }
-
-  if (maxStops && maxStops > 0) {
-    ordered = ordered.slice(0, maxStops);
-  }
-
-  let px = 0;
-  for (let i = 1; i < ordered.length; i++) {
-    px += Math.hypot(ordered[i].x - ordered[i - 1].x, ordered[i].y - ordered[i - 1].y);
-  }
-  return { ordered, totalMiles: px / ROUTE_PX_PER_MILE };
-}
-
-// Pre-seeded interactive pins aligned to the official Visit Leonida map (1408×1948 edge-to-edge cropped).
-// District-level placements carry isApprox: true; toggle "Move Pins" to fine-tune any pin's exact spot.
 let allPinsCache: MapPin[] | null = null;
 let pinAliasesCache: Record<string, string> = {};
+
 /**
  * Lazily loads the generated GTA6Help pin dataset (15k pins, keeps initial
  * JS under budget). Matched pins carry legacy ids/links; unmatched legacy
@@ -390,11 +213,6 @@ export async function loadAllMapPins(): Promise<{ pins: MapPin[]; aliases: Recor
   }
   return { pins: allPinsCache, aliases: pinAliasesCache };
 }
-/** @deprecated Use loadAllMapPins. */
-export async function loadCollectiblePins(): Promise<MapPin[]> {
-  return (await loadAllMapPins()).pins;
-}
-
 export const DEFAULT_MAP_PINS: MapPin[] = [
   {"id":"pin-vlt-lombank-obn","title":"Lombank — Ocean Beach (North)","category":"vault","region":"Vice City","x":566.7,"y":471.1,"notes":"Take: $75k–$135k · Gruppe Sechs ping via Yasmani ($10k)","checklistId":"vaults-hit","subItemId":"vlt-lombank-obn","isApprox":false,"confidence":"verified","county":"vice-city","sourceUrls":["https://map.gtadb.org/","https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"],"gameVersion":"1.0","lastVerified":"2026-12-25"},
   {"id":"pin-vlt-lombank-obs","title":"Lombank — Ocean Beach (South)","category":"vault","region":"Vice City","x":562.9,"y":510.8,"notes":"Take: $75k–$135k · Separate vault job","checklistId":"vaults-hit","subItemId":"vlt-lombank-obs","isApprox":false,"confidence":"verified","county":"vice-city","sourceUrls":["https://map.gtadb.org/","https://github.com/rolux/gtadb.org/blob/main/map/data/6/landmarks.json"],"gameVersion":"1.0","lastVerified":"2026-12-25"},
@@ -532,24 +350,6 @@ export const DEFAULT_MAP_PINS: MapPin[] = [
   ...VERIFIED_GTADB_PINS,
 ];
 
-export interface MapRegionPreset {
-  id: string;
-  label: string;
-  // [x, y] in top-down image coords, plus target zoom level
-  center?: [number, number];
-  zoom?: number;
-}
-
-export const MAP_REGION_PRESETS: MapRegionPreset[] = [
-  { id: 'all', label: 'All' },
-  { id: 'vice-city', label: 'Vice City', center: [485, 515], zoom: 3 },
-  { id: 'vice-beach', label: 'Vice Beach', center: [565, 500], zoom: 4 },
-  { id: 'port-gellhorn', label: 'Port Gellhorn', center: [315, 400], zoom: 3 },
-  { id: 'ambrosia', label: 'Ambrosia', center: [440, 385], zoom: 3 },
-  { id: 'moreau', label: 'Moreau', center: [435, 290], zoom: 2 },
-  { id: 'keys', label: 'Keys', center: [405, 665], zoom: 2 },
-];
-
 export const VAULT_ROUTE_PIN_IDS = [
   'pin-vlt-fleeca-vcia',
   'pin-vlt-fleeca-teq',
@@ -595,21 +395,3 @@ export function toGtadbWorldCoords(x: number, y: number): { wx: number; wy: numb
   return { wx, wy, grid: `${rowChar}${col}` };
 }
 
-export interface PinCluster {
-  id: string;
-  x: number;
-  y: number;
-  pins: MapPin[];
-}
-
-/**
- * O(n) spatial hash-grid clustering at overview zooms (z < 3).
- * Replaces O(n^2) pairwise scan — 10,000 pins cluster in <5 ms.
- */
-export function clusterPins(
-  pins: MapPin[],
-  zoomLevel: number,
-  enabled: boolean
-): { singles: MapPin[]; clusters: PinCluster[] } {
-  return fastGridCluster(pins, zoomLevel, enabled);
-}

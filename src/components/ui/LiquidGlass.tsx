@@ -510,7 +510,6 @@ export function GlassBottomSheet({
 }
 
 // Keep alias export so existing imports continue working seamlessly
-export const GlassSheet = GlassBottomSheet;
 
 export interface GlassTabItem<T extends string> {
   id: T;

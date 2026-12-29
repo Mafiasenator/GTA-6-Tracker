@@ -7,7 +7,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CHAPTERS, CHAPTER_MAP } from '../../src/data/chapters';
 import { CHECKLIST_ITEMS, CHECKLIST_MAP } from '../../src/data/checklist';
-import { COLLECTIBLE_PINS } from '../../src/data/collectiblePins';
 import {
   CHEAT_SHEET_CARDS, DRONE_VANS, SHOOTING_COURSES, WAINK_CATEGORIES,
 } from '../../src/data/companion';
@@ -19,12 +18,11 @@ import {
   COMMUNITY_DISCOVERIES, PLATINUM_GUIDE, STORY_100_GUIDE,
 } from '../../src/data/guides';
 import {
-  buildAutoRoute, clusterPins, computeOverlapOffsets, CUSTOM_PIN_COLORS,
-  CUSTOM_PIN_ICONS, DEFAULT_MAP_PINS, DEFAULT_MAP_PREFS, DRONE_ROUTE_PIN_IDS,
-  findPinForChecklist, findPinForTrophy, getCategoryTrackerProgress,
-  loadAllMapPins, loadCollectiblePins, loadMapPrefs, MAP_HEIGHT,
-  MAP_REGION_PRESETS, MAP_WIDTH, PIN_CATEGORY_GROUPS, PIN_CATEGORY_META,
-  ROUTE_PX_PER_MILE, saveMapPrefs, toGtadbWorldCoords, VAULT_ROUTE_PIN_IDS,
+  DEFAULT_MAP_PINS, DEFAULT_MAP_PREFS, DRONE_ROUTE_PIN_IDS,
+  findPinForChecklist, findPinForTrophy,
+  loadAllMapPins, loadMapPrefs, MAP_HEIGHT,
+  MAP_WIDTH, PIN_CATEGORY_GROUPS, PIN_CATEGORY_META,
+  saveMapPrefs, toGtadbWorldCoords, VAULT_ROUTE_PIN_IDS,
 } from '../../src/data/mapPins';
 import {
   GTA6HELP_PINS, MAP_DATA_ATTRIBUTION, MAP_DATA_CITE_AS, MAP_DATA_UPDATED, PIN_ID_ALIASES,
@@ -33,7 +31,6 @@ import { MANUAL_SAVE_PLAN, MISSABLE_ENTRIES } from '../../src/data/missables';
 import {
   CHECKLIST_PIN_ID_MAP, findPinIdForChecklist, findPinIdForTrophy, TROPHY_PIN_ID_MAP,
 } from '../../src/data/pinLinks';
-import { REMAINING_PINS } from '../../src/data/remainingPins';
 import { TROPHIES, TROPHY_MAP } from '../../src/data/trophies';
 import { TROPHY_SUB_CHECKLISTS } from '../../src/data/trophySubChecklists';
 import { VERIFIED_GTADB_PINS } from '../../src/data/verifiedGtadbPins';
@@ -366,25 +363,7 @@ describe('data/mapPins meta + prefs', () => {
     expect(PIN_CATEGORY_META.waink.isWaink).toBe(true);
     const grouped = PIN_CATEGORY_GROUPS.flatMap((g) => g.categories);
     expect([...grouped].sort()).toEqual([...ALL_CATEGORIES].sort());
-    expect(CUSTOM_PIN_ICONS.every((c) => ALL_CATEGORIES.includes(c))).toBe(true);
-    expect(new Set(CUSTOM_PIN_ICONS).size).toBe(CUSTOM_PIN_ICONS.length);
-    expect(new Set(CUSTOM_PIN_COLORS).size).toBe(CUSTOM_PIN_COLORS.length);
-    for (const c of CUSTOM_PIN_COLORS) expect(c).toMatch(/^#[0-9a-f]{6}$/i);
     expect([MAP_WIDTH, MAP_HEIGHT]).toEqual([768, 1024]);
-  });
-
-  it('region presets inside map, zooms sane, unique ids', () => {
-    expect(new Set(MAP_REGION_PRESETS.map((p) => p.id)).size).toBe(MAP_REGION_PRESETS.length);
-    expect(MAP_REGION_PRESETS[0]).toEqual({ id: 'all', label: 'All' });
-    for (const p of MAP_REGION_PRESETS.slice(1)) {
-      expect(p.center).toBeDefined();
-      expect(p.center![0]).toBeGreaterThanOrEqual(0);
-      expect(p.center![0]).toBeLessThanOrEqual(MAP_WIDTH);
-      expect(p.center![1]).toBeGreaterThanOrEqual(0);
-      expect(p.center![1]).toBeLessThanOrEqual(MAP_HEIGHT);
-      expect(p.zoom!).toBeGreaterThanOrEqual(0);
-      expect(p.zoom!).toBeLessThanOrEqual(5);
-    }
   });
 
   it('map prefs: defaults, round-trip, corrupt/clamp/enum validation, quota', () => {
@@ -412,75 +391,7 @@ describe('data/mapPins meta + prefs', () => {
     expect(() => saveMapPrefs(custom)).not.toThrow();
   });
 
-  it('getCategoryTrackerProgress branches', () => {
-    const s = createInitialState();
-    expect(getCategoryTrackerProgress('waink', s)).toEqual({ done: 0, total: 100 });
-    s.wainkCounts.landmarks = 31;
-    expect(getCategoryTrackerProgress('landmark', s)).toEqual({ done: 31, total: 100 });
-    expect(getCategoryTrackerProgress('card', s)?.total).toBe(18);
-    expect(getCategoryTrackerProgress('flamingo', s)?.total).toBe(125);
-    expect(getCategoryTrackerProgress('underwater', s)?.total).toBe(33);
-    expect(getCategoryTrackerProgress('vault', s)?.total).toBe(8);
-    expect(getCategoryTrackerProgress('small_bank', s)?.total).toBe(14);
-    expect(getCategoryTrackerProgress('gang', s)?.total).toBe(9);
-    expect(getCategoryTrackerProgress('drone', s)).toEqual({ done: 0, total: 42 });
-    s.droneMatrix = { 'tf-1-1': true, 'tf-1-2': true };
-    expect(getCategoryTrackerProgress('drone', s)?.done).toBe(2);
-    expect(getCategoryTrackerProgress('shooting', s)?.total).toBe(42);
-    expect(getCategoryTrackerProgress('yoga', s)?.total).toBe(18);
-    expect(getCategoryTrackerProgress('garage', s)).toEqual({ done: 0, total: 8 });
-    s.trophies['little-boxes'].subChecked = ['gar-mitchel'];
-    expect(getCategoryTrackerProgress('garage', s)?.done).toBe(1);
-    expect(getCategoryTrackerProgress('custom', s)).toBeNull();
-    expect(getCategoryTrackerProgress('food', s)).toBeNull();
-  });
-
-  it('computeOverlapOffsets: passthrough modes, separation, bounded displacement', () => {
-    const pins: MapPin[] = [
-      { id: 'a', title: 'A', category: 'vault', x: 400, y: 500 },
-      { id: 'b', title: 'B', category: 'vault', x: 400, y: 500 },
-      { id: 'c', title: 'C', category: 'vault', x: 401, y: 500 },
-      { id: 'far', title: 'F', category: 'vault', x: 100, y: 100 },
-    ];
-    const off = computeOverlapOffsets(pins, 3, false);
-    expect(off.get('b')).toEqual([400, 500]);
-    expect(computeOverlapOffsets(pins, 1.5, true).get('b')).toEqual([400, 500]); // zoom < 2
-    const on = computeOverlapOffsets(pins, 3, true);
-    expect(on.get('a')).toEqual([400, 500]); // first pin never moves
-    expect(on.get('far')).toEqual([100, 100]);
-    expect(on.get('b')).not.toEqual([400, 500]); // colliding pin displaced
-    for (const [x, y] of on.values()) {
-      expect(x).toBeGreaterThanOrEqual(8); expect(x).toBeLessThanOrEqual(MAP_WIDTH - 8);
-      expect(y).toBeGreaterThanOrEqual(8); expect(y).toBeLessThanOrEqual(MAP_HEIGHT - 8);
-    }
-    // Displacement stays within ~one threshold of the true position.
-    const [bx, by] = on.get('b')!;
-    expect(Math.hypot(bx - 400, by - 500)).toBeLessThan(20);
-    expect(computeOverlapOffsets([], 3, true).size).toBe(0);
-    expect(computeOverlapOffsets([pins[0]], 3, true).get('a')).toEqual([400, 500]);
-  });
-
-  it('buildAutoRoute: empty, nearest order, region grouping, maxStops, miles', () => {
-    expect(buildAutoRoute([], 'nearest', null, null)).toEqual({ ordered: [], totalMiles: 0 });
-    const pins: MapPin[] = [
-      { id: 'far', title: 'F', category: 'vault', x: 480, y: 0, region: 'B' },
-      { id: 'near', title: 'N', category: 'vault', x: 48, y: 0, region: 'A' },
-      { id: 'mid', title: 'M', category: 'vault', x: 96, y: 0, region: 'A' },
-    ];
-    const route = buildAutoRoute(pins, 'nearest', { x: 0, y: 0 }, null);
-    expect(route.ordered.map((p) => p.id)).toEqual(['near', 'mid', 'far']);
-    expect(route.totalMiles).toBeCloseTo((48 + 384) / ROUTE_PX_PER_MILE, 10);
-    expect(buildAutoRoute(pins, 'nearest', { x: 0, y: 0 }, 2).ordered).toHaveLength(2);
-    expect(buildAutoRoute(pins, 'nearest', { x: 0, y: 0 }, 0).ordered).toHaveLength(3);
-    const regional = buildAutoRoute(pins, 'region', { x: 0, y: 0 }, null);
-    expect(regional.ordered.map((p) => p.id)).toEqual(['near', 'mid', 'far']);
-    expect(buildAutoRoute([pins[0]], 'region', null, null).totalMiles).toBe(0);
-    const input = [...pins];
-    buildAutoRoute(pins, 'nearest', null, null);
-    expect(pins).toEqual(input);
-  });
-
-  it('findPin helpers + world coords + clusterPins delegation', () => {
+  it('findPin helpers + world coords', () => {
     const vaultPin = findPinForChecklist('vaults-hit');
     expect(vaultPin?.checklistId).toBe('vaults-hit');
     expect(findPinForChecklist('ghost')).toBeUndefined();
@@ -492,9 +403,6 @@ describe('data/mapPins meta + prefs', () => {
     expect(toGtadbWorldCoords(768, 1024).grid).toBe('H6');
     expect(toGtadbWorldCoords(-9999, -9999).grid).toBe('A1'); // clamped
     expect(toGtadbWorldCoords(99999, 99999).grid).toBe('H6');
-    const clustered = clusterPins(DEFAULT_MAP_PINS.slice(0, 50), 0, true);
-    expect(clustered.singles.length
-      + clustered.clusters.reduce((n, c) => n + c.pins.length, 0)).toBe(50);
   });
 });
 
@@ -523,15 +431,12 @@ function assertPinDataset(name: string, pins: readonly MapPin[], expectedCount: 
 }
 
 describe('data/pin datasets', () => {
-  it('counts: DEFAULT 501, VERIFIED 380, COLLECTIBLE 1857, REMAINING 6653, ALL 14159', async () => {
+  it('counts: DEFAULT 501, VERIFIED 380, ALL 14159', async () => {
     assertPinDataset('DEFAULT_MAP_PINS', DEFAULT_MAP_PINS, 501);
     assertPinDataset('VERIFIED_GTADB_PINS', VERIFIED_GTADB_PINS, 380);
-    assertPinDataset('COLLECTIBLE_PINS', COLLECTIBLE_PINS, 1857);
-    assertPinDataset('REMAINING_PINS', REMAINING_PINS as MapPin[], 6653);
     assertPinDataset('ALL (gta6help)', ALL_PINS, 14159);
     expect(TOTAL_MAP_PINS).toBe(ALL_PINS.length);
     // Deprecated loader returns the same dataset; loader caches.
-    expect(await loadCollectiblePins()).toBe(ALL_PINS);
     expect((await loadAllMapPins()).pins).toBe(ALL_PINS);
   });
 

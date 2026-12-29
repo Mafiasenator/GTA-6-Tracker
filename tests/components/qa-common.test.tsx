@@ -12,7 +12,6 @@ import { GlassBadge } from '../../src/components/common/GlassBadge';
 import { MergeConflictModal } from '../../src/components/common/MergeConflictModal';
 import { OnboardingTour, TOUR_SEEN_KEY } from '../../src/components/common/OnboardingTour';
 import { CelebrationModal, ToastStack } from '../../src/components/common/OverlayFeedback';
-import { ProgressRing } from '../../src/components/common/ProgressRing';
 import { ScrollReveal, useScrollMetrics } from '../../src/components/common/ScrollReveal';
 import {
   CheckBounce,
@@ -20,7 +19,6 @@ import {
   GlassCard,
   GlassChip,
   GlassSegmentedControl,
-  GlassSheet,
   GlassTabBar,
   GlassToggle,
   LiquidProgressRing,
@@ -533,62 +531,6 @@ describe('CelebrationModal', () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* ProgressRing                                                        */
-/* ------------------------------------------------------------------ */
-describe('ProgressRing', () => {
-  const circles = (c: HTMLElement) => c.querySelectorAll('circle');
-
-  it('renders integer percent label, size and full/empty dash offsets', () => {
-    const { container, rerender } = render(<ProgressRing percent={0} size={100} strokeWidth={10} />);
-    expect(screen.getByText('0%')).toBeInTheDocument();
-    const [track, arc] = circles(container);
-    expect(track).toHaveAttribute('r', '45');
-    const circ = 2 * Math.PI * 45;
-    expect(Number(arc.getAttribute('stroke-dasharray'))).toBeCloseTo(circ);
-    expect(Number(arc.getAttribute('stroke-dashoffset'))).toBeCloseTo(circ);
-    rerender(<ProgressRing percent={100} size={100} strokeWidth={10} />);
-    expect(screen.getByText('100%')).toBeInTheDocument();
-    expect(Number(circles(container)[1].getAttribute('stroke-dashoffset'))).toBeCloseTo(0);
-    rerender(<ProgressRing percent={50} size={100} strokeWidth={10} />);
-    expect(Number(circles(container)[1].getAttribute('stroke-dashoffset'))).toBeCloseTo(circ / 2);
-  });
-
-  it('clamps out-of-range percents and formats fractional labels to 1dp', () => {
-    const { rerender } = render(<ProgressRing percent={150} />);
-    expect(screen.getByText('100%')).toBeInTheDocument();
-    rerender(<ProgressRing percent={-20} />);
-    expect(screen.getByText('0%')).toBeInTheDocument();
-    rerender(<ProgressRing percent={42.26} />);
-    expect(screen.getByText('42.3%')).toBeInTheDocument();
-  });
-
-  it('custom label/sublabel/colours win over the computed percent text', () => {
-    const { container } = render(
-      <ProgressRing percent={80} label="20/55" sublabel="trophies" strokeColor="#123456" trackColor="#abcdef" />,
-    );
-    expect(screen.getByText('20/55')).toBeInTheDocument();
-    expect(screen.getByText('trophies')).toBeInTheDocument();
-    expect(screen.queryByText('80%')).not.toBeInTheDocument();
-    expect(circles(container)[0]).toHaveAttribute('stroke', '#abcdef');
-    expect(circles(container)[1]).toHaveAttribute('stroke', '#123456');
-  });
-
-  it('escapes XSS label/sublabel', () => {
-    const { container } = render(<ProgressRing percent={10} label={XSS} sublabel={XSS} />);
-    expectNoInjectedMarkup(container);
-  });
-
-  // BUG: src/components/common/ProgressRing.tsx:29-32,58-61 — NaN percent is
-  // not sanitised (Math.min/max propagate NaN): label renders "NaN%" and the
-  // arc gets NaN dash values. Also no progressbar role/aria-valuenow.
-  it('BUG ProgressRing: NaN percent renders 0% with progressbar semantics', () => {
-    render(<ProgressRing percent={Number.NaN} />);
-    expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
-  });
-});
-
-/* ------------------------------------------------------------------ */
 /* ScrollReveal + useScrollMetrics                                     */
 /* ------------------------------------------------------------------ */
 describe('ScrollReveal', () => {
@@ -812,7 +754,7 @@ describe('LiquidGlass: GlassToggle / GlassSegmentedControl / CheckBounce', () =>
   });
 });
 
-describe('LiquidGlass: GlassBottomSheet (+ GlassSheet alias)', () => {
+describe('LiquidGlass: GlassBottomSheet', () => {
   it('closed renders nothing; open renders labelled modal dialog with subtitle/headerRight/children', () => {
     const { rerender } = render(
       <GlassBottomSheet open={false} title="Filters" onClose={vi.fn()}><p>Body</p></GlassBottomSheet>,
@@ -891,9 +833,8 @@ describe('LiquidGlass: GlassBottomSheet (+ GlassSheet alias)', () => {
     expect(screen.getByRole('dialog').style.height).toBe('92dvh');
   });
 
-  it('GlassSheet alias is the same component; XSS title/subtitle escaped', () => {
-    expect(GlassSheet).toBe(GlassBottomSheet);
-    render(<GlassSheet open title={XSS} subtitle={XSS} onClose={vi.fn()}><p>B</p></GlassSheet>);
+  it('XSS title/subtitle escaped', () => {
+        render(<GlassBottomSheet open title={XSS} subtitle={XSS} onClose={vi.fn()}><p>B</p></GlassBottomSheet>);
     expect(document.querySelector('script')).toBeNull();
     expect(screen.getAllByText(XSS)).toHaveLength(2);
   });

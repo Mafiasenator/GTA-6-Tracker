@@ -9,17 +9,14 @@ import { buildFastTaskQueue, groupFastQueue } from '../../src/utils/fastQueue';
 import { formatDateTime, formatNumber, formatRelativeTime } from '../../src/utils/format';
 import { clearGuestState, hasMeaningfulProgress, readGuestState, writeGuestState } from '../../src/utils/guestStorage';
 import { LruCache } from '../../src/utils/lruCache';
-import { buildGtadbTileUrl, buildWorkerQuadtree, MAP_LAYER_PRESETS, runFilterAndClusterPipeline } from '../../src/utils/mapPipeline';
+import { buildGtadbTileUrl } from '../../src/utils/mapPipeline';
 import { mergeTrackerStates, statesHaveProgressDiff, summarizeState } from '../../src/utils/merge';
 import { computeAnalytics, computeAnalyticsMemoized, getChecklistItemFraction, isPlatinumReady, PLATINUM_TROPHY_ID } from '../../src/utils/progress';
 import { applyPwaRootAttributes, getDisplayMode, getKeyboardInset, isIosDevice, isStandalonePwa, subscribeAppResume } from '../../src/utils/pwa';
-import { computeRouteDistance, optimizeRoute2Opt } from '../../src/utils/routing';
 import { BKTree, boundedLevenshtein, SearchIndex } from '../../src/utils/searchIndex';
-import { buildQuadtree, fastGridCluster } from '../../src/utils/spatialIndex';
 import { createInitialState, sanitizeAndMergeState, sanitizeCustomPins, sanitizePinOverrides, validateBackupJson } from '../../src/utils/storage';
 import { clearSwrCache, readSwrCache, writeSwrCache } from '../../src/utils/swrCache';
 import { applyChecklistToTrophySync } from '../../src/utils/sync';
-import { getTileUrlsForLogicalBounds } from '../../src/utils/tilePrefetch';
 
 describe('progress & analytics', () => {
   it('computes 0% fresh and 100% full with auto-Platinum', () => {
@@ -127,52 +124,9 @@ describe('storage, merge, guestStorage & swrCache', () => {
   });
 });
 
-describe('spatial, search, routing, LRU & format utils', () => {
-  it('runs Quadtree range/nearest and O(n) hash-grid clustering', () => {
-    const pts = DEFAULT_MAP_PINS.map((p) => ({ id: p.id, x: p.x, y: p.y }));
-    const qt = buildQuadtree(pts, { minX: 0, minY: 0, maxX: MAP_WIDTH, maxY: MAP_HEIGHT });
-    expect(qt.queryRange({ minX: 400, minY: 400, maxX: 550, maxY: 600 }).length).toBeGreaterThan(0);
-    expect(qt.findNearest(494, 514)).not.toBeNull();
-    expect(fastGridCluster(pts, 1, true).clusters.length).toBeGreaterThan(0);
-    expect(fastGridCluster(pts, 4, true).clusters).toHaveLength(0);
-  });
-
-  it('handles mapPipeline filtering, culling, tile URLs & prefetch bounds', () => {
-    const recs = DEFAULT_MAP_PINS.map((p) => ({
-      id: p.id,
-      x: p.x,
-      y: p.y,
-      category: p.category,
-      county: p.county ?? null,
-      completed: false,
-      searchText: p.title.toLowerCase(),
-      color: '#fff',
-    }));
-    const tree = buildWorkerQuadtree(recs);
-    const out = runFilterAndClusterPipeline(recs, tree, {
-      activeCategories: ['vault', 'shop'],
-      activeCounty: 'vice-city',
-      hideCompleted: false,
-      searchQuery: '',
-      viewportBounds: { minX: 420, minY: 450, maxX: 580, maxY: 590 },
-      zoomLevel: 4,
-      clusterEnabled: false,
-    });
-    expect(out.totalFiltered).toBeGreaterThan(0);
-    expect(out.culledCount).toBeGreaterThan(0);
-    const clustered = runFilterAndClusterPipeline(recs, tree, {
-      activeCategories: ['vault', 'shop', 'waink'],
-      activeCounty: 'all',
-      hideCompleted: false,
-      searchQuery: '',
-      viewportBounds: null,
-      zoomLevel: 1,
-      clusterEnabled: true,
-    });
-    expect(clustered.clusters.length).toBeGreaterThan(0);
+describe('search, LRU & format utils', () => {
+  it('builds gtadb tile URLs', () => {
     expect(buildGtadbTileUrl('/', 0, 1, 1)).toBe('/map/gtadb/0/0,1,1.jpg');
-    expect(MAP_LAYER_PRESETS.length).toBeGreaterThan(3);
-    expect(getTileUrlsForLogicalBounds('/', { minX: 250, minY: 250, maxX: 500, maxY: 600 }, 2).length).toBeGreaterThan(0);
   });
 
   it('indexes Trie + BK-Tree fuzzy search with LRU caching', () => {
@@ -192,7 +146,7 @@ describe('spatial, search, routing, LRU & format utils', () => {
     expect(si.cacheHitRate).toBeGreaterThan(0);
   });
 
-  it('evicts LRU entries, uncrosses 2-opt routes, formats values & checks pinLinks/counties', () => {
+  it('evicts LRU entries, formats values & checks pinLinks/counties', () => {
     const lru = new LruCache<string, number>(2);
     lru.set('a', 1);
     lru.set('b', 2);
@@ -200,14 +154,6 @@ describe('spatial, search, routing, LRU & format utils', () => {
     lru.set('c', 3);
     expect(lru.get('b')).toBeUndefined();
     expect(lru.size).toBe(2);
-
-    const crossed = [
-      { id: '1', x: 0, y: 0 },
-      { id: '2', x: 100, y: 100 },
-      { id: '3', x: 100, y: 0 },
-      { id: '4', x: 0, y: 100 },
-    ];
-    expect(computeRouteDistance(optimizeRoute2Opt(crossed))).toBeLessThanOrEqual(computeRouteDistance(crossed));
 
     expect(formatNumber(12345)).toBe('12,345');
     expect(formatNumber(500, true)).toBe('$500');

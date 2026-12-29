@@ -827,9 +827,7 @@
 /* ==========================================================================
  * FROSTED LIQUID GLASS SURFACE SYSTEM
  * ========================================================================== */
-.glass-card,
-.liquid-glass-card,
-.hud-panel {
+.glass-card {
   position: relative;
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -844,8 +842,7 @@
     border-color 0.22s ease;
 }
 
-.glass-strong,
-.hud-panel-strong {
+.glass-strong {
   position: relative;
   background: var(--glass-bg-strong);
   -webkit-backdrop-filter: var(--glass-blur-heavy);
@@ -855,16 +852,13 @@
   box-shadow: var(--glass-shadow-strong);
 }
 
-.glass-well,
-.hud-well {
+.glass-well {
   background: var(--glass-well-bg);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-well);
 }
 
-.glass-pill,
-.liquid-glass-pill,
-.hud-btn {
+.glass-pill {
   background: var(--glass-bg-strong);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
@@ -881,16 +875,12 @@
     color 0.18s ease;
 }
 
-.glass-pill:hover,
-.liquid-glass-pill:hover,
-.hud-btn:hover {
+.glass-pill:hover {
   background: var(--glass-bg-hover);
   border-color: var(--border-strong);
 }
 
-.glass-pill:active,
-.liquid-glass-pill:active,
-.hud-btn:active {
+.glass-pill:active {
   transform: scale(0.95);
 }
 
@@ -924,8 +914,7 @@
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.05);
 }
 
-.glass-primary,
-.cp-btn-primary {
+.glass-primary {
   background: var(--accent-primary-btn);
   color: var(--accent-on-primary);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -939,16 +928,14 @@
   transition: transform 0.2s var(--spring-bounce), box-shadow 0.22s ease, opacity 0.18s ease, filter 0.18s ease;
 }
 
-.glass-primary:hover,
-.cp-btn-primary:hover {
+.glass-primary:hover {
   filter: brightness(1.06);
   box-shadow:
     0 12px 26px -8px var(--cp-glow-yellow),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.42);
 }
 
-.glass-primary:active,
-.cp-btn-primary:active {
+.glass-primary:active {
   transform: scale(0.955);
 }
 
@@ -960,16 +947,6 @@
 
 .bento-interactive:active {
   transform: translate3d(0, 0, 0) scale(0.985);
-}
-
-/* Neutralize legacy chamfer/bracket utilities globally */
-.cp-cut,
-.cp-cut-sm {
-  clip-path: none !important;
-}
-.cp-bracket::before,
-.cp-bracket::after {
-  display: none !important;
 }
 
 .tabular-nums {
@@ -1167,11 +1144,6 @@
   animation: syncPulseSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-.cp-hamburger-line {
-  transition: transform 0.28s var(--spring-ease), opacity 0.18s ease, width 0.22s ease;
-  transform-origin: center;
-}
-
 .top-action-btn {
   transition:
     transform 0.2s var(--spring-bounce),
@@ -1189,15 +1161,10 @@
  * ACCESSIBILITY: REDUCED TRANSPARENCY, REDUCED MOTION, TEXT SIZE, HIGH CONTRAST
  * ========================================================================== */
 :root[data-reduced-transparency="true"] .glass-card,
-:root[data-reduced-transparency="true"] .liquid-glass-card,
 :root[data-reduced-transparency="true"] .glass-strong,
 :root[data-reduced-transparency="true"] .glass-pill,
-:root[data-reduced-transparency="true"] .liquid-glass-pill,
 :root[data-reduced-transparency="true"] .liquid-glass-sheet,
-:root[data-reduced-transparency="true"] .liquid-glass-dock,
-:root[data-reduced-transparency="true"] .hud-panel,
-:root[data-reduced-transparency="true"] .hud-panel-strong,
-:root[data-reduced-transparency="true"] .hud-btn {
+:root[data-reduced-transparency="true"] .liquid-glass-dock {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   background: var(--bg-surface-strong) !important;
@@ -1205,15 +1172,10 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .glass-card,
-  .liquid-glass-card,
-  .glass-strong,
-  .glass-pill,
-  .liquid-glass-pill,
-  .liquid-glass-sheet,
-  .liquid-glass-dock,
-  .hud-panel,
-  .hud-panel-strong,
-  .hud-btn {
+.glass-strong,
+.glass-pill,
+.liquid-glass-sheet,
+.liquid-glass-dock {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     background: var(--bg-surface-strong) !important;
@@ -1271,10 +1233,8 @@ textarea:focus-visible {
     transform: none !important;
   }
   .app-shell-frame,
-  .glass-card,
-  .liquid-glass-card,
-  .glass-pill,
-  .liquid-glass-pill {
+.glass-card,
+.glass-pill {
     transition: none !important;
   }
 }
@@ -1307,22 +1267,6 @@ textarea:focus-visible {
 .pwa-scroll-contain {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-}
-
-/* Native browser layout/paint virtualization for long scrollable card lists */
-.virtual-list-item {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 128px;
-}
-
-.play-target {
-  min-height: 56px;
-}
-
-/* Leaflet Map Polish — Keep raster tiles razor-sharp */
-.gta6-map-pin-wrapper {
-  background: transparent !important;
-  border: none !important;
 }
 .leaflet-container {
   background: #2f90ae !important;
@@ -1371,39 +1315,8 @@ textarea:focus-visible {
   background: var(--map-ctrl-hover-bg) !important;
   color: var(--map-ctrl-hover-fg) !important;
 }
-.gta6-pin-tooltip {
-  background: var(--map-ctrl-bg) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(165%) !important;
-  backdrop-filter: blur(16px) saturate(165%) !important;
-  color: var(--map-ctrl-fg) !important;
-  border: 1px solid var(--map-ctrl-border) !important;
-  border-radius: 12px !important;
-  padding: 4px 10px !important;
-  font-family: var(--font-body) !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24) !important;
-}
-.gta6-pin-tooltip::before {
-  border-top-color: var(--map-ctrl-border) !important;
-}
-.gta6-pin-tooltip-compact {
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 2px 6px !important;
-  border-radius: 8px !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  line-height: 1.25 !important;
-}
 .gta6-raster-base {
   transition: none;
-}
-.gta6-vector-overlay {
-  pointer-events: none;
-  transition: opacity 0.2s ease;
 }
 
 /* ===== Clean map rebuild: dark drawer / settings (original styling) ===== */
