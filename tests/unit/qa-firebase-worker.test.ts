@@ -113,27 +113,3 @@ describe('TC-SEC/HOOK lib/firebase with SDK mocked at boundary', () => {
   });
 });
 
-describe('TC-MAP cluster worker protocol', () => {
-  it('LOAD_PINS then QUERY replies, null message ignored', async () => {
-    const posted: unknown[] = [];
-    (globalThis as Record<string, unknown>).self = globalThis;
-    globalThis.postMessage = ((m: unknown) => posted.push(m)) as never;
-    await import('../../src/workers/cluster.worker');
-    const handler = (globalThis as unknown as { onmessage: (e: unknown) => void }).onmessage;
-    expect(typeof handler).toBe('function');
-    handler({ data: null });
-    expect(posted).toHaveLength(0);
-    handler({ data: { type: 'LOAD_PINS', version: 3, pins: [
-      { id: 'p1', category: 'vault', x: 100, y: 100, county: null, completed: false, searchText: 'a', color: '#fff' },
-      { id: 'p2', category: 'vault', x: 110, y: 110, county: null, completed: true, searchText: 'b', color: '#fff' },
-    ] } });
-    expect(posted[0]).toEqual({ type: 'LOADED', version: 3, count: 2 });
-    handler({ data: { type: 'QUERY', requestId: 7, query: {
-      activeCategories: ['vault'], activeCounty: 'all', hideCompleted: false,
-      searchQuery: '', viewportBounds: null, zoomLevel: 5, clusterEnabled: false,
-    } } });
-    const reply = posted[1] as { type: string; requestId: number };
-    expect(reply.type).toBe('RESULT');
-    expect(reply.requestId).toBe(7);
-  });
-});

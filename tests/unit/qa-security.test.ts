@@ -251,7 +251,7 @@ describe('secret + string audits over src', () => {
   });
 
   // BUG (src/data/mapPins.ts:399+, verifiedGtadbPins.ts:28+,
-  // remainingPins.ts): pin sourceUrls still embed guide-site URLs
+  // pin sourceUrls still embed guide-site URLs
   // (gtabase/powerpyx/fandom) that ship in the JS bundle even though no
   // component renders them — leftover from before "remove all external
   // guide links". Attribution URLs (gtadb/github) are not the issue.

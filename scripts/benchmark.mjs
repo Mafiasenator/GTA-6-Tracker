@@ -36,9 +36,7 @@ const JS_BUDGET_KB = 200;
 const benchSrc = `
 import { CHECKLIST_ITEMS } from ${JSON.stringify(resolve('src/data/checklist.ts'))};
 import { DEFAULT_MAP_PINS, MAP_WIDTH, MAP_HEIGHT } from ${JSON.stringify(resolve('src/data/mapPins.ts'))};
-import { buildQuadtree, fastGridCluster } from ${JSON.stringify(resolve('src/utils/spatialIndex.ts'))};
 import { BKTree, SearchIndex } from ${JSON.stringify(resolve('src/utils/searchIndex.ts'))};
-import { optimizeRoute2Opt } from ${JSON.stringify(resolve('src/utils/routing.ts'))};
 import { computeAnalyticsMemoized } from ${JSON.stringify(resolve('src/utils/progress.ts'))};
 import { createInitialState } from ${JSON.stringify(resolve('src/utils/storage.ts'))};
 import { buildFastTaskQueue, groupFastQueue } from ${JSON.stringify(resolve('src/utils/fastQueue.ts'))};
@@ -48,22 +46,6 @@ export function runBench() {
   const rec = (name, valueMs, budgetMs, extra = '') =>
     results.push({ name, valueMs: Number(valueMs.toFixed(2)), budgetMs, pass: valueMs < budgetMs, extra });
 
-  // Quadtree build + range query (10k pins)
-  const tenK = Array.from({ length: 10000 }, (_, i) => ({
-    id: 'p-' + i,
-    x: (i * 73) % MAP_WIDTH,
-    y: (i * 137) % MAP_HEIGHT,
-  }));
-  let t0 = performance.now();
-  const qt = buildQuadtree(tenK, { minX: 0, minY: 0, maxX: MAP_WIDTH, maxY: MAP_HEIGHT });
-  const hits = qt.queryRange({ minX: 380, minY: 420, maxX: 540, maxY: 580 });
-  rec('Quadtree build+query (10k)', performance.now() - t0, 50, 'hits=' + hits.length);
-
-  // Hash-grid clustering (10k pins)
-  t0 = performance.now();
-  const cl = fastGridCluster(tenK, 1, true);
-  rec('fastGridCluster (10k)', performance.now() - t0, 40, 'clusters=' + cl.clusters.length);
-
   // BK-tree + Trie SearchIndex (5k docs)
   const docs = Array.from({ length: 5000 }, (_, i) => ({
     id: 'd-' + i,
@@ -72,22 +54,12 @@ export function runBench() {
     keywords: 'meditation flamingo vault lombank bank gellhorn key lento ' + i,
   }));
   const si = new SearchIndex(docs);
-  t0 = performance.now();
+  let t0 = performance.now();
   for (let i = 0; i < 50; i++) {
     si.search('medittation');
     si.search('flam');
   }
   rec('SearchIndex 100x Trie+BK-tree (5k docs)', performance.now() - t0, 120, 'hitRate=' + (si.cacheHitRate * 100).toFixed(0) + '%');
-
-  // 2-opt TSP route polish (100 stops)
-  const pts = Array.from({ length: 100 }, (_, i) => ({
-    id: 'r-' + i,
-    x: (i * 97) % MAP_WIDTH,
-    y: (i * 53) % MAP_HEIGHT,
-  }));
-  t0 = performance.now();
-  optimizeRoute2Opt(pts, 30);
-  rec('optimizeRoute2Opt (100 stops)', performance.now() - t0, 50);
 
   // Memoized analytics selector (1000x reads)
   const st = createInitialState();

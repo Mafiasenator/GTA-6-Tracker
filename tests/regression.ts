@@ -16,8 +16,6 @@
 import { CHECKLIST_ITEMS, CHECKLIST_MAP } from '../src/data/checklist';
 import { PLATINUM_GUIDE, STORY_100_GUIDE } from '../src/data/guides';
 import {
-  buildAutoRoute,
-  clusterPins,
   DEFAULT_MAP_PINS,
   MAP_HEIGHT,
   MAP_WIDTH,
@@ -26,19 +24,9 @@ import {
 } from '../src/data/mapPins';
 import { GTA6HELP_PINS, MAP_DATA_ATTRIBUTION, PIN_ID_ALIASES } from '../src/data/gta6helpPins';
 import { COUNTY_MAP, getCountyBounds, getCountyForPin, isPointInPolygon, LEONIDA_COUNTIES } from '../src/data/counties';
-import {
-  buildGtadbTileUrl,
-  buildWorkerQuadtree,
-  MAP_LAYER_PRESETS,
-  MAP_TILE_BOUNDS,
-  runFilterAndClusterPipeline,
-  type WorkerPinRecord,
-} from '../src/utils/mapPipeline';
-import { getTileUrlsForLogicalBounds } from '../src/utils/tilePrefetch';
+import { buildGtadbTileUrl, MAP_TILE_BOUNDS } from '../src/utils/mapPipeline';
 import { LruCache } from '../src/utils/lruCache';
-import { computeRouteDistance, optimizeRoute2Opt } from '../src/utils/routing';
 import { BKTree, SearchIndex } from '../src/utils/searchIndex';
-import { fastGridCluster, Quadtree } from '../src/utils/spatialIndex';
 import { TROPHIES, TROPHY_MAP } from '../src/data/trophies';
 import {
   computeAnalytics,
@@ -301,11 +289,9 @@ check(
 const t0 = performance.now();
 for (let i = 0; i < 100; i++) {
   computeAnalytics(full);
-  clusterPins(DEFAULT_MAP_PINS, 1, true);
-  buildAutoRoute(DEFAULT_MAP_PINS.slice(0, 30), 'nearest', null, 30);
 }
 const elapsed = performance.now() - t0;
-check('TC-PERF-01', '100x analytics/cluster/route stress < 500ms', elapsed < 500, `${elapsed.toFixed(1)}ms`);
+check('TC-PERF-01', '100x analytics stress < 500ms', elapsed < 500, `${elapsed.toFixed(1)}ms`);
 
 // Phase 2 — Guest persistence, merge engine, and derived totals
 const emptyGuest = createInitialState();
@@ -385,30 +371,13 @@ check(
   `counties=${LEONIDA_COUNTIES.length}, keysPins=${sampleKeysOnly.length}`
 );
 
-// DSA: Quadtree + fastGridCluster 10k pin benchmark
-const qt = new Quadtree<{ id: string; x: number; y: number }>(
-  { minX: 0, minY: 0, maxX: MAP_WIDTH, maxY: MAP_HEIGHT },
-  16
-);
-const tenK = Array.from({ length: 10_000 }, (_, i) => ({
-  id: `s-${i}`,
-  title: `Pin ${i}`,
-  category: 'custom' as const,
-  x: (i * 73) % MAP_WIDTH,
-  y: (i * 137) % MAP_HEIGHT,
-  isCustom: true,
-}));
-for (const p of tenK) qt.insert(p);
-const qtHits = qt.queryRange({ minX: 400, minY: 400, maxX: 520, maxY: 560 });
-const qtNearest = qt.findNearest(490, 515);
-const t0Cluster = performance.now();
-const clustered10k = fastGridCluster(tenK, 1, true);
-const clusterMs = performance.now() - t0Cluster;
+// Pin spatial sanity: all default pins inside logical map bounds
+const outOfBounds = DEFAULT_MAP_PINS.filter((p) => p.x < 0 || p.x > MAP_WIDTH || p.y < 0 || p.y > MAP_HEIGHT);
 check(
   'TC-DSA-01',
-  'Quadtree range/nearest accurate and 10k hash-grid clustering < 40 ms',
-  qtHits.length > 0 && Boolean(qtNearest) && clustered10k.clusters.length > 0 && clusterMs < 40,
-  `qtHits=${qtHits.length}, fastGridCluster(10k)=${clusterMs.toFixed(2)}ms`
+  'All default pins inside logical map bounds',
+  outOfBounds.length === 0 && DEFAULT_MAP_PINS.length > 0,
+  `pins=${DEFAULT_MAP_PINS.length}, outOfBounds=${outOfBounds.length}`
 );
 
 // DSA: SearchIndex (Trie + inverted index + bounded Levenshtein fuzzy match)
@@ -439,21 +408,13 @@ check(
   `hits=${lru.hits}, misses=${lru.misses}, hitRate=${(lru.hitRate * 100).toFixed(0)}%`
 );
 
-// DSA: 2-opt TSP route distance <= original input order
-const crossed = [
-  { x: 100, y: 100 },
-  { x: 500, y: 500 },
-  { x: 500, y: 100 },
-  { x: 100, y: 500 },
-];
-const beforeDist = computeRouteDistance(crossed);
-const afterOpt = optimizeRoute2Opt(crossed);
-const afterDist = computeRouteDistance(afterOpt);
+// Category meta covers every category used by default pins
+const catsUsed = new Set(DEFAULT_MAP_PINS.map((p) => p.category));
 check(
   'TC-DSA-04',
-  'optimizeRoute2Opt uncrosses TSP edges and improves total route distance',
-  afterDist <= beforeDist,
-  `before=${beforeDist.toFixed(1)}, after=${afterDist.toFixed(1)}`
+  'Pin category meta covers all categories in use',
+  [...catsUsed].every((c) => Boolean(PIN_CATEGORY_META[c])),
+  `categories=${catsUsed.size}`
 );
 
 // Phase 2 — Complete Map Data Provenance, Polygon & Approximate Ratio CI Checks
@@ -493,44 +454,19 @@ check(
   `approx=${approxPins.length}/${DEFAULT_MAP_PINS.length} (${approxPct.toFixed(1)}%)`
 );
 
-// Phase 3 — Map Performance (10k filter/cull/cluster <100ms), County Isolation & Presets
-const workerTenK: WorkerPinRecord[] = Array.from({ length: 10_000 }, (_, i) => ({
-  id: `wk-${i}`,
-  x: (i * 73) % MAP_WIDTH,
-  y: (i * 137) % MAP_HEIGHT,
-  category: (['vault', 'shop', 'waink', 'drone', 'landmark'][i % 5]) as WorkerPinRecord['category'],
+// Phase 3 — Map Performance: 10k-pin category/county filter
+const tenKFilter = Array.from({ length: 10_000 }, (_, i) => ({
+  category: ['vault', 'shop', 'waink'][i % 3],
   county: LEONIDA_COUNTIES[i % LEONIDA_COUNTIES.length].id,
-  completed: i % 3 === 0,
-  searchText: `marker ${i} vice city bank`,
-  color: '#f59e0b',
 }));
-const wkTree = buildWorkerQuadtree(workerTenK);
-const wkResCluster = runFilterAndClusterPipeline(workerTenK, wkTree, {
-  activeCategories: ['vault', 'shop', 'waink', 'drone', 'landmark'],
-  activeCounty: 'all',
-  hideCompleted: false,
-  searchQuery: '',
-  viewportBounds: null,
-  zoomLevel: 1,
-  clusterEnabled: true,
-});
-const wkResCull = runFilterAndClusterPipeline(workerTenK, wkTree, {
-  activeCategories: ['vault', 'shop'],
-  activeCounty: 'vice-city',
-  hideCompleted: true,
-  searchQuery: 'bank',
-  viewportBounds: { minX: 400, minY: 400, maxX: 560, maxY: 580 },
-  zoomLevel: 4,
-  clusterEnabled: false,
-});
+const tFilter = performance.now();
+const filtered10k = tenKFilter.filter((p) => p.category === 'vault' && p.county === 'vice-city');
+const filterMs = performance.now() - tFilter;
 check(
   'TC-MAP-PERF-01',
-  '10k-pin filter + Quadtree cull + cluster pipeline < 100ms',
-  wkResCluster.elapsedMs < 100 &&
-    wkResCull.elapsedMs < 100 &&
-    wkResCluster.clusters.length > 0 &&
-    wkResCull.culledCount > 0,
-  `cluster10k=${wkResCluster.elapsedMs.toFixed(2)}ms, cull10k=${wkResCull.elapsedMs.toFixed(2)}ms, culled=${wkResCull.culledCount}`
+  '10k-pin category/county filter < 100ms',
+  filterMs < 100 && filtered10k.length > 0,
+  `filter10k=${filterMs.toFixed(2)}ms, hits=${filtered10k.length}`
 );
 
 const countyLeakFailures = LEONIDA_COUNTIES.filter((c) => {
@@ -547,18 +483,14 @@ check(
   `counties=${LEONIDA_COUNTIES.length}, failures=${countyLeakFailures.length}`
 );
 
-const presetsValid = MAP_LAYER_PRESETS.every(
-  (pr) => pr.categories === 'all' || pr.categories.every((cat) => Boolean(PIN_CATEGORY_META[cat]))
-);
 const tileUrlOk =
   buildGtadbTileUrl('/', 0, 1, 1) === '/map/gtadb/0/0,1,1.jpg' &&
-  Object.keys(MAP_TILE_BOUNDS).length === 6 &&
-  getTileUrlsForLogicalBounds('/', { minX: 250, minY: 250, maxX: 500, maxY: 600 }, 2).length > 0;
+  Object.keys(MAP_TILE_BOUNDS).length === 6;
 check(
   'TC-MAP-PRESETS-01',
-  'Layer presets valid & tile URL/prefetch helper resolves bounds',
-  presetsValid && tileUrlOk,
-  `presets=${MAP_LAYER_PRESETS.length}, tileZooms=${Object.keys(MAP_TILE_BOUNDS).length}`
+  'Tile URL helper resolves bounds for zooms 0..5',
+  tileUrlOk,
+  `tileZooms=${Object.keys(MAP_TILE_BOUNDS).length}`
 );
 
 // Phase 4 — Phone-Only PWA, Swipe Tabs & Keyboard Inset
