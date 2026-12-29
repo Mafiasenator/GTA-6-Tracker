@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Home, Map as MapIcon } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { Fast100View } from '../../src/components/fast/Fast100View';
@@ -86,7 +86,7 @@ describe('LiquidGlass UI primitives (RTL)', () => {
 });
 
 describe('Fast100View component', () => {
-  it('renders one chunk, opens filters & triggers Done', () => {
+  it('renders one chunk, exclusions-only filters, ShareSheet recap option & Done', () => {
     const st = createInitialState();
     const analytics = computeAnalytics(st);
     const onDone = vi.fn();
@@ -108,9 +108,23 @@ describe('Fast100View component', () => {
     expect(screen.getByText(/DO THIS NEXT/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Deadline Plan/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Burnout meter/i).length).toBeGreaterThan(0);
+    // Merged Fast: no Coach card, voice, top-undo or reshuffle; one Not-today.
+    expect(screen.queryByLabelText('Coach')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Voice check-off/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo last action' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reshuffle session mix' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Not .* today$/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Filters', exact: true }));
-    expect(screen.getByRole('dialog', { name: 'Fast 100% Filters' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Close Fast 100% Filters' }));
+    const exclusions = screen.getByRole('dialog', { name: 'Fast Exclusions' });
+    expect(within(exclusions).getByRole('switch', { name: 'Exclude cars & races' })).toBeInTheDocument();
+    expect(within(exclusions).queryByText(/Chunk size/i)).not.toBeInTheDocument();
+    expect(within(exclusions).queryByRole('tab', { name: 'Chill' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close Fast Exclusions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share', exact: true }));
+    const shareSheet = screen.getByRole('dialog', { name: 'Share' });
+    expect(within(shareSheet).getByRole('button', { name: 'Share session recap', exact: true })).toBeInTheDocument();
+    expect(within(shareSheet).getByRole('button', { name: 'Share progress card', exact: true })).toBeInTheDocument();
+    fireEvent.click(within(shareSheet).getByRole('button', { name: 'Close Share' }));
     fireEvent.click(screen.getByRole('button', { name: /Done — next task/i }));
     expect(onDone).toHaveBeenCalledTimes(1);
   });

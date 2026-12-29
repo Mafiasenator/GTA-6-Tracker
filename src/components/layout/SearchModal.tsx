@@ -4,13 +4,12 @@
  * ============================================================================
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, CheckSquare, Clock, Search, ShieldAlert, Trophy, X } from 'lucide-react';
+import { BookOpen, CheckSquare, Clock, Search, Trophy, X } from 'lucide-react';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
 import { CHALLENGES } from '../../data/challenges';
 import { PLATINUM_GUIDE, STORY_100_GUIDE } from '../../data/guides';
 import { DEFAULT_MAP_PINS, PIN_CATEGORY_META } from '../../data/mapPins';
 import { CategoryIcon } from '../map/categoryIcons';
-import { MISSABLE_ENTRIES } from '../../data/missables';
 import { TROPHIES } from '../../data/trophies';
 import type { NavSection } from '../../types';
 import { SearchIndex, type SearchDoc } from '../../utils/searchIndex';
@@ -24,7 +23,6 @@ const TROPHY_MAP = Object.fromEntries(TROPHIES.map((t) => [t.id, t]));
 const CHECKLIST_MAP = Object.fromEntries(CHECKLIST_ITEMS.map((c) => [c.id, c]));
 const ALL_GUIDES = [...STORY_100_GUIDE, ...PLATINUM_GUIDE];
 const GUIDE_MAP = Object.fromEntries(ALL_GUIDES.map((g) => [g.id, g]));
-const MISSABLE_MAP = Object.fromEntries(MISSABLE_ENTRIES.map((m) => [m.id, m]));
 const PIN_MAP = Object.fromEntries(DEFAULT_MAP_PINS.map((p) => [p.id, p]));
 
 const ALL_SEARCH_DOCS: SearchDoc[] = [
@@ -56,13 +54,6 @@ const ALL_SEARCH_DOCS: SearchDoc[] = [
     title: g.title,
     subtitle: g.summary,
     keywords: `${g.title} ${g.summary} ${g.steps.join(' ')} ${g.phaseLabel}`,
-  })),
-  ...MISSABLE_ENTRIES.map((m) => ({
-    id: m.id,
-    kind: 'missable' as const,
-    title: m.title,
-    subtitle: m.whatCanBeMissed,
-    keywords: `${m.title} ${m.whatCanBeMissed} ${m.howToPrevent}`,
   })),
   ...DEFAULT_MAP_PINS.map((p) => ({
     id: p.id,
@@ -152,7 +143,6 @@ export function SearchModal({
       trophies: hits.filter((d) => d.kind === 'trophy').map((d) => TROPHY_MAP[d.id]).filter(Boolean).slice(0, 6),
       checklist: hits.filter((d) => d.kind === 'checklist').map((d) => CHECKLIST_MAP[d.id]).filter(Boolean).slice(0, 6),
       guides: hits.filter((d) => d.kind === 'guide').map((d) => GUIDE_MAP[d.id]).filter(Boolean).slice(0, 4),
-      missables: hits.filter((d) => d.kind === 'missable').map((d) => MISSABLE_MAP[d.id]).filter(Boolean).slice(0, 3),
       pins: hits
         .filter((d) => d.kind === 'pin')
         .map((d) => PIN_MAP[d.id])
@@ -176,7 +166,6 @@ export function SearchModal({
           : results.trophies.length > 0 ||
             results.checklist.length > 0 ||
             results.guides.length > 0 ||
-            results.missables.length > 0 ||
             results.pins.length > 0);
 
   return (
@@ -203,7 +192,7 @@ export function SearchModal({
           />
           <ExplainInfoButton className="-mx-2" explanation={{
             title: 'Search everything',
-            meaning: 'One search for trophies, Story 100% tasks, map locations, guides and missable warnings. Results are grouped by type, best matches first. Hidden trophies and secret pins stay masked while Spoiler-Free is on.',
+            meaning: 'One search for trophies, Story 100% tasks, map locations, guides. Results are grouped by type, best matches first. Hidden trophies and secret pins stay masked while Spoiler-Free is on.',
             action: 'Type a word like “yoga” or “vault”, then tap a result to jump straight to it. Tap ✕ or outside to close.',
           }} />
           <button
@@ -225,7 +214,7 @@ export function SearchModal({
           ))}
           <ExplainInfoButton className="-mx-1" explanation={{
             title: 'Search type filters',
-            meaning: 'All searches everything: map pins, Story 100% tasks, trophies, guides and missable warnings. Pins, 100% tasks or Trophies narrows results to just that type.',
+            meaning: 'All searches everything: map pins, Story 100% tasks, trophies, guides. Pins, 100% tasks or Trophies narrows results to just that type.',
             action: 'Tap a type, then type your search. Tap All to see everything again.',
           }} />
         </div>
@@ -409,32 +398,6 @@ export function SearchModal({
             </div>
           )}
 
-          {results && kindFilter === 'all' && results.missables.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between px-2.5 pb-1.5">
-                <span className="text-[11px] font-semibold text-[var(--text-muted)]">Save Strategy</span>
-                <ExplainInfoButton className="-my-2" explanation={{ title: 'Save Strategy results', meaning: 'Things that can be missed forever if you pass a story point, and how to prevent it with manual saves.', action: 'Tap one to open the Guides tab and read the save plan before advancing the story.' }} />
-              </div>
-              <div className="space-y-1">
-                {results.missables.map((m) => (
-                  <button
-                    key={m.id}
-                    onClick={() => {
-                      onNavigate('guides');
-                      onClose();
-                    }}
-                    className="w-full flex items-center gap-3 min-h-11 rounded-2xl px-3 py-2.5 text-left hover:bg-[var(--hover-btn-bg)] transition"
-                  >
-                    <ShieldAlert className="h-4 w-4 text-rose-500 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium truncate">{m.title}</div>
-                      <div className="text-xs text-[var(--text-muted)] truncate">{m.whatCanBeMissed}</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

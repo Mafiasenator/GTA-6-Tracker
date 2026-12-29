@@ -288,32 +288,28 @@ describe('XSS sink audit', () => {
         if (re.test(text)) found.push(`${label} @ ${relative(root, join(root, file))}`);
       }
     }
-    // Exactly one known sink: the printable-checklist popup in
-    // SettingsView, audited below. Anything new must be reviewed + added
-    // here deliberately.
-    expect(found).toEqual(['document.write @ src/components/settings/SettingsView.tsx']);
+    // No known sinks: the printable-checklist popup (the former sole
+    // document.write sink in SettingsView) was merged out with Print.
+    // Anything new must be reviewed + added here deliberately.
+    expect(found).toEqual([]);
   });
 
-  it('the one document.write sink escapes interpolated data and nulls opener', () => {
+  it('no document.write / print sink anywhere in src', () => {
+    for (const [file, text] of srcText) {
+      expect(text, file).not.toMatch(/document\.write\s*\(/);
+      expect(text, file).not.toContain('handlePrintRemaining');
+      expect(text, file).not.toContain('Print PDF');
+    }
     const settings = read('src/components/settings/SettingsView.tsx');
-    expect(settings).toContain('const escapeHtml =');
-    expect(settings).toContain(".replace(/&/g, '&amp;')");
-    expect(settings).toContain(".replace(/</g, '&lt;')");
-    expect(settings).toContain('win.opener = null;');
-    // Every user/data-derived interpolation in the print HTML is escaped:
-    // names/grades go through escapeHtml, counts are numbers.
-    const printBlock = settings.slice(settings.indexOf('const handlePrintRemaining'), settings.indexOf('win.document.close()'));
-    expect(printBlock).toContain('escapeHtml(c.name)');
-    expect(printBlock).toContain('escapeHtml(t.name)');
-    expect(printBlock).toContain('escapeHtml(t.unlockExplanation)');
-    expect(printBlock).not.toMatch(/\$\{(?!escapeHtml|formatNumber|new Date|remaining|state\.|c\.officialOrder|c\.weightPercent|t\.grade)/);
+    expect(settings).not.toContain('const escapeHtml =');
+    expect(settings).not.toContain('win.opener');
   });
 
-  it('window.open is confined to the print popup with a blank URL', () => {
+  it('no window.open anywhere in src (print popup removed)', () => {
     const opens: string[] = [];
     for (const [file, text] of srcText) {
       for (const m of text.matchAll(/window\.open\(([^)]*)\)/g)) opens.push(`${file}: ${m[1].trim()}`);
     }
-    expect(opens).toEqual(["src/components/settings/SettingsView.tsx: '', '_blank', 'width=900,height=720'"]);
+    expect(opens).toEqual([]);
   });
 });

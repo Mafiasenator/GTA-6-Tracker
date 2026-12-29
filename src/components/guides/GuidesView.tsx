@@ -10,9 +10,7 @@ import {
   CheckSquare,
   ChevronRight,
   MessageSquareText,
-  Sparkles,
   Trophy,
-  TriangleAlert,
 } from 'lucide-react';
 import { CHECKLIST_MAP } from '../../data/checklist';
 import { COMMUNITY_DISCOVERIES, PLATINUM_GUIDE, STORY_100_GUIDE } from '../../data/guides';
@@ -89,7 +87,7 @@ export function GuidesView({
         />
         <ExplainInfoButton className="-mr-2 shrink-0" explanation={{
           title: 'Guide tabs',
-          meaning: 'Story 100% and Platinum are step-by-step walkthroughs for each goal. Community collects player discoveries and disputed facts. Saves is your manual-save and missables plan. Reference is quick cheat-sheet cards.',
+          meaning: 'Story 100% and Platinum show the phase order to play in; per-item steps live on each checklist/trophy detail. Community collects player discoveries. Saves is your manual-save and missables plan. Reference is quick cheat-sheet cards.',
           action: 'Tap a tab to switch lists. Start with the tab matching your Focus goal in Settings.',
         }} />
         </span>
@@ -165,7 +163,7 @@ export function GuidesView({
                         {section.phaseLabel}
                       </GlassBadge>
                       <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
-                        {section.steps.length} steps
+                        Phase order
                       </span>
                     </div>
                     <h3 className="text-[16px] font-bold tracking-tight flex items-start justify-between gap-2 leading-snug">
@@ -191,8 +189,8 @@ export function GuidesView({
                     </button>
                     <ExplainInfoButton explanation={{
                       title: section.title,
-                      meaning: `${section.phaseLabel} chapter, with ${section.steps.length} steps. ${section.summary} The bookmark icon ${bookmarked ? 'means it is saved — tap to unsave' : 'saves it to your Saved list'}.`,
-                      action: 'Tap the chapter to open the full steps, warnings and tips. Tap the bookmark to save or unsave it.',
+                      meaning: `${section.phaseLabel} phase. ${section.summary} The bookmark icon ${bookmarked ? 'means it is saved — tap to unsave' : 'saves it to your Saved list'}.`,
+                      action: 'Tap the phase for its linked checklist and trophy items; per-item steps are on those details. Tap the bookmark to save or unsave it.',
                     }} />
                   </div>
                 </div>
@@ -243,8 +241,8 @@ export function GuidesView({
             <span className="inline-flex items-center gap-1">
               <ExplainInfoButton explanation={{
                 title: 'Guide reader',
-                meaning: `Full chapter: ${activeGuide.phaseLabel}, ${activeGuide.steps.length} numbered steps, plus warnings, tips, linked checklist and trophy items, and sources.`,
-                action: 'Follow the steps in order. The bookmark icon saves this chapter to your Saved list; swipe down or tap outside to close.',
+                meaning: `Phase: ${activeGuide.phaseLabel}. Guides keep the phase order only — per-item steps live on each checklist/trophy detail.`,
+                action: 'Tap a linked item below for its steps. The bookmark icon saves this phase to your Saved list.',
               }} />
               <button
                 type="button"
@@ -269,58 +267,9 @@ export function GuidesView({
           <div className="space-y-4 text-xs">
             <Explainable className="block w-full text-sm text-[var(--text-secondary)] leading-relaxed" explanation={{
               title: 'Chapter summary',
-              meaning: 'The short version of what this chapter covers and why it matters, before the detailed steps.',
-              action: 'Read this first, then work through the numbered steps below in order.',
+              meaning: 'What this phase covers and why it matters, in play order.',
+              action: 'Play phases in order; open linked items for their per-item steps.',
             }}>{activeGuide.summary}</Explainable>
-
-            {activeGuide.warnings && activeGuide.warnings.length > 0 && (
-              <div className="rounded-2xl border border-rose-500/25 bg-rose-500/10 p-3.5 space-y-1.5">
-                {activeGuide.warnings.map((w, i) => (
-                  <Explainable key={i} className="flex w-full items-start gap-2 text-rose-800 dark:text-rose-200 leading-relaxed" explanation={{
-                    title: 'Warning',
-                    meaning: 'Something in this chapter can be missed forever or lock you out of 100% or a trophy if done in the wrong order.',
-                    action: 'Read the warning before playing this part, and make a manual save first if it suggests one.',
-                  }}>
-                    <TriangleAlert className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>{w}</span>
-                  </Explainable>
-                ))}
-              </div>
-            )}
-
-            <div className="flex items-center gap-1">
-              <span className="text-xs font-semibold">Steps</span>
-              <ExplainInfoButton className="-my-2" explanation={{
-                title: 'Numbered steps',
-                meaning: 'The exact order to do things in this chapter. Order matters where something can be missed.',
-                action: 'Do step 1, then 2, and so on. Tick linked items below as you finish them.',
-              }} />
-            </div>
-            <ol className="space-y-2.5 text-[13px] text-[var(--text-primary)] leading-relaxed">
-              {activeGuide.steps.map((st, idx) => (
-                <li key={idx} className="flex items-start gap-3">
-                  <span className="flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft-primary)] text-[var(--accent-primary-ink)] text-[11px] font-bold tabular-nums mt-0.5">
-                    {idx + 1}
-                  </span>
-                  <span>{st}</span>
-                </li>
-              ))}
-            </ol>
-
-            {activeGuide.tips && activeGuide.tips.length > 0 && (
-              <Explainable className="glass-well block w-full rounded-2xl p-3.5 space-y-1.5" explanation={{
-                title: 'Tips',
-                meaning: 'Optional shortcuts and quality-of-life advice for this chapter — helpful, but not required for 100% or trophies.',
-                action: 'Use any tip that saves you time; skipping them costs nothing.',
-              }}>
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-secondary-ink)]">
-                  <Sparkles className="h-3.5 w-3.5" /> Tips
-                </div>
-                {activeGuide.tips.map((tip, i) => (
-                  <p key={i} className="text-[var(--text-secondary)] leading-relaxed">• {tip}</p>
-                ))}
-              </Explainable>
-            )}
 
             {((activeGuide.relatedChecklistIds && activeGuide.relatedChecklistIds.length > 0) ||
               (activeGuide.relatedTrophyIds && activeGuide.relatedTrophyIds.length > 0)) && (

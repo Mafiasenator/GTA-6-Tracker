@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.10.0 — 2026-12-29
+- Merged/removed redundant functionality (progress/state untouched): Home now has one “Do this next” card (Almost There as a strip) and one Pacing card (daily goal + Deadline Plan once + Coach burnout); removed Today in Leonida, Up Next, Recommended Next, duplicate progress rings, Recent Activity and the money tracker card; Save Strategy is a one-line link to Guides → Saves. Missables now live only in the Fast banner, Guides → Saves and row badges. Search is global + Map only; filter chips are inline only (sheets keep category/region/sort). Settings has one Backups card (Print PDF and Settings Undo removed; Map progress-backup export removed, pin export kept). One share sheet (progress card or session recap) from Home and Fast. Fast avoidance is Skip + Shuffle + Exclusions + one “Not today”; voice check-off removed; Undo is Fast-bottom + toast. Journal is photos/free notes only. Guides keep phase order; per-item steps stay on checklist/trophy details.
+
 ## 1.9.2 — 2026-12-28
 - Challenges: removed the separate foldable card. The 80-challenges dropdown now expands inside the existing “Challenges Completed” card in the 100% checklist; Home/search jumps open that card expanded.
 

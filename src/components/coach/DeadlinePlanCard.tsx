@@ -3,7 +3,7 @@ import type { TrackerState } from '../../types';
 import type { TrackerAnalytics } from '../../utils/progress';
 import type { FastTaskEntry } from '../../utils/fastQueue';
 import type { DeadlinePlan } from '../../utils/deadlinePlan';
-import { chapterPace, computeDeadlinePlan, todayStatus } from '../../utils/deadlinePlan';
+import { computeDeadlinePlan, todayStatus } from '../../utils/deadlinePlan';
 import type { FastChunk } from '../../utils/fastScheduler';
 import { Explainable } from '../common/Explain';
 import { GlassCard } from '../ui/LiquidGlass';
@@ -17,7 +17,8 @@ interface Props {
   /** Today's mixed list (first chunks of the daily quota). */
   dayList?: FastChunk[];
   compact?: boolean;
-  variant?: 'card' | 'pace';
+  /** Rendered inside the single pacing card: no own card shell. */
+  embedded?: boolean;
 }
 
 function fmtDate(iso: string): string {
@@ -34,32 +35,18 @@ function fmtDate(iso: string): string {
   });
 }
 
-export function DeadlinePlanCard({ plan: planProp, computeFrom, chunksDoneToday = 0, gainToday = 0, dayList = [], compact = false, variant = 'card' }: Props) {
+export function DeadlinePlanCard({ plan: planProp, computeFrom, chunksDoneToday = 0, gainToday = 0, dayList = [], compact = false, embedded = false }: Props) {
   const plan = planProp ?? (computeFrom
     ? computeDeadlinePlan(computeFrom.state, computeFrom.analytics, computeFrom.tasks, 'balanced')
     : null);
   if (!plan?.enabled) return null;
-  if (variant === 'pace') {
-    // Plan alone is enough for a pace line (chapter defaults to 1 when the
-    // caller did not supply live state via computeFrom).
-    const pace = chapterPace(computeFrom?.state.settings.currentChapter ?? 1, plan);
-    if (!pace.length) return null;
-    return (
-      <Explainable className="mt-2 block w-full text-xs text-[var(--text-muted)]" explanation={{
-        title: 'Chapter pace for your deadline',
-        meaning: `To hit ${plan.deadlineDate} in ${plan.daysLeft} days, aim to finish: ${pace.map((c) => `${c.chapter === 6 ? 'Post-game cleanup' : `Chapter ${c.chapter}`} by ${c.byDate}`).join(', ')}. It recalculates when you change the date or chapter.`,
-        action: 'If a chapter slips, extend the date in Settings or raise hours per day — daily targets adjust instantly.',
-      }}>
-        🎯 Pace: {pace.map((c) => `${c.chapter === 6 ? 'Post' : `Ch ${c.chapter}`} by ${c.byDate.slice(5)}`).join(' · ')}
-      </Explainable>
-    );
-  }
   const today = todayStatus(plan, chunksDoneToday, gainToday);
   const quotaPct = plan.chunksPerDay
     ? Math.min(100, Math.round((chunksDoneToday / plan.chunksPerDay) * 100))
     : 100;
+  const Shell = embedded ? 'div' : GlassCard;
   return (
-    <GlassCard className="p-4 space-y-3 ring-1 ring-[var(--accent-primary)]/35">
+    <Shell className={embedded ? 'space-y-3' : 'p-4 space-y-3 ring-1 ring-[var(--accent-primary)]/35'}>
       <Explainable className="block w-full" explanation={{
         title: 'Deadline Plan',
         meaning: `Platinum + 100% by ${fmtDate(plan.deadlineDate)}, playing about ${plan.hoursPerDay} hours a day. ${plan.daysLeft} playing day${plan.daysLeft === 1 ? '' : 's'} left. Daily target: ${plan.chunksPerDay} chunks (+${plan.percentPerDay.toFixed(2)}%), about ${plan.trophiesPerDay} trophies a day. It recalculates from your real progress — fall behind and tomorrow's target rises, get ahead and it drops. Phase now: ${plan.phaseLabel}. Map pins left: ${plan.remainingPins.toLocaleString()} (${plan.pinsPerDay.toLocaleString()}/day would clear every pin; not every pin is needed for Platinum or 100%).`,
@@ -149,6 +136,6 @@ export function DeadlinePlanCard({ plan: planProp, computeFrom, chunksDoneToday 
           </span>
         </Explainable>
       )}
-    </GlassCard>
+    </Shell>
   );
 }

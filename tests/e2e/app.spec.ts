@@ -169,7 +169,7 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
     await page.goto('/');
-    await expect(page.getByLabel('Platinum focus', { exact: true })).toContainText(/trophies left/);
+    await expect(page.locator('section[aria-label="Do this next"]')).toContainText(/Platinum focus · [\d.]+% · \d+ trophies left/);
     await page.goto('/?tab=fast');
     await expect(page.getByText(/Platinum focus ·/i)).toBeVisible();
     await expect(page.getByText(/Feeds a locked trophy/i)).toBeVisible();
@@ -184,32 +184,32 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     await expect(page.getByRole('switch', { name: 'Platinum Trophy focus' })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('switch', { name: 'Platinum Trophy focus' }).click();
     await page.goto('/');
-    await expect(page.getByLabel('Platinum focus', { exact: true })).toHaveCount(0);
+    await expect(page.locator('section[aria-label="Do this next"]')).not.toContainText(/Platinum focus ·/);
   });
 
-  test('Coach engine: card on Home/Fast, toggle in Settings', async ({ page }) => {
+  test('Coach engine: pacing on Home only, toggle in Settings', async ({ page }) => {
     await prepareGuest(page, 'dark');
-    await expect(page.getByLabel('Coach', { exact: true })).toContainText(/100% progress/);
-    await expect(page.getByLabel('Coach', { exact: true })).toContainText(/Burnout risk/);
+    await expect(page.locator('section[aria-label="Pacing"]')).toContainText(/Daily goal/);
+    await expect(page.locator('section[aria-label="Coach"]')).toContainText(/Burnout risk/);
     await page.goto('/?tab=fast');
-    await expect(page.getByLabel('Coach', { exact: true })).toContainText(/trophies left/);
+    await expect(page.locator('section[aria-label="Coach"]')).toHaveCount(0);
     await page.goto('/?tab=settings');
     const toggle = page.getByRole('switch', { name: 'Coach engine' });
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await toggle.click();
     await page.goto('/');
-    await expect(page.getByLabel('Coach', { exact: true })).toHaveCount(0);
+    await expect(page.locator('section[aria-label="Coach"]')).toHaveCount(0);
   });
 
-  test('Tap-to-explain, What do I do now, daily goal, undo toast', async ({ page }) => {
+  test('Tap-to-explain, Do this next, daily goal, undo toast', async ({ page }) => {
     await prepareGuest(page, 'dark');
-    await expect(page.getByRole('button', { name: 'What do I do now?', exact: true })).toBeVisible();
+    await expect(page.locator('section[aria-label="Do this next"]')).toBeVisible();
     await expect(page.getByRole('button', { name: /Explain Daily goal/i })).toBeVisible();
-    await page.getByRole('button', { name: 'What do I do now?', exact: true }).click();
+    await page.getByRole('button', { name: /Start chunk/i }).click();
     await expect(page.getByText(/DO THIS NEXT/i)).toBeVisible();
     // Plain labels
     await expect(page.getByText('After this session')).toBeVisible();
-    await expect(page.getByText('Burnout risk')).toBeVisible();
+    await expect(page.getByText('Burnout meter')).toBeVisible();
     // Tap Session card -> explanation sheet
     await page.getByRole('button', { name: /Explain This session/i }).click();
     const sheet = page.getByRole('dialog', { name: /Explain: This session/i });
@@ -292,6 +292,6 @@ test.describe('Critical Mobile Journeys (E2E)', () => {
     expect(og).toContain('14,159');
     await page.goto('/?tab=settings');
     await expect(page.getByText(/What's new/)).toBeVisible();
-    await expect(page.getByText(/v1.9.3/).first()).toBeVisible();
+    await expect(page.getByText(/v1.10.0/).first()).toBeVisible();
   });
 });

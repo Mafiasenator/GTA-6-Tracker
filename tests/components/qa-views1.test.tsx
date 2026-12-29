@@ -12,6 +12,7 @@ import { DRONE_VANS, SHOOTING_COURSES, WAINK_CATEGORIES } from '../../src/data/c
 import { MANUAL_SAVE_PLAN } from '../../src/data/missables';
 import { TROPHIES } from '../../src/data/trophies';
 import type { TrackerState } from '../../src/types';
+import { MISSABLE_META } from '../../src/utils/format';
 import { characterTag } from '../../src/utils/playPlus';
 import { computeAnalytics } from '../../src/utils/progress';
 import { createInitialState } from '../../src/utils/storage';
@@ -101,7 +102,7 @@ afterEach(() => {
 });
 
 describe('DashboardView — empty state & navigation', () => {
-  it('renders hero, next chunk, daily goal, today, rings, chapter, saves, breakdown, recommended, empty history/journal', async () => {
+  it('renders hero, one Do-this-next, Pacing (daily/deadline/coach), chapter, save link, breakdown, empty journal; merged-away sections absent', async () => {
     const st = createInitialState();
     const props = dashboardProps(st);
     render(<DashboardView {...props} />);
@@ -112,26 +113,34 @@ describe('DashboardView — empty state & navigation', () => {
     expect(screen.getByText(/54 remaining/)).toBeInTheDocument();
     expect(screen.getByText(/3 ticks to go today/)).toBeInTheDocument();
     expect(screen.getByText(/Tick 3 things to start a streak/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Completion and next chunk')).toBeInTheDocument();
-    expect(screen.getByLabelText('Today in Leonida')).toBeInTheDocument();
-    expect(screen.getByText('Daily challenge')).toBeInTheDocument();
-    expect(screen.getByText('Money fenced')).toBeInTheDocument();
-    expect(screen.getByText('Lucia / Jason')).toBeInTheDocument();
-    expect(screen.getByText('Up Next · Best Value')).toBeInTheDocument();
-    expect(screen.getByText('Almost There')).toBeInTheDocument();
-    expect(screen.getByText('Platinum Hunt')).toBeInTheDocument();
-    expect(screen.getByText('Overall Index')).toBeInTheDocument();
+    // Exactly one Do-this-next pick (Fast/platinum/deadline/coach feed it).
+    expect(screen.getAllByLabelText('Do this next')).toHaveLength(1);
+    expect(within(screen.getByLabelText('Do this next')).getByRole('button', { name: /Start chunk/ })).toBeInTheDocument();
+    // One Pacing card holds daily goal + Deadline Plan + Coach.
+    const pacing = screen.getByLabelText('Pacing');
+    expect(within(pacing).getByText('Daily goal')).toBeInTheDocument();
+    // Merged away: Today/daily-challenge/money, Up Next, Recommended,
+    // rings/Overall Index, Platinum Hunt, Recent history.
+    for (const gone of [
+      'Today in Leonida', 'Daily challenge', 'Money fenced', 'Lucia / Jason',
+      'Up Next · Best Value', 'Recommended Next', 'Overall Index',
+      'Platinum Hunt', 'Completion and next chunk',
+    ]) {
+      expect(screen.queryByText(gone)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(gone)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText(/No progress logged yet/)).not.toBeInTheDocument();
     expect(screen.getAllByText('Current Chapter').length).toBeGreaterThan(0);
-    expect(screen.getByText('Save Strategy')).toBeInTheDocument();
-    expect(screen.getAllByText(`0 / ${MANUAL_SAVE_PLAN.length}`).length).toBeGreaterThan(0);
+    // Save Strategy is a one-line link into Guides, not slot cards.
+    const saveLink = screen.getByRole('button', { name: 'Save Strategy in Guides' });
+    expect(within(saveLink).getByText('Save Strategy')).toBeInTheDocument();
+    expect(within(saveLink).getByText(new RegExp(`0 / ${MANUAL_SAVE_PLAN.length} manual saves`))).toBeInTheDocument();
     expect(screen.getByText('Trophy Breakdown')).toBeInTheDocument();
     expect(screen.getByText(/hidden/)).toBeInTheDocument();
-    expect(screen.getByText('Recommended Next')).toBeInTheDocument();
-    expect(screen.getByText(/No progress logged yet/)).toBeInTheDocument();
     expect(screen.getByText(/No journal entries yet/)).toBeInTheDocument();
-    // Deadline Plan + Coach are lazy; both default on.
-    expect((await screen.findAllByText(/Deadline Plan/, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
-    expect(await screen.findByLabelText('Coach')).toBeInTheDocument();
+    // Deadline Plan + Coach are lazy, embedded in Pacing; both default on.
+    expect((await within(pacing).findAllByText(/Deadline Plan/, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
+    expect(await within(pacing).findByLabelText('Coach')).toBeInTheDocument();
     // No platinum-focus section in completion focus, no backup reminder when not local-only.
     expect(screen.queryByLabelText('Platinum focus')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Backup reminder')).not.toBeInTheDocument();
@@ -143,16 +152,16 @@ describe('DashboardView — empty state & navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continue 100%/ }));
     fireEvent.click(screen.getByRole('button', { name: /Open Map/ }));
     fireEvent.click(screen.getAllByRole('button', { name: /^Fast$/ })[0]);
-    fireEvent.click(screen.getAllByRole('button', { name: /What do I do now/ })[0]);
     fireEvent.click(screen.getByRole('button', { name: /Start chunk/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Fast Coach/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Open Checklist/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Open Trophies/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'View All' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Story 100%/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Trophies/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Strategy in Guides' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Challenges progress' }));
     const calls = props.onNavigate.mock.calls.map((c: unknown[]) => c[0]);
     expect(calls).toEqual([
-      'checklist', 'map', 'fast', 'fast', 'fast', 'fast', 'checklist', 'trophies', 'guides',
+      'checklist', 'map', 'fast', 'fast', 'checklist', 'trophies', 'guides',
     ]);
+    expect(props.onJumpToChecklist).toHaveBeenCalledWith('challenges');
   });
 
   it('chapter select and roadmap steps call onChangeChapter; current step is aria-current', () => {
@@ -171,13 +180,15 @@ describe('DashboardView — empty state & navigation', () => {
     expect(props.onChangeChapter).toHaveBeenLastCalledWith(6);
   });
 
-  it('save-slot cards navigate to guides and reflect created saves', () => {
+  it('Save Strategy one-line link reflects created saves and navigates to guides (no slot cards)', () => {
     const st = createInitialState();
     st.settings.manualSavesCreated = [MANUAL_SAVE_PLAN[0].slotRange];
     const props = dashboardProps(st);
     render(<DashboardView {...props} />);
-    expect(screen.getByText(`1 / ${MANUAL_SAVE_PLAN.length}`)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(MANUAL_SAVE_PLAN[1].label) }));
+    const link = screen.getByRole('button', { name: 'Save Strategy in Guides' });
+    expect(within(link).getByText(new RegExp(`1 / ${MANUAL_SAVE_PLAN.length} manual saves · full plan in Guides`))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: new RegExp(MANUAL_SAVE_PLAN[1].label) })).not.toBeInTheDocument();
+    fireEvent.click(link);
     expect(props.onNavigate).toHaveBeenCalledWith('guides');
   });
 
@@ -213,10 +224,8 @@ describe('DashboardView — empty state & navigation', () => {
 });
 
 describe('DashboardView — partial / complete / focus / deadline variants', () => {
-  it('partial: history capped at 6, almost-there + finish-it hunt jump, recommended cards jump', () => {
+  it('partial: no Recent history or Recommended; almost-there trophy chip jumps', () => {
     const st = createInitialState();
-    const huntItem = CHECKLIST_ITEMS.find((i) => i.requiredCount > 2)!;
-    st.checklist[huntItem.id].current = huntItem.requiredCount - 1;
     const nearTrophy = TROPHIES.find((t) => (t.targetCount ?? 0) > 2 && t.id !== 'vice-got-a-price')!;
     st.trophies[nearTrophy.id].currentCount = (nearTrophy.targetCount ?? 2) - 1;
     st.trophies[nearTrophy.id].status = 'in_progress';
@@ -229,30 +238,18 @@ describe('DashboardView — partial / complete / focus / deadline variants', () 
     }));
     const props = dashboardProps(st);
     render(<DashboardView {...props} />);
-    expect(screen.getByText('History entry 0')).toBeInTheDocument();
-    expect(screen.getByText('History entry 5')).toBeInTheDocument();
-    expect(screen.queryByText('History entry 6')).not.toBeInTheDocument();
-    expect(screen.getByText('Close to Unlocking')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`${nearTrophy.name}.*1 left`) }));
+    // Recent/history and Recommended are merged away, even with history data.
+    expect(screen.queryByText('History entry 0')).not.toBeInTheDocument();
+    expect(screen.queryByText('Recommended Next')).not.toBeInTheDocument();
+    expect(screen.queryByText('Close to Unlocking')).not.toBeInTheDocument();
+    // Almost-there chips live inside the one Do-this-next card.
+    const next = screen.getByLabelText('Do this next');
+    expect(within(next).getByText('Almost there')).toBeInTheDocument();
+    fireEvent.click(within(next).getByRole('button', { name: new RegExp(`${nearTrophy.name}.*1 left`) }));
     expect(props.onJumpToTrophy).toHaveBeenCalledWith(nearTrophy.id);
-    const hunt = screen.queryByRole('button', { name: new RegExp(`${huntItem.name}.*Only 1 left`) });
-    if (hunt) {
-      fireEvent.click(hunt);
-      expect(props.onJumpToChecklist).toHaveBeenCalledWith(huntItem.id);
-    }
-    // Recommended checklist / trophy cards.
-    const analytics = computeAnalytics(st);
-    if (analytics.recommendedChecklist) {
-      fireEvent.click(screen.getAllByRole('button', { name: new RegExp(analytics.recommendedChecklist.name) }).at(-1)!);
-      expect(props.onJumpToChecklist).toHaveBeenCalledWith(analytics.recommendedChecklist.id);
-    }
-    if (analytics.recommendedTrophy) {
-      fireEvent.click(screen.getAllByRole('button', { name: new RegExp(analytics.recommendedTrophy.name) }).at(-1)!);
-      expect(props.onJumpToTrophy).toHaveBeenCalledWith(analytics.recommendedTrophy.id);
-    }
   });
 
-  it('spoiler-free masks a hidden recommended trophy; spoilerFree off reveals it', () => {
+  it('no Recommended section surfaces a hidden trophy, spoiler-free or not', () => {
     const st = createInitialState();
     // Unlock everything except one hidden trophy so it becomes the recommendation.
     const hidden = TROPHIES.find((t) => t.hidden && t.id !== 'vice-got-a-price')!;
@@ -263,36 +260,42 @@ describe('DashboardView — partial / complete / focus / deadline variants', () 
       }
     }
     const { rerender } = render(<DashboardView {...dashboardProps(st)} />);
-    expect(screen.getByText('Hidden trophy — open to reveal details.')).toBeInTheDocument();
+    expect(screen.queryByText('Recommended Next')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hidden trophy — open to reveal details.')).not.toBeInTheDocument();
     st.settings.spoilerFree = false;
     rerender(<DashboardView {...dashboardProps(st)} />);
+    expect(screen.queryByText('Recommended Next')).not.toBeInTheDocument();
     expect(screen.queryByText('Hidden trophy — open to reveal details.')).not.toBeInTheDocument();
   });
 
-  it('complete: queue clear, everything completed, platinum earned, no next-best card', async () => {
+  it('complete: queue clear in Do-this-next, platinum earned, no Up Next / Mark Done', async () => {
     const st = completeState();
     render(<DashboardView {...dashboardProps(st)} />);
     expect(screen.getAllByText('100.0%').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Do this next')).toHaveLength(1);
     expect(screen.getByText('Queue clear — nice work!')).toBeInTheDocument();
-    expect(screen.getByText('Everything Completed')).toBeInTheDocument();
+    expect(screen.queryByText('Everything Completed')).not.toBeInTheDocument();
     expect(screen.getByText('Platinum earned')).toBeInTheDocument();
-    expect(screen.getAllByText('Platinum Earned').length).toBeGreaterThan(0);
     expect(screen.queryByText('Up Next · Best Value')).not.toBeInTheDocument();
+    expect(screen.queryByText('Recommended Next')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Mark Done/ })).not.toBeInTheDocument();
-    expect(screen.getAllByText(`${MANUAL_SAVE_PLAN.length} / ${MANUAL_SAVE_PLAN.length}`).length).toBeGreaterThan(0);
+    expect(within(screen.getByRole('button', { name: 'Save Strategy in Guides' }))
+      .getByText(new RegExp(`${MANUAL_SAVE_PLAN.length} / ${MANUAL_SAVE_PLAN.length} manual saves`))).toBeInTheDocument();
   });
 
-  it('platinum focus section shows percent/remaining/missables and navigates', () => {
+  it('platinum focus is a line inside Do-this-next, not its own section', () => {
     const st = createInitialState();
     st.settings.focusMode = 'platinum';
     const props = dashboardProps(st);
     render(<DashboardView {...props} />);
-    const section = screen.getByLabelText('Platinum focus');
-    expect(within(section).getByText(/trophies left/)).toBeInTheDocument();
-    expect(within(section).getByText(/missable-risk trophies remaining/)).toBeInTheDocument();
-    fireEvent.click(within(section).getByRole('button', { name: 'Trophy roadmap' }));
-    fireEvent.click(within(section).getByRole('button', { name: 'Next trophy chunk' }));
-    expect(props.onNavigate.mock.calls.map((c: unknown[]) => c[0])).toEqual(['trophies', 'fast']);
+    expect(screen.queryByLabelText('Platinum focus')).not.toBeInTheDocument();
+    const next = screen.getByLabelText('Do this next');
+    expect(within(next).getByText(/Platinum focus · .*% · \d+ trophies left/)).toBeInTheDocument();
+    expect(screen.queryByText(/missable-risk trophies remaining/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Trophy roadmap' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next trophy chunk' })).not.toBeInTheDocument();
+    fireEvent.click(within(next).getByRole('button', { name: /Start chunk/ }));
+    expect(props.onNavigate.mock.calls.map((c: unknown[]) => c[0])).toEqual(['fast']);
   });
 
   it('deadline off + coach off: no deadline card, no coach card (after lazy flush)', async () => {
@@ -302,57 +305,52 @@ describe('DashboardView — partial / complete / focus / deadline variants', () 
     render(<DashboardView {...dashboardProps(st)} />);
     await act(async () => { await Promise.resolve(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-    expect(screen.queryByText(/Deadline Plan ·/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Coach')).not.toBeInTheDocument();
+    const pacing = screen.getByLabelText('Pacing');
+    expect(within(pacing).getByText('Daily goal')).toBeInTheDocument();
+    expect(within(pacing).queryByText(/Deadline Plan ·/)).not.toBeInTheDocument();
+    expect(within(pacing).queryByLabelText('Coach')).not.toBeInTheDocument();
   });
 
-  it('next-best: Next cycles suggestion, Mark Done / Details / Map act on the shown item', () => {
+  it('Do-this-next: one chunk pick with gain/region; Start chunk opens Fast; no Next/Mark Done/Details/Map', () => {
     const props = dashboardProps(createInitialState());
     render(<DashboardView {...props} />);
-    const heading = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).find((n) => CHECKLIST_ITEMS.some((i) => i.name === n));
-    const first = heading();
-    fireEvent.click(screen.getByRole('button', { name: 'Show next suggestion' }));
-    const second = heading();
-    expect(second).not.toBe(first);
-    const item = CHECKLIST_ITEMS.find((i) => i.name === second)!;
-    fireEvent.click(screen.getByRole('button', { name: /Mark Done/ }));
-    expect(props.onToggleChecklistComplete).toHaveBeenCalledWith(item.id);
-    fireEvent.click(screen.getByRole('button', { name: /Details/ }));
-    expect(props.onJumpToChecklist).toHaveBeenCalledWith(item.id);
-    const mapBtn = screen.queryByRole('button', { name: /^Map$/ });
-    if (mapBtn) {
-      fireEvent.click(mapBtn);
-      expect(props.onShowOnMap).toHaveBeenCalledTimes(1);
-      expect(typeof props.onShowOnMap.mock.calls[0][0]).toBe('string');
-    }
+    expect(screen.getAllByLabelText('Do this next')).toHaveLength(1);
+    const next = screen.getByLabelText('Do this next');
+    expect(within(next).getByText(/\+\d+\.\d+% · /)).toBeInTheDocument();
+    expect(within(next).queryByRole('button', { name: 'Show next suggestion' })).not.toBeInTheDocument();
+    expect(within(next).queryByRole('button', { name: /Mark Done/ })).not.toBeInTheDocument();
+    expect(within(next).queryByRole('button', { name: /Details/ })).not.toBeInTheDocument();
+    expect(within(next).queryByRole('button', { name: /^Map$/ })).not.toBeInTheDocument();
+    fireEvent.click(within(next).getByRole('button', { name: /Start chunk/ }));
+    expect(props.onNavigate).toHaveBeenCalledWith('fast');
+    expect(props.onToggleChecklistComplete).not.toHaveBeenCalled();
   });
 
-  it('next-best without optional callbacks hides Mark Done and Map', () => {
+  it('Do-this-next without optional callbacks still offers Start chunk only', () => {
     const props = dashboardProps(createInitialState(), {
       onToggleChecklistComplete: undefined,
       onShowOnMap: undefined,
       onNotify: undefined,
     });
     render(<DashboardView {...props} />);
-    expect(screen.queryByRole('button', { name: /Mark Done/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Map$/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Details/ })).toBeInTheDocument();
+    const next = screen.getByLabelText('Do this next');
+    expect(within(next).queryByRole('button', { name: /Mark Done/ })).not.toBeInTheDocument();
+    expect(within(next).queryByRole('button', { name: /^Map$/ })).not.toBeInTheDocument();
+    expect(within(next).queryByRole('button', { name: /Details/ })).not.toBeInTheDocument();
+    expect(within(next).getByRole('button', { name: /Start chunk/ })).toBeInTheDocument();
   });
 
-  it('tracker-pick in Today jumps to checklist when present', () => {
+  it('no Today card / daily challenge / tracker pick; Pacing carries the daily goal', () => {
     const props = dashboardProps(createInitialState());
     render(<DashboardView {...props} />);
-    const pick = screen.queryByRole('button', { name: /Tracker pick:/ });
-    if (pick) {
-      fireEvent.click(pick);
-      expect(props.onJumpToChecklist).toHaveBeenCalledTimes(1);
-    } else {
-      expect(screen.getByText('Daily challenge')).toBeInTheDocument();
-    }
+    expect(screen.queryByLabelText('Today in Leonida')).not.toBeInTheDocument();
+    expect(screen.queryByText('Daily challenge')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tracker pick:/ })).not.toBeInTheDocument();
+    expect(within(screen.getByLabelText('Pacing')).getByText('Daily goal')).toBeInTheDocument();
   });
 });
 
-describe('DashboardView — backup reminder & share card', () => {
+describe('DashboardView — backup reminder & ShareSheet', () => {
   const withProgress = () => {
     const st = createInitialState();
     st.checklist[CHECKLIST_ITEMS[0].id].current = 1;
@@ -398,7 +396,7 @@ describe('DashboardView — backup reminder & share card', () => {
     expect(screen.queryByLabelText('Backup reminder')).not.toBeInTheDocument();
   });
 
-  it('share success (canvas + download mocked as browser APIs) notifies success and re-enables', async () => {
+  it('Share button opens ShareSheet; Share progress card success notifies and re-enables', async () => {
     const gradient = { addColorStop: vi.fn() };
     const ctx = new Proxy({}, {
       get: (_t, p) => {
@@ -416,43 +414,52 @@ describe('DashboardView — backup reminder & share card', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     const props = dashboardProps(createInitialState(), { handleName: '@tester' });
     render(<DashboardView {...props} />);
+    // Sheet is closed until the hero Share button opens it.
+    expect(screen.queryByRole('dialog', { name: 'Share' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Share progress card$/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Share$/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Share' });
+    expect(within(sheet).getByRole('button', { name: /^Share session recap$/ })).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Share progress card$/ }));
     await waitFor(() => expect(props.onNotify).toHaveBeenCalled());
     expect(props.onNotify).toHaveBeenCalledWith(
       'Progress card ready', expect.any(String), 'success',
     );
-    expect(screen.getByRole('button', { name: /^Share$/ })).toBeEnabled();
+    expect(within(sheet).getByRole('button', { name: /^Share progress card$/ })).toBeEnabled();
+    expect(within(sheet).getByText(/Progress card ready/)).toBeInTheDocument();
   });
 
-  // BUG: shareOrDownloadProgressCard returns 'failed' (truthy string) when the
-  // canvas blob cannot be created, but DashboardView treats the result as a
-  // boolean (`ok ? success : warning`), so a failed share reports success.
-  it('share failure notifies warning, not success', async () => {
+  it('ShareSheet progress-card failure notifies warning, not success', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const props = dashboardProps(createInitialState());
     render(<DashboardView {...props} />);
     fireEvent.click(screen.getByRole('button', { name: /^Share$/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Share' });
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Share progress card$/ }));
     await waitFor(() => expect(props.onNotify).toHaveBeenCalled());
     expect(props.onNotify).toHaveBeenCalledWith(
       'Could not create card', expect.any(String), 'warning',
     );
+    expect(within(sheet).getByText(/Could not create card/)).toBeInTheDocument();
   });
 
-  // BUG (a11y/HTML validity): the Daily challenge Explainable renders a
-  // <button> wrapping the "Tracker pick" <button> — nested interactive elements.
   it('no nested buttons anywhere on the dashboard', () => {
     const { container } = render(<DashboardView {...dashboardProps(createInitialState())} />);
     expect(container.querySelectorAll('button button')).toHaveLength(0);
   });
 });
 
-describe('ChecklistView — list, search, chips', () => {
+describe('ChecklistView — list & chips (no local search, no missable chip)', () => {
   it('empty state renders every requirement card with group headers and summary', () => {
     render(<ChecklistView {...checklistProps(createInitialState())} />);
     expect(openDetailButtons()).toHaveLength(CHECKLIST_ITEMS.length);
     expect(screen.getByText(`0 / ${CHECKLIST_ITEMS.length} complete`)).toBeInTheDocument();
     expect(screen.getByText(/Story & Tasks 77%/)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(`Search ${CHECKLIST_ITEMS.length} requirements…`)).toBeInTheDocument();
+    // Local search is gone (global search only); Filters + chips remain.
+    expect(screen.queryByPlaceholderText(/Search .* requirements/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Filter Story 100% checklist')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Filters ?\d*$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Missable' })).not.toBeInTheDocument();
   });
 
   it('complete state summary and Done chip shows all, Remaining shows empty state', () => {
@@ -466,29 +473,27 @@ describe('ChecklistView — list, search, chips', () => {
     expect(openDetailButtons()).toHaveLength(CHECKLIST_ITEMS.length);
   });
 
-  it('search narrows to a named item, no-match empties, Reset chip restores', () => {
+  it('no local search; empty filter result resets to all cards', () => {
     render(<ChecklistView {...checklistProps(createInitialState())} />);
-    const target = CHECKLIST_ITEMS[3];
-    const input = screen.getByLabelText('Filter Story 100% checklist');
-    fireEvent.change(input, { target: { value: target.name } });
-    expect(screen.getByRole('button', { name: `Open details for ${target.name}` })).toBeInTheDocument();
-    expect(openDetailButtons().length).toBeLessThan(CHECKLIST_ITEMS.length);
-    fireEvent.change(input, { target: { value: 'zzz-no-such-requirement-zzz' } });
+    expect(screen.queryByLabelText('Filter Story 100% checklist')).not.toBeInTheDocument();
+    // Nothing pinned in a fresh state, so the Pinned chip empties the list.
+    fireEvent.click(screen.getByRole('button', { name: 'Pinned' }));
     expect(screen.getByText('No requirements match your filters.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reset Filters' }));
     expect(openDetailButtons()).toHaveLength(CHECKLIST_ITEMS.length);
-    expect(input).toHaveValue('');
   });
 
-  // BUG (a11y): the search clear (×) button has no accessible name, unlike
-  // the equivalent trophy search clear button ("Clear trophy search").
-  it('search clear button has an accessible name', () => {
+  it('no checklist search input, clear button, or Missable chip on the list', () => {
     render(<ChecklistView {...checklistProps(createInitialState())} />);
-    fireEvent.change(screen.getByLabelText('Filter Story 100% checklist'), { target: { value: 'story' } });
-    expect(screen.getByRole('button', { name: 'Clear checklist search' })).toBeInTheDocument();
+    // (The embedded 80-challenges dropdown keeps its own search.)
+    expect(screen.queryByPlaceholderText(/Search .* requirements/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Filter Story 100% checklist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear checklist search' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Missable' })).not.toBeInTheDocument();
+    expect(openDetailButtons()).toHaveLength(CHECKLIST_ITEMS.length);
   });
 
-  it('status chips: Done / Remaining / Pinned / Post-Game / Hide Done / Missable', () => {
+  it('status chips: Done / Remaining / Pinned / Post-Game / Hide Done (no Missable chip)', () => {
     const st = createInitialState();
     const doneItems = CHECKLIST_ITEMS.slice(0, 2);
     for (const i of doneItems) {
@@ -519,9 +524,11 @@ describe('ChecklistView — list, search, chips', () => {
     expect(openDetailButtons()).toHaveLength(CHECKLIST_ITEMS.length - 2);
     fireEvent.click(screen.getByRole('button', { name: /Hide Done/ }));
 
-    const missable = CHECKLIST_ITEMS.filter((i) => i.missableRisk !== 'safe_post_game').length;
-    fireEvent.click(screen.getByRole('button', { name: 'Missable' }));
-    expect(openDetailButtons()).toHaveLength(missable);
+    // Missable filtering is gone; risk is a card badge only.
+    expect(screen.queryByRole('button', { name: 'Missable' })).not.toBeInTheDocument();
+    expect(screen.getAllByText(MISSABLE_META.time_sensitive.shortLabel).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(openDetailButtons()).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(openDetailButtons()).toHaveLength(CHECKLIST_ITEMS.length);
   });
@@ -552,7 +559,6 @@ describe('ChecklistView — list, search, chips', () => {
     st.checklist[item.id].current = 2;
     const props = checklistProps(st);
     const { rerender } = render(<ChecklistView {...props} />);
-    fireEvent.change(screen.getByLabelText('Filter Story 100% checklist'), { target: { value: item.name } });
     const step = item.stepSize ?? 1;
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Increase ${item.name}`) }));
     expect(props.onSetValue).toHaveBeenLastCalledWith(item.id, 2 + step);
@@ -571,23 +577,29 @@ describe('ChecklistView — list, search, chips', () => {
     expect(screen.getByRole('button', { name: `Mark ${item.name} incomplete` })).toBeInTheDocument();
   });
 
-  it('compact mode hides one-liners; missable badge shown only for risky items', () => {
+  it('compact mode hides one-liners; missable badge remains on risky cards', () => {
     const st = createInitialState();
     st.settings.compactMode = true;
     const risky = CHECKLIST_ITEMS.find((i) => i.missableRisk !== 'safe_post_game')!;
     render(<ChecklistView {...checklistProps(st)} />);
-    fireEvent.change(screen.getByLabelText('Filter Story 100% checklist'), { target: { value: risky.name } });
     expect(screen.queryByText(risky.oneLiner)).not.toBeInTheDocument();
+    expect(screen.getAllByText(MISSABLE_META[risky.missableRisk].shortLabel).length).toBeGreaterThan(0);
   });
 });
 
 describe('ChecklistView — filter sheet, sorts, mirror mode', () => {
-  it('filter sheet: category/region/chapter/sort selects + toggle chips + Show results + header Reset', () => {
+  it('filter sheet: category/region/chapter/sort selects + Numerical Only only + Show results + header Reset', () => {
     const st = createInitialState();
     render(<ChecklistView {...checklistProps(st)} />);
     fireEvent.click(screen.getByRole('button', { name: /^Filters ?\d*$/ }));
     const dialog = screen.getByRole('dialog', { name: 'Filter & Sort' });
     expect(within(dialog).getByText(new RegExp(`${CHECKLIST_ITEMS.length} of ${CHECKLIST_ITEMS.length} shown`))).toBeInTheDocument();
+    for (const label of ['Category', 'Region', 'Chapter', 'Sort By']) {
+      expect(within(dialog).getByLabelText(label)).toBeInTheDocument();
+    }
+    // Hide Completed / Missable Only toggles are merged away.
+    expect(within(dialog).queryByRole('button', { name: 'Hide Completed' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Missable Only' })).not.toBeInTheDocument();
 
     const category = CHECKLIST_ITEMS[0].category;
     fireEvent.change(within(dialog).getByLabelText('Category'), { target: { value: category } });
@@ -611,11 +623,8 @@ describe('ChecklistView — filter sheet, sorts, mirror mode', () => {
     expect(within(dialog).getByRole('button', { name: `Show ${numerical} Results` })).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Numerical Only' }));
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Missable Only' }));
-    const missable = CHECKLIST_ITEMS.filter((i) => i.missableRisk !== 'safe_post_game').length;
-    expect(within(dialog).getByRole('button', { name: `Show ${missable} Results` })).toBeInTheDocument();
-
     // Header Reset appears once a filter is active and clears everything.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Numerical Only' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reset' }));
     expect(within(dialog).getByRole('button', {
       name: `Show ${CHECKLIST_ITEMS.length} Results`,
@@ -681,7 +690,8 @@ describe('ChecklistView — filter sheet, sorts, mirror mode', () => {
     expect(screen.getByRole('dialog', { name: item.name })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: `Close ${item.name}` }));
     fireEvent.click(screen.getByRole('tab', { name: /Cards/ }));
-    expect(screen.getByLabelText('Filter Story 100% checklist')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Filter Story 100% checklist')).not.toBeInTheDocument();
+    expect(openDetailButtons()).toHaveLength(CHECKLIST_ITEMS.length);
   });
 });
 
@@ -700,7 +710,6 @@ describe('ChecklistView — detail sheet branches', () => {
     st.checklist[item.id].note = 'old note';
     const props = checklistProps(st);
     render(<ChecklistView {...props} />);
-    fireEvent.change(screen.getByLabelText('Filter Story 100% checklist'), { target: { value: item.name } });
     fireEvent.click(screen.getByRole('button', { name: `Open details for ${item.name}` }));
     const dialog = screen.getByRole('dialog', { name: item.name });
     expect(within(dialog).getByText('How to Complete')).toBeInTheDocument();
@@ -756,7 +765,6 @@ describe('ChecklistView — detail sheet branches', () => {
     st.checklist[item.id].customStatus = 'pinned';
     const props = checklistProps(st);
     render(<ChecklistView {...props} />);
-    fireEvent.change(screen.getByLabelText('Filter Story 100% checklist'), { target: { value: item.name } });
     fireEvent.click(screen.getByRole('button', { name: `Open details for ${item.name}` }));
     const dialog = screen.getByRole('dialog', { name: item.name });
     expect(within(dialog).getByRole('button', { name: /In Session/ })).toBeInTheDocument();
@@ -783,19 +791,26 @@ describe('ChecklistView — detail sheet branches', () => {
     );
   });
 
-  it('missable/disputed/confidence notes render when the item carries them', () => {
-    const withNote = CHECKLIST_ITEMS.find((i) => i.missableNote);
+  it('detail missable warning gone but card badge remains; disputed/confidence notes still render', () => {
+    const withNote = CHECKLIST_ITEMS.find((i) => i.missableNote && i.missableRisk !== 'safe_post_game');
     const withDispute = CHECKLIST_ITEMS.find((i) => i.disputedNote);
     const unconfirmed = CHECKLIST_ITEMS.find((i) => i.confidence !== 'confirmed');
-    for (const [item, pattern] of [
-      [withNote, /Warning:/],
-      [withDispute, /Note:/],
-    ] as const) {
-      if (!item) continue;
+    if (withNote) {
       const { unmount } = render(
-        <ChecklistView {...checklistProps(createInitialState(), { highlightedId: item.id })} />,
+        <ChecklistView {...checklistProps(createInitialState(), { highlightedId: withNote.id })} />,
       );
-      expect(screen.getByText(pattern)).toBeInTheDocument();
+      const dialog = screen.getByRole('dialog', { name: withNote.name });
+      expect(within(dialog).queryByText(/Warning:/)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(withNote.missableNote!)).not.toBeInTheDocument();
+      // The risk badge stays on the card behind the sheet.
+      expect(screen.getAllByText(MISSABLE_META[withNote.missableRisk].shortLabel).length).toBeGreaterThan(0);
+      unmount();
+    }
+    if (withDispute) {
+      const { unmount } = render(
+        <ChecklistView {...checklistProps(createInitialState(), { highlightedId: withDispute.id })} />,
+      );
+      expect(screen.getByText(/Note:/)).toBeInTheDocument();
       unmount();
     }
     if (unconfirmed) {

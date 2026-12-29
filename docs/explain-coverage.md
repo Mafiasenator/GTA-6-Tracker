@@ -9,37 +9,34 @@ the initial reset/delete button, and Confirm/Cancel stay plain.
 Standard close (✕) buttons and dismiss scrims are intentionally unexplained.
 
 ## Home (`DashboardView`, `CoachCard`)
-Hero chapter chip, hero shortcuts, hero stat cards, "What do I do now?",
-backup reminder, daily goal/streak, Platinum focus, Coach card (headline,
-burnout risk + bar, 100%/Platinum progress, chunks done, county focus, alerts, actions),
-Up Next, Almost There, Story/Platinum rings, Overall Index, group stats,
-chapter selector + save advice, Save Strategy + 15-slot milestones, Trophy
-Breakdown + grade rows + hidden count, Recommended Next, Recent Activity
-rows, Journal & Notes heading.
+Hero chapter chip, hero shortcuts, hero stat cards, Do-this-next card
+(one ring, next chunk, Almost There strip), Pacing card (daily goal/streak,
+Deadline Plan, Coach headline/burnout/alerts), backup reminder, Challenges
+shortcut, chapter selector, Save Strategy one-line link, Trophy Breakdown +
+grade rows + hidden count, Journal photos/free-notes heading, share sheet.
 
 ## Fast (`Fast100View`)
-Ring %, Session, After this session, session-time line, Coach strip, From
-county, Filters, Wake, next chunk title/why reasons/gain/time/region/count
-chips, Done/Partial/Skip/Map action row, partial stepper, After that, Undo,
-snoozed/Restore, queue-clear, Reset session, settings sheet (chunk size,
-intensity, exclusions, estimates note).
+Session, burnout meter, Deadline Plan, From county, Exclusions, Wake,
+next chunk title/why reasons/gain/region/count chips, Done/Partial/Skip/Map
+action row, partial stepper, After that, Shuffle, Not-today, Undo (bottom),
+snoozed/Restore, queue-clear, Reset session, share sheet.
 
 ## 100% (`ChecklistView`, `GranularTrackers`)
 Header weighted %/counts/77-20-3 split, overall bar, Cards/Game Mirror
 toggle, mirror group headers + per-row (order, count/total, weight, stepper,
-done circle), search, Filters + badge, quick chips, group headers, card rows
+done circle), Filters + badge, quick chips (search is global), group headers, card rows
 (title/badges/expand/done, progress bar %, category·weight, count/total
 stepper + Max), filters sheet selects/chips, detail sheet (progress, counter,
-pills, warnings, quick actions, How to Complete, sub-checklist + sub-items,
+pills, quick actions, How to Complete, sub-checklist + sub-items,
 Tips, Related Trophies, Priority Tag, Personal Note), drone matrix,
 shooting venues/courses/tiers, WAiNK categories/steppers.
 
 ## Trophy (`TrophiesView`)
-Summary, roadmap stages, grade-filter boxes, search/Filters, quick chips,
+Summary, roadmap stages, grade-filter boxes, Filters, quick chips (search is global),
 list header (row anatomy + all badges), per-row (grade/category/stage/
 hidden/missable), empty state, filters sheet (category, sort, toggles, show),
 detail sheet (status, Platinum auto-unlock, earned date, masked/Reveal,
-description, badges, missable warning, known bug, How to Unlock, Walkthrough,
+description, badges, known bug, How to Unlock, Walkthrough,
 sub-checklist, tips, linked Map/checklist, personal note, sources).
 
 

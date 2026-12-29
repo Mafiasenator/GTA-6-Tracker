@@ -22,11 +22,11 @@ More sections (Guides — incl. Saves & Reference — Legal, Settings) are in th
 - **Platinum trophy tracker — 55 PS5 trophies** (`1P / 2G / 6S / 46B`), spoiler-free blurring for hidden trophies, auto-sync from checklist progress, and automatic Platinum when the other 54 are earned.
 - **Coach engine** — on-device analysis (no LLM/API, offline, private): 100%/Platinum progress and chunks done, burnout-risk score with automatic chunk easing, missable/trophy-close/inefficient-grind alerts, session plan. Coach card on Home + Fast; toggle in Settings.
 - **Fast 100%** — one-task coach: a single chunk at a time, anti-burnout rotation, realistic time ranges, Done/Partial/Skip assigns the next, plus wake-lock and undo.
-- **Tap-to-explain** — tap any stat/card or ? icon (Fast, Coach, Home, Trophies) for a plain-language “what it means + what to do” sheet. First-time 30s tour (Home → Fast → Map, replay in Settings), Home “What do I do now?” button, undo toast after ticks, gentle daily goal/streak, local-only backup reminder.
-- **Guides** — walkthroughs plus Saves (15-slot manual save plan) and Reference cheat-sheet tabs. **Journal notes & history** live on Home; note data is unchanged and included in backups.
+- **Tap-to-explain** — tap any stat/card or ? icon (Fast, Coach, Home, Trophies) for a plain-language “what it means + what to do” sheet. First-time 30s tour (Home → Fast → Map, replay in Settings), Home “Do this next” card, undo toast after ticks, gentle daily goal/streak, local-only backup reminder.
+- **Guides** — phase order plus Saves (15-slot manual save plan) and Reference cheat-sheet tabs; per-item steps live on checklist/trophy details. **Journal photos & free notes** live on Home; note data is unchanged and included in backups.
 - **Themes & accessibility** — one Light/Dark/System picker in Settings (previously chosen visual theme is preserved), text scaling, high contrast, and reduced-transparency options.
 - **Search** — global `⌘K` search across checklist, trophies, guides, and places.
-- **Backups** — validated JSON export/import, printable summary, and progress backup from the map View sheet.
+- **Backups** — one Settings Backups card: validated JSON export/import, transfer code and friend compare; pin export/import stays in Map View.
 - **PWA** — installable on iPhone Home Screen with a solid status bar/header (no translucent blur band), safe-area padding, `dvh` layout, offline service worker, and update notifications. If an old Home Screen icon still shows the previous status-bar style, delete and re-add it once.
 
 ---
@@ -77,10 +77,10 @@ Slides in from the left (sidebar on desktop):
 src/
 ├── components/
 │   ├── checklist/   # Story 100% checklist + sub-trackers
-│   ├── dashboard/   # Home overview + journal notes/history
+│   ├── dashboard/   # Home overview + journal photos/free notes
 │   ├── fast/        # Fast 100% ROI planner
-│   ├── guides/      # Walkthroughs + Saves + Reference
-│   ├── journal/     # Journal notes/history (embedded on Home)
+│   ├── guides/      # Phase order + Saves + Reference
+│   ├── journal/     # Journal photos/free notes (embedded on Home)
 │   ├── layout/      # App shell, slim header, bottom tab bar, global search
 │   ├── legal/       # Legal & policies
 │   ├── map/         # MapView (Filters/View) + original SVG category icons
@@ -148,6 +148,6 @@ Production deploys automatically to **Cloudflare Workers** from `main` (`wrangle
 - **Creator & maintainer:** Nikunj — [Instagram (@nikunj.saraf.22)](https://www.instagram.com/nikunj.saraf.22/) · [GitHub](https://github.com/nikunjsaraf-oss)
 - **Map tiles:** [gtadb.org](https://map.gtadb.org/) & contributors, CC BY 4.0 (licence in `public/map/gtadb/LICENSE-CC-BY-4.0.txt`).
 - **Map pin data:** GTA6Help `places.json` (CC BY 4.0, attribution shown in-app), merged with legacy data derived from the Open GTA 6 Map / GTAVIMap / gtadb datasets (CC BY 4.0). See [`docs/pin-coordinate-diagnosis.md`](docs/pin-coordinate-diagnosis.md).
-- **Guides:** Original in-app walkthroughs only; no external guide/source links are shipped. Required CC BY 4.0 map/data attribution remains as text.
+- **Guides:** Original in-app phase order only; no external guide/source links are shipped. Required CC BY 4.0 map/data attribution remains as text.
 - Category icons are original artwork for this project.
 - **Disclaimer:** Unofficial fan-made completion companion. Not affiliated with Rockstar Games or Take-Two Interactive. Free, no ads.

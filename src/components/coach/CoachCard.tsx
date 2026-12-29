@@ -1,18 +1,20 @@
 import { useMemo } from 'react';
-import { AlertTriangle, BrainCircuit, Map as MapIcon, Sparkles } from 'lucide-react';
-import type { NavSection, TrackerState } from '../../types';
+import { AlertTriangle, BrainCircuit, Sparkles } from 'lucide-react';
+import type { TrackerState } from '../../types';
 import { analyseCoach, loadCoachMemory } from '../../utils/coach';
 import type { TrackerAnalytics } from '../../utils/progress';
-import { Explainable, ExplainInfoButton } from '../common/Explain';
+import { Explainable } from '../common/Explain';
 
 /** On-device Coach card: live analysis, fatigue, alerts, session plan. */
 export function CoachCard({
-  state, analytics, onNavigate, compact = false,
+  state, analytics,
 }: {
   state: TrackerState;
   analytics: TrackerAnalytics;
-  onNavigate?: (section: NavSection) => void;
+  /** @deprecated pacing-only now; kept for call-site compatibility. */
+  embedded?: boolean;
   compact?: boolean;
+  onNavigate?: (section: never) => void;
 }) {
   const coach = useMemo(
     () => analyseCoach(state, analytics, loadCoachMemory()),
@@ -21,7 +23,7 @@ export function CoachCard({
   if (!coach.enabled) return null;
 
   return (
-    <section className="glass-card p-5 space-y-3" aria-label="Coach">
+    <section className="space-y-3" aria-label="Coach">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Explainable className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary-ink)]" explanation={{
@@ -34,7 +36,7 @@ export function CoachCard({
           <Explainable className="mt-1 block w-full" explanation={{
             title: 'Coach headline',
             meaning: `This is the Coach's main advice right now: “${coach.headline}” It looks at your progress, trophies and burnout risk, all on this device.`,
-            action: 'Follow the plan below it, or tap “Do next chunk” and just do the one task Fast gives you.',
+            action: 'Follow the plan, or start the Do-this-next chunk above.',
           }}>
             <span className="block text-lg font-bold tracking-tight leading-snug">{coach.headline}</span>
             <span className="mt-0.5 block text-xs text-[var(--text-muted)] leading-relaxed">{coach.sessionPlan.summary}</span>
@@ -65,37 +67,6 @@ export function CoachCard({
         <span className="mt-2 block text-[11px] text-[var(--text-muted)]">{coach.fatigueReason}</span>
       </Explainable>
 
-      <div className="grid grid-cols-2 gap-2 text-xs">
-        <Explainable className="glass-well rounded-2xl px-3 py-2 w-full" explanation={{
-          title: '100% progress',
-          meaning: `You are at ${coach.completionPercent.toFixed(1)}% story completion.`,
-          action: 'Just do the next Fast chunk; this number grows as you tick things.',
-        }}>
-          <span className="block text-[10px] text-[var(--text-muted)]">100% progress</span>
-          <span className="block font-bold tabular-nums">{coach.completionPercent.toFixed(1)}%</span>
-        </Explainable>
-        <Explainable className="glass-well rounded-2xl px-3 py-2 w-full" explanation={{
-          title: 'Platinum progress',
-          meaning: `You have ${coach.trophiesRemaining} trophies left (${coach.platinumPercent.toFixed(1)}% of the way).`,
-          action: 'Want trophies first? Turn on Platinum focus in Settings and Fast will prioritise trophy tasks.',
-        }}>
-          <span className="block text-[10px] text-[var(--text-muted)]">Platinum · {coach.platinumPercent.toFixed(1)}%</span>
-          <span className="block font-bold tabular-nums">{coach.trophiesRemaining} trophies left</span>
-        </Explainable>
-        {!compact && (
-          <>
-            <Explainable className="glass-well rounded-2xl px-3 py-2 w-full" explanation={{
-              title: 'Chunks done',
-              meaning: 'Fast chunks you have finished, and the completion they added.',
-              action: 'Nothing to do. Keep finishing chunks.',
-            }}>
-              <span className="block text-[10px] text-[var(--text-muted)]">Chunks done</span>
-              <span className="block font-bold tabular-nums">{coach.chunksDone} · +{coach.sessionGainPercent.toFixed(2)}%</span>
-            </Explainable>
-          </>
-        )}
-      </div>
-
       {coach.alerts.length > 0 && (
         <ul className="space-y-1.5">
           {coach.alerts.map((alert) => (
@@ -103,7 +74,7 @@ export function CoachCard({
               <Explainable className="flex w-full items-start gap-2 rounded-2xl glass-well px-3 py-2 text-xs" explanation={{
                 title: alert.title,
                 meaning: alert.detail,
-                action: 'Tap “Do next chunk” below if shown, or open Fast — it already prioritises this. Dismiss by just carrying on; the alert clears when it no longer applies.',
+                action: 'Start the Do-this-next chunk above — Fast already prioritises this. The alert clears when it no longer applies.',
               }}>
               {alert.tone === 'warning'
                 ? <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[var(--accent-secondary-ink)]" />
@@ -116,21 +87,6 @@ export function CoachCard({
         </ul>
       )}
 
-      {onNavigate && (
-        <div className="flex items-center gap-2">
-          <button onClick={() => onNavigate('fast')} className="glass-primary min-h-11 min-w-0 flex-1 px-4 text-sm font-bold">
-            Do next chunk
-          </button>
-          <button onClick={() => onNavigate('map')} className="glass-pill min-h-11 min-w-0 flex-1 px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5">
-            <MapIcon className="h-4 w-4 shrink-0" /> Open map
-          </button>
-          <ExplainInfoButton className="-mx-1" explanation={{
-            title: 'Coach actions',
-            meaning: '“Do next chunk” opens Fast with one small task chosen for you. “Open map” opens the Leonida map to explore pins area by area. Both share the same progress.',
-            action: 'Pick Fast for guided play, Map for exploring.',
-          }} />
-        </div>
-      )}
     </section>
   );
 }

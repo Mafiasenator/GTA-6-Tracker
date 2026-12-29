@@ -14,13 +14,11 @@ import {
   Pin,
   Plus,
   RotateCcw,
-  Search,
   SlidersHorizontal,
   Sparkles,
   Table2,
   Timer,
   Trophy,
-  X,
 } from 'lucide-react';
 import { CHECKLIST_ITEMS, CHECKLIST_MAP } from '../../data/checklist';
 import { CHAPTERS } from '../../data/chapters';
@@ -115,13 +113,11 @@ export function ChecklistView({
   onJumpToTrophy,
   onShowOnMap,
 }: ChecklistViewProps) {
-  const [search, setSearch] = useState('');
   const [category, setCategory] = useState<'All' | ChecklistCategory>('All');
   const [region, setRegion] = useState<'All' | RegionTag>('All');
   const [chapter, setChapter] = useState<'all' | number>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [hideCompleted, setHideCompleted] = useState(false);
-  const [missableOnly, setMissableOnly] = useState(false);
   const [numericalOnly, setNumericalOnly] = useState(false);
   const [character, setCharacter] = useState<'all' | CharacterTag>('all');
   const [upToChapter, setUpToChapter] = useState(false);
@@ -155,13 +151,11 @@ export function ChecklistView({
   }, [highlightedId, onClearHighlight]);
 
   const clearFilters = () => {
-    setSearch('');
     setCategory('All');
     setRegion('All');
     setChapter('all');
     setStatusFilter('all');
     setHideCompleted(false);
-    setMissableOnly(false);
     setNumericalOnly(false);
     setCharacter('all');
     setUpToChapter(false);
@@ -169,7 +163,6 @@ export function ChecklistView({
   };
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     const prioRank: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
     const riskRank: Record<string, number> = {
       confirmed_missable: 0,
@@ -191,16 +184,11 @@ export function ChecklistView({
       if (statusFilter === 'incomplete' && done) return false;
       if (statusFilter === 'pinned' && p?.customStatus !== 'pinned') return false;
       if (statusFilter === 'post_game' && (done || item.chapter !== 6)) return false;
-      if (missableOnly && item.missableRisk === 'safe_post_game') return false;
       if (numericalOnly && !item.isNumerical) return false;
       if (character !== 'all' && characterTag(item) !== character) return false;
       // Spoiler-safe per chapter: hide future-chapter requirements on request.
       if (upToChapter && item.chapter > state.settings.currentChapter && item.chapter !== 0) return false;
 
-      if (q) {
-        const hay = `${item.name} ${item.oneLiner} ${item.category} ${item.officialGroup} ${item.instructions.join(' ')} ${item.tips.join(' ')} ${item.subItems?.map((s) => s.label).join(' ') ?? ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
       return true;
     });
 
@@ -217,7 +205,7 @@ export function ChecklistView({
     });
 
     return items;
-  }, [search, category, region, chapter, hideCompleted, statusFilter, missableOnly, numericalOnly, character, upToChapter, sortMode, state.checklist, state.settings.currentChapter]);
+  }, [category, region, chapter, hideCompleted, statusFilter, numericalOnly, character, upToChapter, sortMode, state.checklist, state.settings.currentChapter]);
 
   const activeFilterCount =
     (category !== 'All' ? 1 : 0) +
@@ -225,7 +213,6 @@ export function ChecklistView({
     (chapter !== 'all' ? 1 : 0) +
     (sortMode !== 'official' ? 1 : 0) +
     (hideCompleted ? 1 : 0) +
-    (missableOnly ? 1 : 0) +
     (numericalOnly ? 1 : 0) + (character !== 'all' ? 1 : 0) + (upToChapter ? 1 : 0);
 
   const officialOrderedAll = useMemo(
@@ -362,27 +349,11 @@ export function ChecklistView({
         </div>
       ) : (
         <>
-          {/* Compact Glass Search + Filter Sheet Trigger */}
-          <div className="flex items-center gap-2">
-            <div className="glass-card min-w-0 flex-1 flex items-center gap-2.5 rounded-full px-4 py-2.5 min-h-[44px]">
-              <Search className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="Filter Story 100% checklist"
-                placeholder="Search 35 requirements…"
-                className="w-full bg-transparent text-sm outline-none placeholder:text-[var(--text-muted)]"
-              />
-              {search && (
-                <button type="button" aria-label="Clear checklist search" onClick={() => setSearch('')} className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
+          <div className="flex items-center justify-end gap-2">
             <ExplainInfoButton className="-mx-2" explanation={{
-              title: 'Search & Filters',
-              meaning: `Search matches requirement names, descriptions and sub-items. Filters narrows the ${CHECKLIST_ITEMS.length} requirements by category, region, chapter and more — the number badge on the Filters button is how many filters are switched on. Filtering only hides rows; it never changes your progress.`,
-              action: 'Type to find one requirement fast, or tap Filters to show only what you need. Tap Reset (in the chip row) to show everything again.',
+              title: 'Filters',
+              meaning: `Filters narrows the ${CHECKLIST_ITEMS.length} requirements by category, region, chapter and sort. Searching lives in the global search at the top. The badge is how many filters are on. Filtering only hides rows; it never changes progress.`,
+              action: 'Tap Filters to show only what you need, or use the chips below. Reset shows everything again.',
             }} />
             <button
               type="button"
@@ -425,11 +396,6 @@ export function ChecklistView({
               label="Hide Done"
               onClick={() => setHideCompleted((v) => !v)}
             />
-            <GlassChip
-              active={missableOnly}
-              label="Missable"
-              onClick={() => setMissableOnly((v) => !v)}
-            />
             {([['lucia', 'Lucia'], ['jason', 'Jason'], ['both', 'Both']] as ['lucia' | 'jason' | 'both', string][]).map(([val, label]) => (
               <GlassChip key={val} active={character === val} label={label}
                 onClick={() => setCharacter(character === val ? 'all' : val)} />
@@ -438,10 +404,10 @@ export function ChecklistView({
               onClick={() => setUpToChapter((v) => !v)} />
             <ExplainInfoButton className="-my-2 -mx-1 shrink-0" explanation={{
               title: 'Quick filter chips',
-              meaning: 'All shows every requirement. Remaining hides finished ones, Done shows only finished ones, Pinned shows ones you pinned, and Post-Game shows unfinished endgame requirements. Hide Done and Missable stack on top: Missable keeps only things you could permanently lose by advancing the story.',
-              action: 'Tap a chip to filter instantly; tap it again (or Reset) to clear. Check Missable before big story missions.',
+              meaning: 'All shows every requirement. Remaining hides finished ones, Done shows only finished ones, Pinned shows ones you pinned, and Post-Game shows unfinished endgame requirements. Hide Done stacks on top. Missable risk shows as a badge on each card; the full missables plan is in Guides → Saves.',
+              action: 'Tap a chip to filter instantly; tap it again (or Reset) to clear.',
             }} />
-            {(activeFilterCount > 0 || statusFilter !== 'all' || search) && (
+            {(activeFilterCount > 0 || statusFilter !== 'all') && (
               <GlassChip
                 icon={<RotateCcw className="h-3.5 w-3.5" />}
                 label="Reset"
@@ -456,8 +422,8 @@ export function ChecklistView({
               <div className="glass-card p-10 text-center space-y-3">
                 <Explainable className="block w-full text-center" explanation={{
                   title: 'Nothing matches',
-                  meaning: 'Your search and filters together hide every requirement. Nothing is deleted — your progress is untouched, the rows are just filtered out.',
-                  action: 'Tap Reset Filters to clear the search and filters and show all requirements again.',
+                  meaning: 'Your filters hide every requirement. Nothing is deleted — your progress is untouched, the rows are just filtered out.',
+                  action: 'Tap Reset Filters to clear the filters and show all requirements again.',
                 }}>
                   <span className="text-sm font-medium text-[var(--text-secondary)]">
                     No requirements match your filters.
@@ -638,12 +604,10 @@ export function ChecklistView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <GlassChip active={hideCompleted} label="Hide Completed" onClick={() => setHideCompleted((v) => !v)} />
-            <GlassChip active={missableOnly} label="Missable Only" onClick={() => setMissableOnly((v) => !v)} />
             <GlassChip active={numericalOnly} label="Numerical Only" onClick={() => setNumericalOnly((v) => !v)} />
             <ExplainInfoButton className="-my-2 -mx-1" explanation={{
               title: 'Extra filter switches',
-              meaning: 'Hide Completed removes finished requirements. Missable Only keeps things you could permanently lose. Numerical Only keeps requirements with a count to raise (like 12/50) and hides simple yes/no ones. They combine with the dropdowns above, and apply instantly.',
+              meaning: 'Numerical Only keeps requirements with a count to raise (like 12/50) and hides simple yes/no ones. Status and Hide Done are the chips on the page. This combines with the dropdowns above and applies instantly.',
               action: 'Tap to switch each on or off, then tap Show Results to close this sheet and see the filtered list.',
             }} />
           </div>
@@ -1025,16 +989,6 @@ function ChecklistDetailSheet({
             </Explainable>
           )}
         </div>
-
-        {item.missableNote && (
-          <Explainable className="block w-full rounded-2xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-amber-800 dark:text-amber-200 leading-relaxed" explanation={{
-            title: 'Missable warning',
-            meaning: `${item.missableNote} In plain terms: if you advance the story past the wrong point without doing this, you may not be able to finish it on this save.`,
-            action: 'Do this before the story point mentioned, and keep a spare save before big missions if you can.',
-          }}>
-            <strong>Warning:</strong> {item.missableNote}
-          </Explainable>
-        )}
 
         {item.disputedNote && (
           <Explainable className="block w-full rounded-2xl border border-orange-500/25 bg-orange-500/10 p-3.5 text-orange-800 dark:text-orange-200 leading-relaxed" explanation={{
