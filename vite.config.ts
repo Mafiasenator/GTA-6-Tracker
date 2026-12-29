@@ -32,7 +32,9 @@ export default defineConfig({
             return 'vendor-react';
           }
           if (id.includes('/src/data/gta6helpPins')) return 'map-pins-gta6help';
-          if (id.includes('/src/data/verifiedGtadbPins')) return 'map-pins-verified';
+          // Core pin subset: only lazy Search/Fast import it — keep it out
+          // of the preloaded game-data chunk (was ~26 kB gzip of initial JS).
+          if (id.includes('/src/data/defaultMapPins') || id.includes('/src/data/verifiedGtadbPins') || id.includes('/src/data/pinRepository')) return 'map-pins-default';
           if (id.includes('/src/data/challenges')) return 'challenges-data';
           if (id.includes('/src/data/')) return 'game-data';
         },

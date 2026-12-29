@@ -25,4 +25,3 @@ export function feedbackIssueUrl(kind: FeedbackKind, pin?: {
 }
 
 export const CHANGELOG_URL = `${REPO}/blob/main/CHANGELOG.md`;
-export const REPO_URL = REPO;

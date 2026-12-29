@@ -60,6 +60,7 @@ import { gangCounts, gangOfPin } from '../../utils/gangIcons';
 import { APP_VERSION } from '../../constants/version';
 import { pinsForMapFocus, type MapFocusRequest } from '../../utils/mapFocus';
 import { isPinFound } from '../../utils/pinState';
+import { PinRepository } from '../../data/pinRepository';
 import { heatmapCells } from '../../utils/playPlus';
 import { MAP_FILTER_GROUPS, cardSetCounts, cardSetOf } from '../../utils/mapFilterGroups';
 import { clusterBadgeRadius, shouldClusterPins } from '../../utils/nextPack';
@@ -367,19 +368,27 @@ export function MapView(props: MapViewProps) {
     return [...builtIn, ...state.customPins];
   }, [dataPins, state.pinOverrides, state.customPins]);
 
-  const pinsById = useMemo(() => new Map(allPins.map((p) => [p.id, p])), [allPins]);
+  // One immutable index per pin array: by-id/category/county + search
+  // haystacks, instead of rebuilding Maps and rescanning per render.
+  const pinRepo = useMemo(() => new PinRepository(allPins, getCountyForPin), [allPins]);
+  const pinsById = pinRepo.byId;
+  const pinCounty = pinRepo.countyOf;
   const hiddenSet = useMemo(() => new Set(state.hiddenPinIds), [state.hiddenPinIds]);
+  // Deps are exactly what isPinFound reads, so unrelated state changes
+  // (notes, settings, journal) no longer rescan all 14k pins.
+  const { checklist: checklistState, trophies: trophyState, droneMatrix } = state;
   const foundSet = useMemo(() => {
     const set = new Set<string>();
     for (const pin of allPins) if (isPinFound(pin, state, hiddenSet)) set.add(pin.id);
     return set;
-  }, [allPins, state, hiddenSet]);
-
-  const pinCounty = useMemo(() => {
-    const map = new Map<string, string | null>();
-    for (const pin of allPins) map.set(pin.id, getCountyForPin(pin));
-    return map;
-  }, [allPins]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allPins, hiddenSet, checklistState, trophyState, droneMatrix]);
+  const heatCells = useMemo(
+    () => (prefs.heatmap ? heatmapCells(allPins, state, 16, 22, hiddenSet) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [prefs.heatmap, allPins, hiddenSet, checklistState, trophyState, droneMatrix],
+  );
+  const revealedSet = useMemo(() => new Set(revealedIds), [revealedIds]);
 
   const countyScoped = useMemo(
     () => (activeCounty === 'all' ? allPins : allPins.filter((p) => pinCounty.get(p.id) === activeCounty)),
@@ -418,22 +427,7 @@ export function MapView(props: MapViewProps) {
   const selectedPin = selectedPinId ? pinsById.get(selectedPinId) ?? null : null;
   const namesOn = prefs.countyLabels && prefs.cityLabels !== 'off';
 
-  const searchResults = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (q.length < 2) return [];
-    const out: MapPinType[] = [];
-    for (const pin of allPins) {
-      if (
-        pin.title.toLowerCase().includes(q) ||
-        PIN_CATEGORY_META[pin.category].label.toLowerCase().includes(q) ||
-        (pin.region ?? '').toLowerCase().includes(q)
-      ) {
-        out.push(pin);
-        if (out.length >= 30) break;
-      }
-    }
-    return out;
-  }, [search, allPins]);
+  const searchResults = useMemo(() => pinRepo.search(search, 30), [search, pinRepo]);
 
   const toLatLng = (x: number, y: number): L.LatLngExpression => [MAP_HEIGHT - y, x];
   const flyToPin = (pin: MapPinType, zoom = 4) => {
@@ -643,7 +637,7 @@ export function MapView(props: MapViewProps) {
   /* ---- Canvas drawing (viewport-culled) ---- */
   const routeIndex = useMemo(() => new Map(routeIds.map((id, i) => [id, i + 1])), [routeIds]);
   const masked = (pin: MapPinType) =>
-    state.settings.spoilerFree && pin.category === 'secret' && !revealedIds.includes(pin.id);
+    state.settings.spoilerFree && pin.category === 'secret' && !revealedSet.has(pin.id);
 
   useEffect(() => {
     drawRef.current = () => {
@@ -729,7 +723,7 @@ export function MapView(props: MapViewProps) {
 
       /* Remaining-pin heatmap: warm glow where unfound pins cluster. */
       if (prefs.heatmap) {
-        for (const cell of heatmapCells(allPins, state)) {
+        for (const cell of heatCells) {
           const cx = ((cell.x + 0.5) / 16) * MAP_WIDTH;
           const cy = ((cell.y + 0.5) / 22) * MAP_HEIGHT;
           if (cx < minX - 60 || cx > maxX + 60 || cy < minY - 60 || cy > maxY + 60) continue;
@@ -897,7 +891,7 @@ export function MapView(props: MapViewProps) {
     }
 
     drawRef.current();
-  }, [visiblePins, foundSet, selectedPinId, prefs, namesOn, activeCounty, routeIds, routeIndex, pinsById, measurePts, state, allPins, revealedIds]);
+  }, [visiblePins, foundSet, selectedPinId, prefs, namesOn, activeCounty, routeIds, routeIndex, pinsById, measurePts, state.settings.spoilerFree, heatCells, revealedSet]);
 
   /* Tile base style filter */
   useEffect(() => {

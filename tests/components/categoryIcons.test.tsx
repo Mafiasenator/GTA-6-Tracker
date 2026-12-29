@@ -3,7 +3,6 @@ import { render } from '@testing-library/react';
 import {
   CATEGORY_GLYPHS,
   CategoryIcon,
-  categoryGlyphSvgMarkup,
   resolveIconCategory,
 } from '../../src/components/map/categoryIcons';
 import { PIN_CATEGORY_META } from '../../src/data/mapPins';
@@ -32,15 +31,6 @@ describe('category SVG marker icons', () => {
     rerender(<CategoryIcon category="flamingo" size={28} done label="Flamingos found" />);
     // glyph svg + check-badge svg
     expect(container.querySelectorAll('svg').length).toBe(2);
-  });
-
-  it('produces inline SVG markup for divIcons without emoji', () => {
-    for (const cat of categories) {
-      const markup = categoryGlyphSvgMarkup(cat, 16);
-      expect(markup.startsWith('<svg')).toBe(true);
-      expect(markup).toContain('<path');
-      expect(markup).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
-    }
   });
 
   it('maps legacy emoji custom-pin icons to SVG categories', () => {

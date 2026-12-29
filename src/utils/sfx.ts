@@ -34,10 +34,6 @@ export function setSfxEnabled(enabled: boolean): void {
   sfxEnabled = enabled;
 }
 
-export function isSfxEnabled(): boolean {
-  return sfxEnabled;
-}
-
 // Lazily create and unlock the browser's audio engine on the first user click.
 function getContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;

@@ -175,16 +175,41 @@ export function recentSkipPenalty(
   recentSkips: readonly FastSkipRecord[] | undefined,
   step: number,
 ): number {
-  if (!recentSkips?.length) return 0;
-  let penalty = 0;
+  return buildSkipPenalties(recentSkips, step)(task);
+}
+
+/**
+ * Precompute skip penalties once per pick: O(skips) exp() calls instead
+ * of O(tasks x skips). Item matches (30x) take precedence over category
+ * matches (6x) per skip, exactly as the per-task scan did: a task's
+ * category penalty excludes contributions from its own skips.
+ */
+export function buildSkipPenalties(
+  recentSkips: readonly FastSkipRecord[] | undefined,
+  step: number,
+): (task: FastTaskEntry) => number {
+  if (!recentSkips?.length) return () => 0;
+  const byItem = new Map<string, number>();
+  const byCategory = new Map<string, number>();
+  const ownCategory = new Map<string, Map<string, number>>();
   for (const skip of recentSkips) {
     const age = step - skip.step;
     if (age < 0) continue;
     const decay = Math.exp(-age / 12);
-    if (skip.itemId === task.item.id) penalty += 30 * decay;
-    else if (skip.category && skip.category === task.item.category) penalty += 6 * decay;
+    byItem.set(skip.itemId, (byItem.get(skip.itemId) ?? 0) + 30 * decay);
+    if (skip.category) {
+      byCategory.set(skip.category, (byCategory.get(skip.category) ?? 0) + 6 * decay);
+      let own = ownCategory.get(skip.itemId);
+      if (!own) { own = new Map(); ownCategory.set(skip.itemId, own); }
+      own.set(skip.category, (own.get(skip.category) ?? 0) + 6 * decay);
+    }
   }
-  return Math.min(36, penalty);
+  return (task) => {
+    const item = byItem.get(task.item.id) ?? 0;
+    const category = (byCategory.get(task.item.category) ?? 0)
+      - (ownCategory.get(task.item.id)?.get(task.item.category) ?? 0);
+    return Math.min(36, item + category);
+  };
 }
 
 export interface SchedulerOptions {
@@ -253,6 +278,7 @@ export function pickNextChunk(tasks: FastTaskEntry[], opts: SchedulerOptions): F
     narrow((t) => t.item.id !== last.itemId);
   }
 
+  const skipPenaltyFor = buildSkipPenalties(opts.recentSkips, opts.step);
   const scored: FastChunk[] = [];
   for (const task of pool) {
     const chunk = chunkForTask(task, opts.intensity, opts.step);
@@ -274,7 +300,7 @@ export function pickNextChunk(tasks: FastTaskEntry[], opts: SchedulerOptions): F
       score += 20;
       reasons.unshift('Reward chunk after the grind');
     }
-    const skipPenalty = recentSkipPenalty(task, opts.recentSkips, opts.step);
+    const skipPenalty = skipPenaltyFor(task);
     if (skipPenalty > 0) {
       score -= skipPenalty;
       if (skipPenalty >= 4) reasons.push('Recently skipped — showing something different');

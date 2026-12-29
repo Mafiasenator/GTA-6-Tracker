@@ -214,7 +214,7 @@ function readLegacyArray(file, marker) {
     return JSON.parse(`${slice.slice(0, cut + 1)}]`);
   }
 }
-const coreLines = readFileSync(resolve(repoRoot, 'src/data/mapPins.ts'), 'utf8')
+const coreLines = readFileSync(resolve(repoRoot, 'src/data/defaultMapPins.ts'), 'utf8')
   .split('\n').filter((l) => l.trim().startsWith('{"id"'));
 const legacy = [
   ...coreLines.map((l) => JSON.parse(l.trim().replace(/,$/, ''))),

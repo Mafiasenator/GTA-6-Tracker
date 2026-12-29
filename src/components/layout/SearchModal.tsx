@@ -8,7 +8,8 @@ import { BookOpen, CheckSquare, Clock, Search, Trophy, X } from 'lucide-react';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
 import { CHALLENGES } from '../../data/challenges';
 import { PLATINUM_GUIDE, STORY_100_GUIDE } from '../../data/guides';
-import { DEFAULT_MAP_PINS, PIN_CATEGORY_META } from '../../data/mapPins';
+import { PIN_CATEGORY_META } from '../../data/mapPins';
+import { DEFAULT_MAP_PINS, DEFAULT_PIN_REPOSITORY } from '../../data/defaultMapPins';
 import { CategoryIcon } from '../map/categoryIcons';
 import { TROPHIES } from '../../data/trophies';
 import type { NavSection } from '../../types';
@@ -23,7 +24,7 @@ const TROPHY_MAP = Object.fromEntries(TROPHIES.map((t) => [t.id, t]));
 const CHECKLIST_MAP = Object.fromEntries(CHECKLIST_ITEMS.map((c) => [c.id, c]));
 const ALL_GUIDES = [...STORY_100_GUIDE, ...PLATINUM_GUIDE];
 const GUIDE_MAP = Object.fromEntries(ALL_GUIDES.map((g) => [g.id, g]));
-const PIN_MAP = Object.fromEntries(DEFAULT_MAP_PINS.map((p) => [p.id, p]));
+const PIN_MAP = DEFAULT_PIN_REPOSITORY.byId;
 
 const ALL_SEARCH_DOCS: SearchDoc[] = [
   ...TROPHIES.map((t) => ({
@@ -145,8 +146,8 @@ export function SearchModal({
       guides: hits.filter((d) => d.kind === 'guide').map((d) => GUIDE_MAP[d.id]).filter(Boolean).slice(0, 4),
       pins: hits
         .filter((d) => d.kind === 'pin')
-        .map((d) => PIN_MAP[d.id])
-        .filter((p) => Boolean(p) && !(spoilerFree && p.category === 'secret'))
+        .map((d) => PIN_MAP.get(d.id))
+        .filter((p): p is NonNullable<typeof p> => Boolean(p) && !(spoilerFree && p!.category === 'secret'))
         .slice(0, 6),
     };
   }, [query, spoilerFree]);

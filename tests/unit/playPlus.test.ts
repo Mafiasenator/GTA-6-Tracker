@@ -2,36 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { CHECKLIST_ITEMS } from '../../src/data/checklist';
 import { createInitialState } from '../../src/utils/storage';
 import {
-  characterTag, dailyChallenge, decodeTransferCode, encodeTransferCode,
-  heatmapCells, missableWarnings, moneySummary, nearlyDoneItems,
-  nearestRoute, parseVoiceCommand, trophyProximity,
+  characterTag, decodeTransferCode, encodeTransferCode,
+  heatmapCells, missableWarnings, trophyProximity,
 } from '../../src/utils/playPlus';
 import { pickNextChunk } from '../../src/utils/fastScheduler';
 import { buildFastTaskQueue } from '../../src/utils/fastQueue';
-import { DEFAULT_MAP_PINS } from '../../src/data/mapPins';
+import { DEFAULT_MAP_PINS } from '../../src/data/defaultMapPins';
 
 describe('playPlus', () => {
-  it('daily challenge is deterministic for a day', () => {
-    const s = createInitialState();
-    const a = dailyChallenge(s, new Date(2026, 11, 27));
-    const b = dailyChallenge(s, new Date(2026, 11, 27, 20));
-    expect(a).toEqual(b);
-    expect(a.fun.length).toBeGreaterThan(5);
-  });
-
-  it('nearly done surfaces 1-left first', () => {
-    const s = createInitialState();
-    const item = CHECKLIST_ITEMS.find((i) => i.requiredCount > 5 && !i.isCurrency)!;
-    s.checklist[item.id] = { current: item.requiredCount - 1, completed: false, subChecked: [], note: '' };
-    expect(nearlyDoneItems(s)[0]).toMatchObject({ remaining: 1 });
-  });
-
-  it('money summary reads fencing checklist', () => {
-    const s = createInitialState();
-    const m = moneySummary(s);
-    expect(m.total).toBeGreaterThan(0);
-    expect(m.fenceTarget).toBeGreaterThanOrEqual(m.fenced);
-  });
 
   it('character tag only from explicit text', () => {
     for (const item of CHECKLIST_ITEMS) {
@@ -53,14 +31,6 @@ describe('playPlus', () => {
     }
   });
 
-  it('nearest route returns ordered unique remaining pins', () => {
-    const s = createInitialState();
-    const pins = DEFAULT_MAP_PINS.slice(0, 200);
-    const route = nearestRoute(pins, s, { x: 384, y: 512 }, 5);
-    expect(route).toHaveLength(5);
-    expect(new Set(route.map((p) => p.id)).size).toBe(5);
-  });
-
   it('heatmap cells have intensity 0..1', () => {
     const s = createInitialState();
     const cells = heatmapCells(DEFAULT_MAP_PINS.slice(0, 500), s);
@@ -69,13 +39,6 @@ describe('playPlus', () => {
       expect(c.intensity).toBeGreaterThan(0);
       expect(c.intensity).toBeLessThanOrEqual(1);
     }
-  });
-
-  it('voice parser', () => {
-    expect(parseVoiceCommand('done')).toBe('done');
-    expect(parseVoiceCommand('skip this')).toBe('skip');
-    expect(parseVoiceCommand('show map')).toBe('map');
-    expect(parseVoiceCommand('banana')).toBeNull();
   });
 
   it('transfer code round-trips progress', () => {

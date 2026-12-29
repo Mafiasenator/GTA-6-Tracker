@@ -35,11 +35,14 @@ const JS_BUDGET_KB = 200;
 // 2) Bundle & run DSA benchmarks cleanly in Node via Vite library build
 const benchSrc = `
 import { CHECKLIST_ITEMS } from ${JSON.stringify(resolve('src/data/checklist.ts'))};
-import { DEFAULT_MAP_PINS, MAP_WIDTH, MAP_HEIGHT } from ${JSON.stringify(resolve('src/data/mapPins.ts'))};
+import { MAP_WIDTH, MAP_HEIGHT } from ${JSON.stringify(resolve('src/data/mapPins.ts'))};
+import { DEFAULT_MAP_PINS } from ${JSON.stringify(resolve('src/data/defaultMapPins.ts'))};
 import { BKTree, SearchIndex } from ${JSON.stringify(resolve('src/utils/searchIndex.ts'))};
 import { computeAnalyticsMemoized } from ${JSON.stringify(resolve('src/utils/progress.ts'))};
 import { createInitialState } from ${JSON.stringify(resolve('src/utils/storage.ts'))};
-import { buildFastTaskQueue, groupFastQueue } from ${JSON.stringify(resolve('src/utils/fastQueue.ts'))};
+import { buildFastTaskQueue } from ${JSON.stringify(resolve('src/utils/fastQueue.ts'))};
+import { heatmapCells } from ${JSON.stringify(resolve('src/utils/playPlus.ts'))};
+import { PinRepository } from ${JSON.stringify(resolve('src/data/pinRepository.ts'))};
 
 export function runBench() {
   const results = [];
@@ -75,9 +78,26 @@ export function runBench() {
     currentChapterOnly: false, spoilerSafe: true, snoozedIds: new Set(),
   });
   t0 = performance.now();
-  const groups = groupFastQueue(q);
-  rec('groupFastQueue (35 items)', performance.now() - t0, 25, 'next5=' + groups.next5.length);
+  for (let i = 0; i < 100; i++) buildFastTaskQueue(CHECKLIST_ITEMS, st.checklist, DEFAULT_MAP_PINS, {
+    currentChapter: 6, currentRegion: 'Vice City', countyFilter: 'all', categoryFilter: 'all',
+    excludeCars: false, excludeHunting: false, excludeWeapons: false, excludeMainStory: false,
+    currentChapterOnly: false, spoilerSafe: true, snoozedIds: new Set(),
+  });
+  rec('buildFastTaskQueue 100x (35 items)', performance.now() - t0, 25, 'queue=' + q.length);
 
+  // Heatmap over core pins with 400 found (was O(pins x found) per frame)
+  const stHeat = createInitialState();
+  stHeat.hiddenPinIds = DEFAULT_MAP_PINS.slice(0, 400).map((p) => p.id);
+  const hiddenSet = new Set(stHeat.hiddenPinIds);
+  t0 = performance.now();
+  for (let i = 0; i < 100; i++) heatmapCells(DEFAULT_MAP_PINS, stHeat, 16, 22, hiddenSet);
+  rec('heatmapCells 100x (501 pins, 400 found)', performance.now() - t0, 25);
+
+  // Repository search over core pins (pre-lowered haystacks)
+  const repo = new PinRepository(DEFAULT_MAP_PINS);
+  t0 = performance.now();
+  for (let i = 0; i < 100; i++) { repo.search('vault'); repo.search('vice beach'); repo.search('zzz-no-match'); }
+  rec('PinRepository.search 300x (501 pins)', performance.now() - t0, 25);
 
   return results;
 }

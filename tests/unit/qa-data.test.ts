@@ -18,8 +18,10 @@ import {
   COMMUNITY_DISCOVERIES, PLATINUM_GUIDE, STORY_100_GUIDE,
 } from '../../src/data/guides';
 import {
-  DEFAULT_MAP_PINS, DEFAULT_MAP_PREFS, DRONE_ROUTE_PIN_IDS,
-  findPinForChecklist, findPinForTrophy,
+  DEFAULT_MAP_PINS, findPinForChecklist, findPinForTrophy,
+} from '../../src/data/defaultMapPins';
+import {
+  DEFAULT_MAP_PREFS, DRONE_ROUTE_PIN_IDS,
   loadAllMapPins, loadMapPrefs, MAP_HEIGHT,
   MAP_WIDTH, PIN_CATEGORY_GROUPS, PIN_CATEGORY_META,
   saveMapPrefs, toGtadbWorldCoords, VAULT_ROUTE_PIN_IDS,

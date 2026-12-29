@@ -10,6 +10,7 @@ import type { TrackerState } from '../types';
 import { platinumStats, isPlatinumFocus } from './focus';
 import type { ActivityKind, FastHistoryEntry } from './fastScheduler';
 import { PLATINUM_TROPHY_ID, type TrackerAnalytics } from './progress';
+import { PersistedValue, STORAGE_KEYS } from './persistedValue';
 
 export interface CoachSkip { itemId: string; category: string; kind: ActivityKind; at: number }
 
@@ -18,10 +19,13 @@ export interface CoachMemory {
   skips: CoachSkip[];
 }
 
-export const EMPTY_COACH_MEMORY: CoachMemory = { history: [], skips: [] };
-
-const COACH_KEY = 'coach-engine-v1';
-const LEGACY_FAST_KEY = 'fast-coach-v1';
+const COACH_KEY = STORAGE_KEYS.coachMemory;
+const LEGACY_FAST_KEY = STORAGE_KEYS.fastCoach;
+const coachMemoryStore = new PersistedValue<CoachMemory>(
+  COACH_KEY,
+  () => ({ history: [], skips: [] }),
+  (raw) => sanitizeCoachMemory(raw),
+);
 
 const VALID_KINDS = new Set<ActivityKind>(['story', 'grind', 'activity', 'collectible', 'exploration']);
 
@@ -73,7 +77,7 @@ export function sanitizeCoachMemory(raw: unknown): CoachMemory {
 export function loadCoachMemory(): CoachMemory {
   try {
     const raw = localStorage.getItem(COACH_KEY);
-    if (raw) return sanitizeCoachMemory(JSON.parse(raw) as unknown);
+    if (raw) return coachMemoryStore.load();
     const legacy = localStorage.getItem(LEGACY_FAST_KEY);
     if (legacy) {
       const parsed = JSON.parse(legacy) as Partial<CoachMemory>;
@@ -84,7 +88,7 @@ export function loadCoachMemory(): CoachMemory {
 }
 
 export function saveCoachMemory(memory: CoachMemory): void {
-  try { localStorage.setItem(COACH_KEY, JSON.stringify(memory)); } catch { /* private mode */ }
+  coachMemoryStore.save(memory);
 }
 
 /** Pure: record a completed chunk. */

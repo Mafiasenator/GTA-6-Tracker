@@ -498,20 +498,7 @@ function glyphElements(category: MapPinCategory): GlyphElement[] {
     : CATEGORY_GLYPHS.custom;
 }
 
-function glyphSvgInner(category: MapPinCategory): string {
-  return glyphElements(category)
-    .map((el) =>
-      el.fill
-        ? `<path d="${el.d}" fill="#fff" stroke="none"/>`
-        : `<path d="${el.d}" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`,
-    )
-    .join('');
-}
-
 /** Inline SVG markup for Leaflet divIcons (selected / route / move pins). */
-export function categoryGlyphSvgMarkup(category: MapPinCategory, px: number): string {
-  return `<svg width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="display:block">${glyphSvgInner(category)}</svg>`;
-}
 
 const path2dCache = new Map<string, Path2D[]>();
 

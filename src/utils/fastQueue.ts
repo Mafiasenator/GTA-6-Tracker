@@ -47,12 +47,6 @@ export interface FastFilterOptions {
   snoozedIds: Set<string>;
 }
 
-export interface FastQueueGroups {
-  doNext: FastTaskEntry | null;
-  next5: FastTaskEntry[];
-  bigChunks: FastTaskEntry[];
-}
-
 export function buildFastTaskQueue(
   items: ChecklistItem[],
   progressMap: Record<string, ChecklistProgressState>,
@@ -98,10 +92,3 @@ export function buildFastTaskQueue(
   return out;
 }
 
-export function groupFastQueue(sorted: FastTaskEntry[]): FastQueueGroups {
-  return {
-    doNext: sorted[0] ?? null,
-    next5: sorted.slice(1, 6),
-    bigChunks: sorted.filter((t) => t.gainPercent >= 2),
-  };
-}

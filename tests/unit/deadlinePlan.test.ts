@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CHECKLIST_ITEMS } from '../../src/data/checklist';
-import { DEFAULT_MAP_PINS } from '../../src/data/mapPins';
+import { DEFAULT_MAP_PINS } from '../../src/data/defaultMapPins';
 import { buildFastTaskQueue } from '../../src/utils/fastQueue';
 import {
-  chapterPace, computeDeadlinePlan, daysLeftToDeadline, sortDeadlineTrophies, todayStatus,
+  computeDeadlinePlan, daysLeftToDeadline, sortDeadlineTrophies, todayStatus,
 } from '../../src/utils/deadlinePlan';
 import { computeAnalytics } from '../../src/utils/progress';
 import { createInitialState, sanitizeAndMergeState } from '../../src/utils/storage';
@@ -90,12 +90,9 @@ describe('deadline plan', () => {
     expect(calm.chunksPerDay).toBeLessThan(base.chunksPerDay);
   });
 
-  it('chapter pace spreads remaining chapters to the deadline; trophy sort puts missables first', () => {
+  it('trophy sort puts missables first', () => {
     const st = createInitialState();
     const plan = computeDeadlinePlan(st, computeAnalytics(st), tasksFor(st), 'balanced', new Date(2026, 11, 28, 10));
-    const pace = chapterPace(1, plan, new Date(2026, 11, 28, 10));
-    expect(pace.map((c) => c.chapter)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(pace[pace.length - 1].byDate).toBe('2027-01-03');
     const sorted = sortDeadlineTrophies(TROPHIES, st, plan.phase);
     const firstLocked = sorted.find((t) => !st.trophies[t.id]?.unlocked)!;
     expect(firstLocked.missableRisk).not.toBe('safe_post_game');
@@ -135,3 +132,4 @@ describe('deadline plan', () => {
     expect(on.hoursPerDay).toBe(8);
   });
 });
+

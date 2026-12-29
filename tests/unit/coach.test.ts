@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  analyseCoach, EMPTY_COACH_MEMORY, fatigueFromHistory,
+  analyseCoach, fatigueFromHistory,
   recordCoachCompletion, recordCoachSkip, type CoachMemory,
 } from '../../src/utils/coach';
 import { computeAnalytics } from '../../src/utils/progress';
@@ -15,7 +15,7 @@ const entry = (over: Partial<FastHistoryEntry> = {}): FastHistoryEntry => ({
 describe('coach engine', () => {
   it('analyses fresh state: progress, missable alert, session plan', () => {
     const st = createInitialState();
-    const coach = analyseCoach(st, computeAnalytics(st), EMPTY_COACH_MEMORY);
+    const coach = analyseCoach(st, computeAnalytics(st), { history: [], skips: [] });
     expect(coach.enabled).toBe(true);
     expect(coach.completionPercent).toBe(0);
     expect(coach.chunksDone).toBe(0);
@@ -30,11 +30,11 @@ describe('coach engine', () => {
     st.settings.coachEnabled = false;
     const restored = sanitizeAndMergeState(JSON.parse(JSON.stringify(st)));
     expect(restored.settings.coachEnabled).toBe(false);
-    expect(analyseCoach(restored, computeAnalytics(restored), EMPTY_COACH_MEMORY).enabled).toBe(false);
+    expect(analyseCoach(restored, computeAnalytics(restored), { history: [], skips: [] }).enabled).toBe(false);
   });
 
   it('records completions in history', () => {
-    let memory: CoachMemory = EMPTY_COACH_MEMORY;
+    let memory: CoachMemory = { history: [], skips: [] };
     memory = recordCoachCompletion(memory, entry());
     memory = recordCoachCompletion(memory, entry());
     expect(memory.history).toHaveLength(2);
@@ -47,12 +47,12 @@ describe('coach engine', () => {
     const { score } = fatigueFromHistory(grind, [], now);
     expect(score).toBeGreaterThanOrEqual(45);
     const st = createInitialState();
-    const memory: CoachMemory = { ...EMPTY_COACH_MEMORY, history: grind };
+    const memory: CoachMemory = { ...{ history: [], skips: [] }, history: grind };
     const coach = analyseCoach(st, computeAnalytics(st), memory, now);
     expect(coach.recommendedIntensity).toBe('chill');
     expect(coach.alerts.some((a) => a.id === 'inefficient-grind')).toBe(true);
 
-    let skipped = EMPTY_COACH_MEMORY;
+    let skipped = { history: [], skips: [] };
     for (let i = 0; i < 3; i++) {
       skipped = recordCoachSkip(skipped, { itemId: `s${i}`, category: 'Races', kind: 'activity', at: now });
     }
@@ -62,7 +62,7 @@ describe('coach engine', () => {
   it('chunks/gain react to history and progress', () => {
     const st = createInitialState();
     const memory: CoachMemory = {
-      ...EMPTY_COACH_MEMORY,
+      ...{ history: [], skips: [] },
       history: [entry({ gainPercent: 0.3 }), entry({ gainPercent: 0.3 })],
     };
     const coach = analyseCoach(st, computeAnalytics(st), memory);

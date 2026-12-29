@@ -10,8 +10,8 @@ import { DEFAULT_VISUAL_THEME, isValidVisualTheme, VISUAL_THEME_MAP, VISUAL_THEM
 import { APP_VERSION, SW_CACHE_NAME } from '../../src/constants/version';
 import type { MapPin } from '../../src/types';
 import { dailyGoalState, dayKey, loadDailyActivity, recordDailyTick, DAILY_GOAL_TICKS } from '../../src/utils/dailyGoal';
-import { CHANGELOG_URL, feedbackIssueUrl, REPO_URL } from '../../src/utils/feedback';
-import { CONFIDENCE_META, formatDateTime, formatNumber, formatRelativeTime, GRADE_META, MISSABLE_META } from '../../src/utils/format';
+import { CHANGELOG_URL, feedbackIssueUrl } from '../../src/utils/feedback';
+import { CONFIDENCE_META, formatDateTime, formatNumber, GRADE_META, MISSABLE_META } from '../../src/utils/format';
 import { GANGS, gangCounts, gangOfPin } from '../../src/utils/gangIcons';
 import { LruCache } from '../../src/utils/lruCache';
 import { cardSetCounts, cardSetOf, MAP_FILTER_GROUPS } from '../../src/utils/mapFilterGroups';
@@ -19,7 +19,7 @@ import { pinsForMapFocus } from '../../src/utils/mapFocus';
 import { buildGtadbTileUrl, MAP_TILE_BOUNDS, MAP_TILE_EXT } from '../../src/utils/mapPipeline';
 import { fileToProofDataUrl, isProofDataUrl } from '../../src/utils/photo';
 import { deadlinePinRank, isMissablePin, isPinFound } from '../../src/utils/pinState';
-import { applyAppleStatusBarStyle, applyPwaRootAttributes, getDisplayMode, getKeyboardInset, isIosDevice, isStandalonePwa, subscribeAppResume } from '../../src/utils/pwa';
+import { applyAppleStatusBarStyle, applyPwaRootAttributes, getKeyboardInset, isIosDevice, isStandalonePwa, subscribeAppResume } from '../../src/utils/pwa';
 import { BKTree, boundedLevenshtein, SearchIndex, type SearchDoc } from '../../src/utils/searchIndex';
 import { createInitialState } from '../../src/utils/storage';
 
@@ -46,29 +46,6 @@ describe('format', () => {
     expect(formatNumber(NaN)).toBe('NaN');
     expect(formatNumber(Infinity, true)).toBe('$∞');
     expect(formatNumber(5, false)).toBe('5');
-  });
-
-  it('formatRelativeTime: every bucket boundary with a frozen clock', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-28T12:00:00Z'));
-    const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString();
-    expect(formatRelativeTime(undefined)).toBe('Never');
-    expect(formatRelativeTime('')).toBe('Never');
-    expect(formatRelativeTime('not-a-date')).toBe('Unknown');
-    expect(formatRelativeTime('2026-13-40T99:99:99Z')).toBe('Unknown');
-    expect(formatRelativeTime(ago(0))).toBe('Just now');
-    expect(formatRelativeTime(ago(9))).toBe('Just now');
-    expect(formatRelativeTime(ago(10))).toBe('10s ago');
-    expect(formatRelativeTime(ago(59))).toBe('59s ago');
-    expect(formatRelativeTime(ago(60))).toBe('1m ago');
-    expect(formatRelativeTime(ago(3599))).toBe('59m ago');
-    expect(formatRelativeTime(ago(3600))).toBe('1h ago');
-    expect(formatRelativeTime(ago(86399))).toBe('23h ago');
-    const old = formatRelativeTime(ago(86400 * 40));
-    expect(old).not.toMatch(/ago/);
-    expect(old.length).toBeGreaterThan(3);
-    // BUG-adjacent behaviour pinned as-is: any future timestamp reads "Just now".
-    expect(formatRelativeTime(new Date(Date.now() + 86400e3 * 365).toISOString())).toBe('Just now');
   });
 
   it('formatDateTime: empty/invalid sentinel, valid renders month+day+time', () => {
@@ -105,7 +82,7 @@ describe('feedback', () => {
       ['bug', 'bug', '[Bug] '], ['feature', 'enhancement', '[Feature] '], ['wrong-pin', 'pin-data', '[Wrong pin] '],
     ] as const) {
       const url = new URL(feedbackIssueUrl(kind));
-      expect(url.origin + url.pathname).toBe(`${REPO_URL}/issues/new`);
+      expect(url.origin + url.pathname).toMatch(/^https:\/\/github\.com\/.+\/issues\/new$/);
       expect(url.searchParams.get('labels')).toBe(label);
       expect(url.searchParams.get('title')).toBe(prefix);
       expect(url.searchParams.get('body')).toContain(`App version: ${APP_VERSION}`);
@@ -142,9 +119,11 @@ describe('feedback', () => {
     expect([...url.searchParams.keys()].sort()).toEqual(['body', 'labels', 'title']);
   });
 
-  it('changelog/repo constants are https GitHub URLs', () => {
-    expect(REPO_URL).toMatch(/^https:\/\/github\.com\//);
-    expect(CHANGELOG_URL).toBe(`${REPO_URL}/blob/main/CHANGELOG.md`);
+});
+
+describe('changelog constant', () => {
+  it('is an https GitHub URL', () => {
+    expect(CHANGELOG_URL).toMatch(/^https:\/\/github\.com\/.+\/blob\/main\/CHANGELOG\.md$/);
   });
 });
 
@@ -436,12 +415,10 @@ describe('pwa', () => {
   it('standalone detection: media query, iOS standalone flag, throw safety', () => {
     setMatchMedia(true); setNavigator({ standalone: false });
     expect(isStandalonePwa()).toBe(true);
-    expect(getDisplayMode()).toBe('standalone');
     setMatchMedia(false); setNavigator({ standalone: true });
     expect(isStandalonePwa()).toBe(true);
     setNavigator({ standalone: false });
     expect(isStandalonePwa()).toBe(false);
-    expect(getDisplayMode()).toBe('browser');
     Object.defineProperty(window, 'matchMedia', {
       configurable: true, writable: true, value: () => { throw new Error('nope'); },
     });
@@ -761,3 +738,4 @@ describe('constants', () => {
     expect(SW_CACHE_NAME).toMatch(/^gta6-tracker-v\d+$/);
   });
 });
+

@@ -10,9 +10,10 @@ import {
 } from 'lucide-react';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
 import { nextUntickedChallenges } from '../../data/challenges';
-import { DEFAULT_MAP_PINS } from '../../data/mapPins';
+import { DEFAULT_MAP_PINS } from '../../data/defaultMapPins';
 import type { MapPinCategory, RegionTag, TrackerState } from '../../types';
 import { buildFastTaskQueue } from '../../utils/fastQueue';
+import { STORAGE_KEYS } from '../../utils/persistedValue';
 import {
   burnoutMeter, dailySeed, pickNextChunk, previewMix, skipCooldownUntil,
   type FastHistoryEntry, type FastIntensity, type FastSkipRecord,
@@ -48,7 +49,7 @@ interface Fast100ViewProps {
 }
 
 const REGIONS: RegionTag[] = ['Leonida Keys', 'Port Gellhorn', 'Vice City', 'Kelly County', 'Balsero', 'Ambrosia', 'Moreau', 'Statewide'];
-const STORAGE_KEY = 'fast-coach-v1';
+const STORAGE_KEY = STORAGE_KEYS.fastCoach;
 
 interface CoachState {
   history: FastHistoryEntry[];
@@ -184,16 +185,16 @@ export function Fast100View({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tasks, coach, platinumIds, memory, effectiveIntensity, coachEnabled],
   );
-  const mixPreview = useMemo(
-    () => previewMix(tasks, schedOpts, 5),
+  // One preview computation: the 5-mix is a deterministic prefix of the
+  // day list under identical options, so slice instead of re-picking.
+  const dayCount = plan.enabled ? Math.min(12, Math.max(1, plan.chunksPerDay)) : 0;
+  const previewAll = useMemo(
+    () => previewMix(tasks, schedOpts, Math.max(5, dayCount)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tasks, coach, platinumIds, effectiveIntensity],
+    [tasks, coach, platinumIds, effectiveIntensity, dayCount],
   );
-  const dayList = useMemo(
-    () => (plan.enabled ? previewMix(tasks, schedOpts, Math.min(12, Math.max(1, plan.chunksPerDay))) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tasks, coach, platinumIds, effectiveIntensity, plan.chunksPerDay, plan.enabled],
-  );
+  const mixPreview = previewAll.slice(0, 5);
+  const dayList = previewAll.slice(0, dayCount);
   const burnout = burnoutMeter(coach.history);
   const shuffle = () => { triggerHaptic('light'); setCoach((c) => ({ ...c, shuffleNonce: (c.shuffleNonce ?? 0) + 1 })); };
   // The one avoidance action beyond Skip/Shuffle/Exclusions: park this

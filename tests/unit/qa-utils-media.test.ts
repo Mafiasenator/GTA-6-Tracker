@@ -82,12 +82,10 @@ describe('sfx', () => {
   it('enabled by default; toggle gates playback; force overrides mute', async () => {
     const stats = installAudio();
     const sfx = await freshSfx();
-    expect(sfx.isSfxEnabled()).toBe(true);
     sfx.playSfx('click');
     expect(stats.oscillators).toBeGreaterThan(0);
     const afterFirst = stats.oscillators;
     sfx.setSfxEnabled(false);
-    expect(sfx.isSfxEnabled()).toBe(false);
     sfx.playSfx('click');
     expect(stats.oscillators).toBe(afterFirst); // muted: nothing scheduled
     sfx.playSfx('click', true); // force
@@ -305,3 +303,4 @@ describe('shareCard', () => {
     expect(document.querySelector('a[download]')).toBeNull();
   });
 });
+

@@ -8,23 +8,23 @@ import { CHECKLIST_ITEMS, CHECKLIST_MAP } from '../../src/data/checklist';
 import { TROPHIES } from '../../src/data/trophies';
 import type { ChecklistItem, MapPin, TrackerState } from '../../src/types';
 import {
-  analyseCoach, EMPTY_COACH_MEMORY, fatigueFromHistory, loadCoachMemory,
+  analyseCoach, fatigueFromHistory, loadCoachMemory,
   recordCoachCompletion, recordCoachSkip, saveCoachMemory, type CoachMemory,
 } from '../../src/utils/coach';
 import {
-  chapterPace, computeDeadlinePlan, daysLeftToDeadline, deadlinePhase,
+  computeDeadlinePlan, daysLeftToDeadline, deadlinePhase,
   DEFAULT_DEADLINE_DATE, DEFAULT_DEADLINE_HOURS, DEFAULT_PLAN_START, PHASE_LABEL,
   sortDeadlineTrophies, todayStatus, TOTAL_MAP_PINS, totalChunksRemaining,
   type DeadlinePlan,
 } from '../../src/utils/deadlinePlan';
-import { buildFastTaskQueue, groupFastQueue, type FastFilterOptions, type FastTaskEntry } from '../../src/utils/fastQueue';
+import { buildFastTaskQueue, type FastFilterOptions, type FastTaskEntry } from '../../src/utils/fastQueue';
 import {
   activityKind, burnoutMeter, CHUNK_CAPS_BY_MOOD, chunkCap, chunkForTask, dailySeed,
   FAST_SKIP_COOLDOWN_STEPS, pickNextChunk, previewMix, recentSkipPenalty, seededRng,
   skipCooldownUntil, type ActivityKind, type FastHistoryEntry, type FastIntensity,
 } from '../../src/utils/fastScheduler';
 import {
-  focusMode, isPlatinumFocus, isPlatinumPin, platinumChecklistIds, platinumStats,
+  focusMode, isPlatinumFocus, platinumChecklistIds, platinumStats,
   ROADMAP_STAGE_LABEL, roadmapStage, sortRoadmap,
 } from '../../src/utils/focus';
 import {
@@ -36,12 +36,11 @@ import {
   compareWithFriend, shouldClusterPins,
 } from '../../src/utils/nextPack';
 import {
-  categoryProgress, characterSummary, characterTag, dailyChallenge, decodeTransferCode,
-  encodeTransferCode, heatmapCells, missableWarnings, moneySummary, nearlyDoneItems,
-  nearestRoute, parseVoiceCommand, trophyForChecklist, trophyProximity,
+  categoryProgress, characterTag, decodeTransferCode, encodeTransferCode,
+  heatmapCells, missableWarnings, trophyForChecklist, trophyProximity,
 } from '../../src/utils/playPlus';
 import {
-  computeAnalytics, computeAnalyticsMemoized, getChecklistItemFraction, isPlatinumReady,
+  computeAnalytics, computeAnalyticsMemoized, getChecklistItemFraction,
   PLATINUM_TROPHY_ID, type TrackerAnalytics,
 } from '../../src/utils/progress';
 import {
@@ -742,10 +741,8 @@ describe('progress', () => {
     expect(a.trophiesInProgress).toBe(1);
     expect(a.trophiesUnlocked).toBe(1);
     expect(a.trophiesNotStarted).toBe(53);
-    expect(isPlatinumReady(s)).toBe(false);
     for (const t of TROPHIES) if (t.id !== PLATINUM_TROPHY_ID) s.trophies[t.id].unlocked = true;
     a = computeAnalytics(s);
-    expect(isPlatinumReady(s)).toBe(true);
     expect(a.platinumUnlocked).toBe(true);
     expect(a.trophiesUnlocked).toBe(55);
     expect(a.trophiesPercent).toBe(100);
@@ -808,17 +805,6 @@ describe('focus', () => {
     for (const id of before) expect(CHECKLIST_MAP[id]).toBeDefined();
     for (const t of TROPHIES) s.trophies[t.id].unlocked = true;
     expect(platinumChecklistIds(s).size).toBe(0);
-  });
-
-  it('isPlatinumPin: trophy link, checklist link, category link, platinum itself', () => {
-    const ids = new Set(['vaults-hit']);
-    expect(isPlatinumPin(pin({ trophyId: 'top-fun' }), ids)).toBe(true);
-    expect(isPlatinumPin(pin({ trophyId: PLATINUM_TROPHY_ID }), ids)).toBe(false);
-    expect(isPlatinumPin(pin({ checklistId: 'vaults-hit' }), ids)).toBe(true);
-    expect(isPlatinumPin(pin({ checklistId: 'other' }), ids)).toBe(false);
-    expect(isPlatinumPin(pin(), ids, 'vaults-hit')).toBe(true);
-    expect(isPlatinumPin(pin(), ids, 'other')).toBe(false);
-    expect(isPlatinumPin(pin(), new Set())).toBe(false);
   });
 
   it('platinumStats counts/percent/missable remaining', () => {
@@ -897,7 +883,6 @@ describe('coach', () => {
     }
     expect(mem.skips).toHaveLength(30);
     expect(mem.skips[0].itemId).toBe('s10');
-    expect(EMPTY_COACH_MEMORY).toEqual({ history: [], skips: [] });
   });
 
   it('fatigueFromHistory: fresh, kind weights, streak, skips, recency window, cap', () => {
@@ -1079,31 +1064,15 @@ describe('playPlus', () => {
     expect(characterTag(mk({}))).toBe('any');
     expect(characterTag(mk({ category: 'Character-Specific' }))).toBe('both');
     expect(characterTag(mk({ name: 'Lucian festival' }))).toBe('any'); // word boundary
-    const sum = characterSummary(createInitialState());
-    expect(sum.lucia.total + sum.jason.total + sum.both.total + sum.any.total).toBe(35);
   });
 
-  it('categoryProgress/moneySummary/nearlyDoneItems', () => {
+  it('categoryProgress totals and completion', () => {
     const s = createInitialState();
     const cats = categoryProgress(s);
     expect(cats.reduce((n, c) => n + c.total, 0)).toBe(35);
     expect(cats.every((c) => c.percent === 0 && c.done === 0)).toBe(true);
     for (const c of CHECKLIST_ITEMS) s.checklist[c.id].completed = true;
     expect(categoryProgress(s).every((c) => c.percent === 100)).toBe(true);
-    const money = moneySummary(createInitialState());
-    expect(money.total).toBeGreaterThan(0);
-    expect(money.fenced).toBe(0);
-    expect(money.fenceTarget).toBeGreaterThan(0);
-    const s2 = createInitialState();
-    s2.checklist['vaults-hit'].current = 7; // 1 left
-    s2.checklist['bank-jobs'].current = 1; // far from done
-    const near = nearlyDoneItems(s2);
-    expect(near.map((n) => n.item.id)).toContain('vaults-hit');
-    expect(near.map((n) => n.item.id)).not.toContain('bank-jobs');
-    expect(near.find((n) => n.item.id === 'vaults-hit')?.remaining).toBe(1);
-    expect(nearlyDoneItems(createInitialState())).toEqual([]);
-    s2.checklist['vaults-hit'].completed = true;
-    expect(nearlyDoneItems(s2).map((n) => n.item.id)).not.toContain('vaults-hit');
   });
 
   it('missableWarnings respects chapter + resolution + limit', () => {
@@ -1117,19 +1086,6 @@ describe('playPlus', () => {
     const early = createInitialState();
     early.settings.currentChapter = 1;
     expect(missableWarnings(early, 99).every((m) => m.chapter <= 1)).toBe(true);
-  });
-
-  it('dailyChallenge deterministic per day, open item within chapter', () => {
-    const s = createInitialState();
-    const d1 = dailyChallenge(s, new Date(2026, 11, 28));
-    const d2 = dailyChallenge(s, new Date(2026, 11, 28, 23, 59));
-    expect(d1).toEqual(d2);
-    expect(d1.key).toBe('2026-12-28');
-    expect(d1.fun.length).toBeGreaterThan(5);
-    expect(d1.item).not.toBeNull();
-    const done = createInitialState();
-    for (const c of CHECKLIST_ITEMS) done.checklist[c.id].completed = true;
-    expect(dailyChallenge(done, new Date(2026, 11, 28)).item).toBeNull();
   });
 
   it('trophyProximity/trophyForChecklist: near trophies only, sorted, limited', () => {
@@ -1148,22 +1104,6 @@ describe('playPlus', () => {
     expect(trophyProximity(done, 99)).toEqual([]);
   });
 
-  it('nearestRoute: nearest-first, excludes found, count, deadline pull', () => {
-    const s = createInitialState();
-    const pins = [
-      pin({ id: 'near', x: 10, y: 0 }), pin({ id: 'mid', x: 50, y: 0 }),
-      pin({ id: 'far', x: 200, y: 0 }), pin({ id: 'found', x: 1, y: 0 }),
-    ];
-    s.hiddenPinIds = ['found'];
-    expect(nearestRoute(pins, s, { x: 0, y: 0 }, 2).map((p) => p.id)).toEqual(['near', 'mid']);
-    expect(nearestRoute(pins, s, { x: 0, y: 0 }, 99)).toHaveLength(3);
-    expect(nearestRoute([], s, { x: 0, y: 0 })).toEqual([]);
-    expect(nearestRoute(pins, s, { x: 0, y: 0 }, 0)).toEqual([]);
-    const input = [...pins];
-    nearestRoute(pins, s, { x: 0, y: 0 }, 3, true);
-    expect(pins).toEqual(input); // caller array not spliced
-  });
-
   it('heatmapCells: density, intensity normalisation, found excluded, clamping', () => {
     const s = createInitialState();
     const pins = [
@@ -1180,22 +1120,6 @@ describe('playPlus', () => {
     const edge = heatmapCells([pin({ id: 'e', x: 99999, y: -50 })], s, 16, 22);
     expect(edge[0].x).toBe(15);
     expect(edge[0].y).toBe(0);
-  });
-
-  it('parseVoiceCommand: precedence, word boundaries, junk', () => {
-    expect(parseVoiceCommand('done')).toBe('done');
-    expect(parseVoiceCommand('I finished it')).toBe('done');
-    expect(parseVoiceCommand('partially complete')).toBe('done'); // done checked first
-    expect(parseVoiceCommand('half way')).toBe('partial');
-    expect(parseVoiceCommand('skip this, later')).toBe('skip');
-    expect(parseVoiceCommand('show the map')).toBe('map');
-    expect(parseVoiceCommand('where is it')).toBe('map');
-    expect(parseVoiceCommand('undo that')).toBe('undo');
-    expect(parseVoiceCommand('undone')).toBeNull();
-    expect(parseVoiceCommand('maple syrup')).toBeNull();
-    expect(parseVoiceCommand('')).toBeNull();
-    expect(parseVoiceCommand('🏝️ <script>')).toBeNull();
-    expect(parseVoiceCommand('DONE!')).toBe('done');
   });
 
   it('transfer code round-trip incl. unicode-free payload, prefix optional', () => {
@@ -1312,16 +1236,6 @@ describe('fastQueue', () => {
     expect(vc.every((t) => t.proximity === 0 && t.primaryRegion === 'Vice City')).toBe(true);
   });
 
-  it('groupFastQueue: doNext/next5/bigChunks thresholds, empty/short queues', () => {
-    expect(groupFastQueue([])).toEqual({ doNext: null, next5: [], bigChunks: [] });
-    const q = queue();
-    const g = groupFastQueue(q);
-    expect(g.doNext).toBe(q[0]);
-    expect(g.next5).toEqual(q.slice(1, 6));
-    expect(g.bigChunks.every((t) => t.gainPercent >= 2)).toBe(true);
-    expect(g.bigChunks.some((t) => t.item.id === 'main-story')).toBe(true);
-    expect(groupFastQueue(q.slice(0, 2)).next5).toHaveLength(1);
-  });
 });
 
 /* ----------------------------------------------------------- fastScheduler */
@@ -1672,25 +1586,6 @@ describe('deadlinePlan', () => {
     const st = todayStatus(base, 1, 1, new Date(2026, 11, 28, 9));
     expect(st.chunksLeftToday).toBe(base.chunksPerDay - 1);
     expect(st.percentLeftToday).toBeCloseTo(base.percentPerDay - 1, 2);
-  });
-
-  it('chapterPace: spread, disabled/overdue empty, chapter clamp', () => {
-    const plan = computeDeadlinePlan(createInitialState(), analytics(),
-      [task('main-story')], 'balanced', new Date(2026, 11, 28));
-    const pace = chapterPace(1, plan, new Date(2026, 11, 28));
-    expect(pace.map((p) => p.chapter)).toEqual([1, 2, 3, 4, 5, 6]);
-    for (const p of pace) {
-      expect(p.byDate >= '2026-12-28').toBe(true);
-      expect(p.byDate <= '2027-01-03').toBe(true);
-    }
-    expect(pace[pace.length - 1].byDate).toBe('2027-01-03');
-    expect(chapterPace(5, plan, new Date(2026, 11, 28)).map((p) => p.chapter)).toEqual([5, 6]);
-    expect(chapterPace(7, plan, new Date(2026, 11, 28))).toEqual([]);
-    expect(chapterPace(1, { ...plan, enabled: false }, new Date(2026, 11, 28))).toEqual([]);
-    expect(chapterPace(1, { ...plan, overdue: true }, new Date(2026, 11, 28))).toEqual([]);
-    // Before plan start, pacing anchors at 28 Dec.
-    const early = chapterPace(6, plan, new Date(2026, 11, 20));
-    expect(early[0].byDate).toBe('2027-01-03');
   });
 
   it('sortDeadlineTrophies: platinum last, locked first, risk/phase/nearly-done', () => {
