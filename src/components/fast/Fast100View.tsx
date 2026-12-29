@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BellOff, Check, MapPin, Mic, Minus, Plus, RotateCcw, Share2, Shuffle, SlidersHorizontal, Smartphone, Sparkles, Trophy, Undo2, Zap,
+  BellOff, Check, MapPin, Minus, Plus, RotateCcw, Share2, Shuffle, SlidersHorizontal, Smartphone, Sparkles, Trophy, Undo2, Zap,
 } from 'lucide-react';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
 import { nextUntickedChallenges } from '../../data/challenges';
@@ -23,10 +23,10 @@ import {
   analyseCoach, loadCoachMemory, recordCoachCompletion, recordCoachSkip, saveCoachMemory,
   type CoachMemory,
 } from '../../utils/coach';
-import { CoachCard } from '../coach/CoachCard';
+import { ShareSheet } from '../common/ShareSheet';
 import { DeadlinePlanCard } from '../coach/DeadlinePlanCard';
 import { computeDeadlinePlan } from '../../utils/deadlinePlan';
-import { categoryProgress, missableWarnings, parseVoiceCommand, trophyForChecklist, trophyProximity } from '../../utils/playPlus';
+import { categoryProgress, missableWarnings, trophyForChecklist, trophyProximity } from '../../utils/playPlus';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
 import { playSfx } from '../../utils/sfx';
 import {
@@ -113,7 +113,7 @@ export function Fast100View({
     const nav = navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } };
     if (typeof nav.wakeLock?.request !== 'function') {
       setWakeLocked(false);
-      setVoiceNote('Wake Lock is not available in this browser — the screen may still sleep.');
+      setNote('Wake Lock is not available in this browser — the screen may still sleep.');
       return;
     }
     nav.wakeLock.request('screen').then((l) => { lock = l; }).catch(() => setWakeLocked(false));
@@ -121,7 +121,8 @@ export function Fast100View({
   }, [wakeLocked]);
   const [partial, setPartial] = useState<number | null>(null);
   const [celebration, setCelebration] = useState<string | null>(null);
-  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(coach)); } catch { /* private mode */ }
@@ -195,12 +196,15 @@ export function Fast100View({
   );
   const burnout = burnoutMeter(coach.history);
   const shuffle = () => { triggerHaptic('light'); setCoach((c) => ({ ...c, shuffleNonce: (c.shuffleNonce ?? 0) + 1 })); };
-  const muteTypeToday = () => {
+  // The one avoidance action beyond Skip/Shuffle/Exclusions: park this
+  // whole category for today (merges the old stuck + mute controls).
+  const notToday = () => {
     if (!current) return;
+    triggerHaptic('light');
     const cat = current.task.item.category;
     setCoach((c) => ({ ...c, step: c.step + 1,
       mutedToday: { date: dailySeed(), categories: [...new Set([...(c.mutedToday?.date === dailySeed() ? c.mutedToday.categories : []), cat])] } }));
-    setVoiceNote(`No ${cat} today — Fast will mix other types.`);
+    setNote(`No ${cat} today — Fast will mix other types. Restore anytime below.`);
   };
 
   useEffect(() => { setPartial(null); }, [current?.task.item.id, coach.step]);
@@ -285,65 +289,6 @@ export function Fast100View({
     }));
   };
 
-  const stuckOnCategory = () => {
-    if (!current) return;
-    triggerHaptic('light');
-    const category = current.task.item.category;
-    setCoach((c) => ({
-      ...c,
-      step: c.step + 1,
-      stuckCategories: [...new Set([...(c.stuckCategories ?? []), category])],
-    }));
-    setVoiceNote(`Parked ${category} for this session — Fast will give you other types. Restore anytime below.`);
-  };
-
-  const voiceCheckOff = () => {
-    const Rec = (window as unknown as { SpeechRecognition?: new () => {
-      lang: string; interimResults: boolean; maxAlternatives: number;
-      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-      onerror: (() => void) | null; start: () => void;
-    }; webkitSpeechRecognition?: unknown }).SpeechRecognition
-      ?? (window as unknown as { webkitSpeechRecognition?: new () => {
-      lang: string; interimResults: boolean; maxAlternatives: number;
-      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-      onerror: (() => void) | null; start: () => void;
-    } }).webkitSpeechRecognition;
-    if (!Rec || !current) {
-      setVoiceNote('Voice is not available in this browser — tap Done, Partial or Skip instead.');
-      return;
-    }
-    setVoiceNote('Listening… say “done”, “partial”, “skip” or “map”.');
-    const rec = new Rec();
-    rec.lang = 'en-IN'; rec.interimResults = false; rec.maxAlternatives = 1;
-    rec.onerror = () => setVoiceNote('Did not catch that — tap a button instead.');
-    rec.onresult = (e) => {
-      const said = e.results[0]?.[0]?.transcript ?? '';
-      const cmd = parseVoiceCommand(said);
-      setVoiceNote(cmd ? `Heard “${said}”` : `Heard “${said}” — try done, partial, skip or map.`);
-      if (cmd === 'done') recordAndAdvance(current.chunkCount);
-      else if (cmd === 'partial') setPartial(Math.max(1, Math.floor(current.chunkCount / 2)));
-      else if (cmd === 'skip') skip();
-      else if (cmd === 'map' && current.task.linkedPin) onShowOnMap(current.task.linkedPin.id, { checklistId: current.task.item.id, category: current.task.linkedPin!.category, source: 'Showing Fast task', label: current.label });
-      else if (cmd === 'undo' && canUndo) onUndo();
-    };
-    try { rec.start(); } catch { setVoiceNote('Voice could not start — tap a button instead.'); }
-  };
-
-  const shareRecap = async () => {
-    const text = `GTA 6 Tracker session: ${coach.sessionChunks} chunks, +${coach.sessionGain.toFixed(2)}% · now ${currentPct.toFixed(1)}%`;
-    try {
-      if (navigator.share) await navigator.share({ title: 'GTA 6 session recap', text });
-      else await navigator.clipboard.writeText(text);
-      setVoiceNote('Session recap ready to share.');
-    } catch (err) {
-      // A user cancelling the share sheet is not a failure; anything else
-      // (clipboard denied, share unsupported) must tell the user.
-      if ((err as { name?: string } | null)?.name !== 'AbortError') {
-        setVoiceNote('Could not share recap — try again.');
-      }
-    }
-  };
-
   const resetSession = () => setCoach((c) => ({ ...c, history: [], cooldownUntil: {}, recentSkips: [], stuckCategories: [], step: 0, sessionGain: 0, sessionChunks: 0, shuffleNonce: 0, sessionSeed: Math.random().toString(36).slice(2, 9) }));
 
   return (
@@ -392,8 +337,6 @@ export function Fast100View({
           </div>
         </div>
       </GlassCard>
-
-      <CoachCard state={state} analytics={analytics} compact />
 
       <DeadlinePlanCard plan={plan} chunksDoneToday={todayPlan.chunks} gainToday={todayPlan.gain} dayList={dayList} />
 
@@ -451,8 +394,8 @@ export function Fast100View({
         </button>
         <ExplainInfoButton className="-mx-2.5" explanation={{
           title: 'Fast Filters',
-          meaning: 'Mood (Chill / Mixed / Grind), and things to exclude like cars, hunting, weapons or main story.',
-          action: 'Tap Filters to change them. Excluded things are never assigned until you turn them back on.',
+          meaning: 'Things to exclude like cars, hunting, weapons or main story. Mood (Chill / Mixed / Grind) is the control above the chunk.',
+          action: 'Tap Filters to change exclusions. Excluded things are never assigned until you turn them back on.',
         }} />
         <button type="button" onClick={() => setWakeLocked((v) => !v)} aria-pressed={wakeLocked}
           className={`shrink-0 min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold glass-pill active:scale-95 transition ${wakeLocked ? 'text-[var(--accent-primary-ink)]' : ''}`}>
@@ -465,19 +408,6 @@ export function Fast100View({
             : 'Tap Wake and your phone screen stays on while you play, so the tracker does not lock mid-task. It uses a bit more battery.',
           action: wakeLocked ? 'Tap Awake to let the screen sleep normally again.' : 'Tap Wake before a session; tap Awake when you stop.',
         }} />
-        {canUndo && (
-          <>
-          <button type="button" onClick={onUndo} aria-label="Undo last action"
-            className="shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full glass-pill active:scale-95 transition">
-            <Undo2 className="h-4 w-4" />
-          </button>
-          <ExplainInfoButton className="-mx-2.5" explanation={{
-            title: 'Undo',
-            meaning: 'Undoes your last tick or change, in case you tapped Done by mistake.',
-            action: 'Tap the arrow to undo. It only goes back one step.',
-          }} />
-          </>
-        )}
         </div>
       </div>
 
@@ -539,10 +469,6 @@ export function Fast100View({
                 <span key={i} className="rounded-full bg-[var(--accent-soft-primary)] px-2 py-0.5 capitalize">{m.kind}</span>
               ))}
             </Explainable>
-            <button type="button" onClick={shuffle} aria-label="Reshuffle session mix"
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full glass-pill active:scale-95 transition">
-              <Shuffle className="h-4 w-4" />
-            </button>
           </div>
         )}
         {mutedCategories.length > 0 && (
@@ -726,20 +652,16 @@ export function Fast100View({
               }} />
             </div>
             <div className="flex w-full min-w-0 items-center gap-1">
-              <button type="button" onClick={stuckOnCategory}
+              <button type="button" onClick={notToday}
                 className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-2xl glass-well px-3 py-2 text-center text-xs font-semibold leading-snug text-[var(--text-muted)] active:scale-95 transition">
-                <span className="min-w-0 break-words">I&apos;m stuck — skip {current.task.item.category} this session</span>
+                <span className="min-w-0 break-words">Not {current.task.item.category} today</span>
               </button>
               <ExplainInfoButton className="shrink-0" explanation={{
-                title: "I'm stuck",
-                meaning: `Parks every ${current.task.item.category} task for this session, so Fast only gives other types. Nothing is ticked or deleted, and other tabs still show them.`,
-                action: 'Tap it when a whole type is frustrating you. Restore parked types anytime, or reset the session.',
+                title: 'Not today',
+                meaning: `Parks every ${current.task.item.category} task for the rest of today, so Fast only gives other types. Nothing is ticked or deleted, and other tabs still show them.`,
+                action: 'Tap it when a whole type is frustrating you. Restore it anytime below.',
               }} />
             </div>
-            <button type="button" onClick={muteTypeToday}
-              className="flex min-h-[44px] w-full min-w-0 items-center justify-center rounded-2xl glass-well px-3 py-2 text-center text-xs font-semibold leading-snug text-[var(--text-muted)] active:scale-95 transition">
-              <span className="min-w-0 break-words">Not {current.task.item.category} today</span>
-            </button>
           </div>
         </GlassCard>
       )}
@@ -763,24 +685,21 @@ export function Fast100View({
 
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={voiceCheckOff} className="min-h-11 flex-1 whitespace-nowrap rounded-full glass-pill px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5">
-          <Mic className="h-4 w-4" /> Voice check-off
-        </button>
         {canUndo && (
           <button type="button" onClick={onUndo} className="min-h-11 flex-1 whitespace-nowrap rounded-full glass-pill px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5">
             <Undo2 className="h-4 w-4" /> Undo{coach.lastActionLabel ? ` ${coach.lastActionLabel.split(':')[0]}` : ' last'}
           </button>
         )}
-        <button type="button" onClick={() => void shareRecap()} className="min-h-11 flex-1 whitespace-nowrap rounded-full glass-pill px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5">
-          <Share2 className="h-4 w-4" /> Session recap
+        <button type="button" onClick={() => setShareOpen(true)} className="min-h-11 flex-1 whitespace-nowrap rounded-full glass-pill px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5">
+          <Share2 className="h-4 w-4" /> Share
         </button>
         <ExplainInfoButton explanation={{
-          title: 'Voice, undo & recap',
-          meaning: 'Voice check-off listens for “done”, “partial”, “skip” or “map” if your browser supports it. Undo reverses your last Done/Partial. Session recap shares your chunks and % gain as text.',
-          action: 'Tap Voice and speak, or just use the buttons — they do the same thing.',
+          title: 'Undo & share',
+          meaning: 'Undo reverses your last Done/Partial. Share opens the one share sheet: progress card image or session recap text.',
+          action: 'Tap Undo right after a mistake; tap Share to post your progress.',
         }} />
       </div>
-      {voiceNote && <p className="text-xs text-[var(--text-muted)]" role="status">{voiceNote}</p>}
+      {note && <p className="text-xs text-[var(--text-muted)]" role="status">{note}</p>}
 
       <div className="flex items-center gap-1">
         <button type="button" onClick={resetSession} className="min-h-[44px] min-w-0 flex-1 glass-pill text-xs font-semibold">
@@ -793,21 +712,8 @@ export function Fast100View({
         }} />
       </div>
 
-      <GlassBottomSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Fast 100% Filters" subtitle="Chunk size & exclusions" initialSnap="full">
+      <GlassBottomSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Fast Exclusions" subtitle="Types Fast will not assign" initialSnap="full">
         <div className="space-y-4">
-          <div className="space-y-1.5">
-            <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Chunk size
-              <ExplainInfoButton className="-my-2" explanation={{
-                title: 'Intensity',
-                meaning: 'Chill gives tiny chunks (max 2 collectibles), Mixed max 3 with kind rotation, Grind up to 5 — never 11 of one type, never same type back-to-back. High burnout forces Chill.',
-                action: 'Pick Chill on tired days, Grind when you want to push.',
-              }} />
-            </span>
-            <GlassSegmentedControl fullWidth ariaLabel="Chunk size"
-              options={[{ value: 'chill', label: 'Chill' }, { value: 'balanced', label: 'Mixed' }, { value: 'grind', label: 'Grind' }]}
-              value={coach.intensity}
-              onChange={(v) => setCoach((c) => ({ ...c, intensity: v as FastIntensity }))} />
-          </div>
           <div>
             <span className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">Exclusions
               <ExplainInfoButton className="-my-2" explanation={{
@@ -834,6 +740,8 @@ export function Fast100View({
           </Explainable>
         </div>
       </GlassBottomSheet>
+      <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} state={state} analytics={analytics}
+        session={{ chunks: coach.sessionChunks, gain: coach.sessionGain }} />
     </div>
   );
 }

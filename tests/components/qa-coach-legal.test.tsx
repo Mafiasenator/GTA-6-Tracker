@@ -9,6 +9,7 @@ import { DeadlinePlanCard } from '../../src/components/coach/DeadlinePlanCard';
 import { LegalView } from '../../src/components/legal/LegalView';
 import { APP_VERSION } from '../../src/constants/version';
 import { CHECKLIST_ITEMS } from '../../src/data/checklist';
+import { analyseCoach, loadCoachMemory } from '../../src/utils/coach';
 import type { DeadlinePlan } from '../../src/utils/deadlinePlan';
 import type { FastChunk } from '../../src/utils/fastScheduler';
 import { computeAnalytics } from '../../src/utils/progress';
@@ -26,26 +27,45 @@ beforeEach(() => {
 /* CoachCard                                                           */
 /* ------------------------------------------------------------------ */
 describe('CoachCard', () => {
-  it('fresh state: labelled Coach section with burnout, progress tiles and headline', () => {
+  it('fresh state: pacing-only Coach section with headline, burnout and alerts, no tiles/actions', () => {
     const state = createInitialState();
-    render(<CoachCard state={state} analytics={computeAnalytics(state)} onNavigate={vi.fn()} />);
+    const analytics = computeAnalytics(state);
+    const coach = analyseCoach(state, analytics, loadCoachMemory());
+    render(<CoachCard state={state} analytics={analytics} onNavigate={vi.fn()} />);
     const section = screen.getByRole('region', { name: 'Coach' });
     expect(within(section).getByText(/Coach · on-device/)).toBeInTheDocument();
+    expect(section).toHaveTextContent(coach.headline);
+    expect(section).toHaveTextContent(coach.sessionPlan.summary);
     expect(within(section).getByText('Burnout risk')).toBeInTheDocument();
     expect(within(section).getByText(/^\d+\/100$/)).toBeInTheDocument();
-    expect(within(section).getByText('100% progress')).toBeInTheDocument();
-    expect(within(section).getByText('0.0%')).toBeInTheDocument();
-    expect(within(section).getByText(/Platinum ·/)).toBeInTheDocument();
-    expect(within(section).getByText(/trophies left/)).toBeInTheDocument();
-    expect(within(section).getByText('Chunks done')).toBeInTheDocument();
+    expect(section).toHaveTextContent(coach.fatigueReason);
+    for (const alert of coach.alerts) {
+      expect(section).toHaveTextContent(alert.title);
+      expect(section).toHaveTextContent(alert.detail);
+    }
+    // Merged pacing-only card: progress tiles and action buttons are gone
+    // (they duplicated Home/Fast); headline/burnout/alerts are what remain.
+    expect(within(section).queryByText('100% progress')).not.toBeInTheDocument();
+    expect(within(section).queryByText(/Platinum ·/)).not.toBeInTheDocument();
+    expect(within(section).queryByText(/trophies left/)).not.toBeInTheDocument();
+    expect(within(section).queryByText('Chunks done')).not.toBeInTheDocument();
+    expect(within(section).queryByRole('button', { name: 'Do next chunk' })).not.toBeInTheDocument();
+    expect(within(section).queryByRole('button', { name: /Open map/ })).not.toBeInTheDocument();
   });
 
-  it('compact hides the Chunks done tile but keeps progress tiles', () => {
+  it('compact/embedded keep the same pacing-only card (no tiles either way)', () => {
     const state = createInitialState();
-    render(<CoachCard state={state} analytics={computeAnalytics(state)} compact />);
+    const analytics = computeAnalytics(state);
+    const coach = analyseCoach(state, analytics, loadCoachMemory());
+    const { rerender } = render(<CoachCard state={state} analytics={analytics} compact />);
+    expect(screen.getByRole('region', { name: 'Coach' })).toHaveTextContent(coach.headline);
+    expect(screen.getByText('Burnout risk')).toBeInTheDocument();
     expect(screen.queryByText('Chunks done')).not.toBeInTheDocument();
-    expect(screen.getByText('100% progress')).toBeInTheDocument();
-    expect(screen.getByText(/trophies left/)).toBeInTheDocument();
+    expect(screen.queryByText('100% progress')).not.toBeInTheDocument();
+    expect(screen.queryByText(/trophies left/)).not.toBeInTheDocument();
+    rerender(<CoachCard state={state} analytics={analytics} embedded compact />);
+    expect(screen.getByRole('region', { name: 'Coach' })).toHaveTextContent(coach.headline);
+    expect(screen.queryByText('100% progress')).not.toBeInTheDocument();
   });
 
   it('renders nothing when Coach is disabled in settings', () => {
@@ -56,32 +76,39 @@ describe('CoachCard', () => {
     expect(screen.queryByRole('region', { name: 'Coach' })).not.toBeInTheDocument();
   });
 
-  it('action buttons navigate to fast/map; absent onNavigate hides actions', () => {
+  it('no action buttons even when onNavigate is supplied (pacing-only)', () => {
     const state = createInitialState();
     const onNavigate = vi.fn();
     const { rerender } = render(
       <CoachCard state={state} analytics={computeAnalytics(state)} onNavigate={onNavigate} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Do next chunk' }));
-    expect(onNavigate).toHaveBeenCalledWith('fast');
-    fireEvent.click(screen.getByRole('button', { name: /Open map/ }));
-    expect(onNavigate).toHaveBeenCalledWith('map');
+    expect(screen.queryByRole('button', { name: 'Do next chunk' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Open map/ })).not.toBeInTheDocument();
+    expect(onNavigate).not.toHaveBeenCalled();
     rerender(<CoachCard state={state} analytics={computeAnalytics(state)} />);
     expect(screen.queryByRole('button', { name: 'Do next chunk' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Open map/ })).not.toBeInTheDocument();
   });
 
-  it('progressed state reflects real analytics (completed checklist item raises 100% tile)', () => {
+  it('progressed state reflects real analytics in headline/alerts (no 100% tile)', () => {
     const state = createInitialState();
     const first = CHECKLIST_ITEMS[0];
     state.checklist[first.id] = { ...state.checklist[first.id], current: first.requiredCount, completed: true };
     const analytics = computeAnalytics(state);
     expect(analytics.story100WeightedPercent).toBeGreaterThan(0);
+    const coach = analyseCoach(state, analytics, loadCoachMemory());
     render(<CoachCard state={state} analytics={analytics} />);
-    expect(screen.getByText(`${analytics.story100WeightedPercent.toFixed(1)}%`)).toBeInTheDocument();
+    const section = screen.getByRole('region', { name: 'Coach' });
+    expect(section).toHaveTextContent(coach.headline);
+    expect(section).toHaveTextContent(coach.sessionPlan.summary);
+    for (const alert of coach.alerts) {
+      expect(section).toHaveTextContent(alert.title);
+    }
+    expect(within(section).queryByText('100% progress')).not.toBeInTheDocument();
+    expect(within(section).queryByText('Chunks done')).not.toBeInTheDocument();
   });
 
-  it('tapping a Coach tile opens its explanation sheet; Escape closes it', () => {
+  it('tapping Coach headline/burnout opens its explanation sheet; Escape closes it', () => {
     const state = createInitialState();
     render(<CoachCard state={state} analytics={computeAnalytics(state)} onNavigate={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Explain Coach · on-device' }));
@@ -92,6 +119,10 @@ describe('CoachCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Explain Burnout risk' }));
     expect(screen.getByRole('dialog', { name: 'Explain: Burnout risk' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Explain Coach headline' }));
+    expect(screen.getByRole('dialog', { name: 'Explain: Coach headline' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -246,31 +277,35 @@ describe('DeadlinePlanCard', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Platinum \+ 100% complete/);
   });
 
-  it('pace variant with computeFrom shows chapter pace line and explains it', () => {
+  it('no pace variant: embedded renders the full deadline card with no pace line', () => {
     const state = createInitialState();
     render(
       <DeadlinePlanCard
-        variant="pace"
+        embedded
         plan={plan()}
         computeFrom={{ state, analytics: computeAnalytics(state), tasks: [] }}
       />,
     );
-    expect(screen.getByText(/Pace:/)).toBeInTheDocument();
-    expect(screen.getByText(/Ch 1 by/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Explain Chapter pace for your deadline' }));
-    expect(screen.getByRole('dialog', { name: 'Explain: Chapter pace for your deadline' })).toBeInTheDocument();
+    expect(screen.getByText(/Deadline Plan · 3 Jan 2027/)).toBeInTheDocument();
+    expect(screen.getByText('6 days left')).toBeInTheDocument();
+    expect(screen.queryByText(/Pace:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ch 1 by/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Explain Chapter pace for your deadline' })).not.toBeInTheDocument();
   });
 
-  it('pace variant renders nothing for overdue plan', () => {
+  it('overdue plan still renders the card (no pace-only empty state)', () => {
     const state = createInitialState();
     const { container } = render(
       <DeadlinePlanCard
-        variant="pace"
-        plan={plan({ overdue: true, daysLeft: 0 })}
+        embedded
+        plan={plan({ overdue: true, daysLeft: 0, warning: 'Deadline passed — extend it in Settings.' })}
         computeFrom={{ state, analytics: computeAnalytics(state), tasks: [] }}
       />,
     );
-    expect(container).toBeEmptyDOMElement();
+    expect(container).not.toBeEmptyDOMElement();
+    expect(screen.getByText(/Deadline Plan ·/)).toBeInTheDocument();
+    expect(screen.getByText('Deadline passed — extend it in Settings.')).toBeInTheDocument();
+    expect(screen.queryByText(/Pace:/)).not.toBeInTheDocument();
   });
 
   it('escapes XSS in warning, phase label and day-list labels', () => {
@@ -290,13 +325,12 @@ describe('DeadlinePlanCard', () => {
     expect(screen.queryByText(/Invalid Date/)).not.toBeInTheDocument();
   });
 
-  // BUG: src/components/coach/DeadlinePlanCard.tsx:35-37 — pace variant
-  // silently renders nothing when only a plan is supplied (no computeFrom),
-  // even though the plan alone carries deadline/daysLeft; callers passing
-  // plan+variant=pace get an invisible no-op with no fallback.
-  it('BUG DeadlinePlanCard: pace variant works from plan alone (no computeFrom)', () => {
-    render(<DeadlinePlanCard variant="pace" plan={plan()} />);
-    expect(screen.getByText(/Pace:/)).toBeInTheDocument();
+  // The pace variant is gone: a plan alone (no computeFrom) renders the
+  // full deadline card, never a pace-only line or an invisible no-op.
+  it('plan alone (no computeFrom) renders full card, no pace line', () => {
+    render(<DeadlinePlanCard plan={plan()} />);
+    expect(screen.getByText(/Deadline Plan · 3 Jan 2027/)).toBeInTheDocument();
+    expect(screen.queryByText(/Pace:/)).not.toBeInTheDocument();
   });
 });
 

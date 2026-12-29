@@ -469,12 +469,13 @@ describe('SearchModal results + selection', () => {
     expect(screen.getByRole('tab', { name: 'All' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('guide/missable groups only appear under All (hidden by kind filters)', () => {
+  it('guide group only appears under All (hidden by kind filters); no Save Strategy group', () => {
     renderSearch();
     fireEvent.change(searchInput(), { target: { value: 'save' } });
-    const hadGuides = screen.queryByText('Guides') !== null;
-    const hadMissables = screen.queryByText('Save Strategy') !== null;
-    expect(hadGuides || hadMissables).toBe(true);
+    expect(screen.getByText('Guides')).toBeInTheDocument();
+    // Missable/Save Strategy results were merged out of search (they live
+    // in Guides > Saves); the group must never appear, even under All.
+    expect(screen.queryByText('Save Strategy')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Pins' }));
     expect(screen.queryByText('Guides')).not.toBeInTheDocument();
     expect(screen.queryByText('Save Strategy')).not.toBeInTheDocument();
@@ -491,15 +492,14 @@ describe('SearchModal results + selection', () => {
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('missable (Save Strategy) result: selecting navigates to guides and closes', () => {
+  it('missable query yields no Save Strategy results (missables merged out of search)', () => {
     const { props } = renderSearch();
     fireEvent.change(searchInput(), { target: { value: 'missable' } });
-    const group = screen.getByText('Save Strategy').parentElement?.parentElement as HTMLElement;
-    const buttons = within(group).getAllByRole('button').filter((b) => !b.getAttribute('aria-label'));
-    expect(buttons.length).toBeGreaterThan(0);
-    fireEvent.click(buttons[0]);
-    expect(props.onNavigate).toHaveBeenCalledWith('guides');
-    expect(props.onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Save Strategy')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Save Strategy/ })).not.toBeInTheDocument();
+    // Nothing was selected, so search must not have navigated anywhere.
+    expect(props.onNavigate).not.toHaveBeenCalledWith('guides');
+    expect(props.onClose).not.toHaveBeenCalled();
   });
 
   // BUG: src/components/layout/SearchModal.tsx:149-155,249-257 — hasAny is

@@ -55,7 +55,6 @@ import {
 import type { MapPin as MapPinType, MapPinCategory, TrackerState } from '../../types';
 import { buildGtadbTileUrl, MAP_TILE_BOUNDS } from '../../utils/mapPipeline';
 import { feedbackIssueUrl } from '../../utils/feedback';
-import { exportStateAsJson } from '../../utils/storage';
 import { CategoryIcon, GangIcon, drawCategoryGlyph, drawGangGlyph, resolveIconCategory } from './categoryIcons';
 import { gangCounts, gangOfPin } from '../../utils/gangIcons';
 import { APP_VERSION } from '../../constants/version';
@@ -1544,7 +1543,7 @@ export function MapView(props: MapViewProps) {
                 className={`-my-2 ${DARK_INFO}`}
                 explanation={{
                   title: 'View sheet',
-                  meaning: 'Display choices (found pins, grouping, names, style) plus tools: routes, your own pins, measuring, backup/import/export, map data credit and reset.',
+                  meaning: 'Display choices (found pins, grouping, names, style) plus tools: routes, your own pins, measuring, pin import/export, map data credit and reset.',
                   action: 'Tap an option to apply it straight away — there is no Save button. Close the sheet to see the result on the map.',
                 }}
               />
@@ -1677,16 +1676,6 @@ export function MapView(props: MapViewProps) {
                   title: 'Measure distance',
                   meaning: 'Lets you tap points on the map and see the total distance between them in in-game miles, drawn as a dashed line.',
                   action: 'Tap this, then tap each point of your path. Tap Done in the banner to clear it. Nothing is saved.',
-                }}
-              />
-              <ToolBtn
-                label="Export progress backup"
-                icon={<Download className="h-4 w-4 shrink-0" aria-hidden />}
-                onClick={() => exportStateAsJson(state)}
-                explanation={{
-                  title: 'Export progress backup',
-                  meaning: 'Downloads a JSON file with your whole tracker progress — checklist, trophies and pins — as a safety copy.',
-                  action: 'Tap it before big changes or switching devices, and keep the file somewhere safe. Exporting changes nothing in the app.',
                 }}
               />
               <ToolBtn

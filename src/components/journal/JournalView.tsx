@@ -5,20 +5,15 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  CheckSquare,
   Plus,
   Trash2,
-  Trophy,
 } from 'lucide-react';
 import { CHAPTERS } from '../../data/chapters';
-import { CHECKLIST_ITEMS } from '../../data/checklist';
-import { PLATINUM_GUIDE, STORY_100_GUIDE } from '../../data/guides';
-import { TROPHY_MAP } from '../../data/trophies';
 import type { ChapterId, JournalEntry, TrackerState } from '../../types';
 import { formatDateTime } from '../../utils/format';
 import { GlassBadge } from '../common/GlassBadge';
 import { Explainable, ExplainInfoButton } from '../common/Explain';
-import { GlassSegmentedControl, triggerHaptic } from '../ui/LiquidGlass';
+import { triggerHaptic } from '../ui/LiquidGlass';
 import { fileToProofDataUrl } from '../../utils/photo';
 
 interface JournalViewProps {
@@ -34,11 +29,7 @@ export function JournalView({
   state,
   onAddJournal,
   onDeleteJournal,
-  onJumpToChecklist,
-  onJumpToTrophy,
-  onJumpToGuide,
 }: JournalViewProps) {
-  const [subTab, setSubTab] = useState<'journal' | 'history' | 'dual' | 'bookmarks'>('journal');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [chapter, setChapter] = useState<ChapterId>(state.settings.currentChapter);
@@ -63,38 +54,8 @@ export function JournalView({
     setPhoto(null);
   };
 
-  const dualItems = CHECKLIST_ITEMS.filter((c) =>
-    c.relatedTrophyIds.some((id) => id !== 'a-long-road')
-  );
-  const bookmarkedGuides = [...STORY_100_GUIDE, ...PLATINUM_GUIDE].filter((g) =>
-    state.bookmarkedGuideIds.includes(g.id)
-  );
-
   return (
     <div className="space-y-4">
-      <div className="glass-card p-3 sm:p-4 flex items-center gap-1">
-        <div className="min-w-0 flex-1">
-        <GlassSegmentedControl
-          fullWidth
-          ariaLabel="Journal sections"
-          value={subTab}
-          onChange={setSubTab}
-          options={[
-            { value: 'journal', label: 'Journal' },
-            { value: 'history', label: 'History' },
-            { value: 'dual', label: 'Dual' },
-            { value: 'bookmarks', label: 'Saved' },
-          ]}
-        />
-        </div>
-        <ExplainInfoButton className="-mr-2 shrink-0" explanation={{
-          title: 'Journal tabs',
-          meaning: 'Journal is your own notes. History is an automatic log of unlocks and ticks. Dual lists checklist items that also earn trophies. Saved is guide chapters you bookmarked.',
-          action: 'Tap a tab to switch. Write notes in Journal; check Dual before a session to earn two things at once.',
-        }} />
-      </div>
-
-      {subTab === 'journal' && (
         <div className="grid grid-cols-1 gap-4">
           <form onSubmit={handleSubmit} className="glass-card lg:col-span-2 p-5 space-y-3 h-fit">
             <div className="flex items-center justify-between gap-2">
@@ -242,128 +203,6 @@ export function JournalView({
             )}
           </div>
         </div>
-      )}
-
-      {subTab === 'history' && (
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold tracking-tight">Activity History</h3>
-            <ExplainInfoButton className="-my-2 -mr-2" explanation={{
-              title: 'Activity History',
-              meaning: 'An automatic log of what you did in the tracker: trophy unlocks, checklist updates and milestones, newest first with date and time.',
-              action: 'Tap any row for what its label means. You do not add entries here yourself — ticking things creates them.',
-            }} />
-          </div>
-          {state.history.length === 0 ? (
-            <Explainable className="block w-full py-8 text-center text-xs text-[var(--text-muted)]" explanation={{
-              title: 'No activity yet',
-              meaning: 'Nothing has been logged because no trophies or checklist items have changed yet.',
-              action: 'Tick a checklist item or mark a trophy earned and it will appear here automatically.',
-            }}>
-              No activity yet. Trophy unlocks and checklist updates appear here automatically.
-            </Explainable>
-          ) : (
-            <div className="divide-y divide-[var(--border-hairline)]">
-              {state.history.map((h) => (
-                <Explainable key={h.id} className="flex w-full items-center justify-between gap-3 py-3" explanation={{
-                  title: h.title,
-                  meaning: `A ${h.type} event logged ${formatDateTime(h.timestamp)}${h.detail ? `: ${h.detail}` : ''}. The coloured label shows the kind — milestone, trophy, checklist or other update.`,
-                  action: 'No action needed; this is just your record. Undo in Settings can reverse only the very latest change.',
-                }}>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <GlassBadge tone={h.type === 'milestone' ? 'platinum' : h.type === 'trophy' ? 'amber' : h.type === 'checklist' ? 'vice' : 'info'}>
-                        {h.type}
-                      </GlassBadge>
-                      <span className="text-xs font-semibold truncate">{h.title}</span>
-                    </div>
-                    <div className="text-xs text-[var(--text-muted)] mt-0.5 truncate">{h.detail}</div>
-                  </div>
-                  <span className="text-[11px] text-[var(--text-muted)] shrink-0 tabular-nums">
-                    {formatDateTime(h.timestamp)}
-                  </span>
-                </Explainable>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {subTab === 'dual' && (
-        <div className="grid grid-cols-1 gap-3">
-          {dualItems.map((item) => {
-            const linkedTrophies = item.relatedTrophyIds
-              .filter((id) => id !== 'a-long-road')
-              .map((id) => TROPHY_MAP[id])
-              .filter(Boolean);
-            return (
-              <div key={item.id} className="glass-card p-4 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    onClick={() => onJumpToChecklist(item.id)}
-                    className="min-h-11 text-left flex items-center gap-2 hover:text-[var(--accent-primary-ink)] transition"
-                  >
-                    <CheckSquare className="h-4 w-4 text-rose-500 shrink-0" />
-                    <span className="text-sm font-bold">{item.name}</span>
-                  </button>
-                  <ExplainInfoButton className="-my-2 -mr-2 shrink-0" explanation={{
-                    title: `Dual: ${item.name}`,
-                    meaning: `This checklist goal also earns ${linkedTrophies.length === 1 ? 'a trophy' : `${linkedTrophies.length} trophies`}, so doing it once counts toward both 100% and Platinum. ${item.oneLiner}`,
-                    action: 'Tap the name to jump to the checklist item, or a trophy pill below to see that trophy. Prioritise Dual items to save time.',
-                  }} />
-                </div>
-                <p className="text-xs text-[var(--text-muted)]">{item.oneLiner}</p>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {linkedTrophies.map((t) => (
-                    <button
-                      key={t.id}
-                      onClick={() => onJumpToTrophy(t.id)}
-                      className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-medium"
-                    >
-                      <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                      {t.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {subTab === 'bookmarks' && (
-        <div className="grid grid-cols-1 gap-3">
-          {bookmarkedGuides.length === 0 ? (
-            <Explainable className="glass-card block w-full md:col-span-2 p-10 text-center text-xs text-[var(--text-muted)]" explanation={{
-              title: 'No saved guides yet',
-              meaning: 'Guide chapters you bookmark appear here for quick access, from both the Story 100% and Platinum walkthroughs.',
-              action: 'Open Guides and tap the bookmark icon on any chapter to save it here.',
-            }}>
-              No saved guides yet. Tap the bookmark button in Guides to save a section.
-            </Explainable>
-          ) : (
-            bookmarkedGuides.map((g) => (
-              <div key={g.id} className="glass-card bento-interactive flex items-start gap-1 p-4">
-              <button
-                onClick={() => onJumpToGuide(g.id, g.track)}
-                className="min-h-11 min-w-0 flex-1 text-left"
-              >
-                <GlassBadge tone={g.track === 'story_100' ? 'vice' : 'info'}>
-                  {g.track === 'story_100' ? 'Story 100%' : 'Platinum'} · {g.phaseLabel}
-                </GlassBadge>
-                <div className="mt-2 text-sm font-bold">{g.title}</div>
-                <p className="mt-1 text-xs text-[var(--text-muted)] line-clamp-2">{g.summary}</p>
-              </button>
-              <ExplainInfoButton className="-my-2 -mr-2 shrink-0" explanation={{
-                title: g.title,
-                meaning: `A saved ${g.track === 'story_100' ? 'Story 100%' : 'Platinum'} guide chapter (${g.phaseLabel}). ${g.summary}`,
-                action: 'Tap the card to open this chapter in Guides. Unsave it with the bookmark icon there.',
-              }} />
-              </div>
-            ))
-          )}
-        </div>
-      )}
     </div>
   );
 }

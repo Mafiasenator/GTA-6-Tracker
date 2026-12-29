@@ -15,11 +15,9 @@ import {
   Lock,
   MapPin,
   RotateCcw,
-  Search,
   SlidersHorizontal,
   Sparkles,
   Trophy,
-  X,
 } from 'lucide-react';
 import { CHECKLIST_MAP } from '../../data/checklist';
 import { findPinIdForTrophy } from '../../data/pinLinks';
@@ -92,13 +90,11 @@ export function TrophiesView({
   onJumpToChecklist,
   onShowOnMap,
 }: TrophiesViewProps) {
-  const [search, setSearch] = useState('');
   const [gradeFilter, setGradeFilter] = useState<'all' | TrophyGrade>('all');
   const [categoryFilter, setCategoryFilter] = useState<'All' | TrophyCategory>('All');
   const [statusFilter, setStatusFilter] = useState<'all' | TrophyStatus>('all');
   const [hideCompleted, setHideCompleted] = useState(false);
   const [hiddenOnly, setHiddenOnly] = useState(false);
-  const [missableOnly, setMissableOnly] = useState(false);
   const [storyOnly, setStoryOnly] = useState(false);
   const [postGameOnly, setPostGameOnly] = useState(false);
   const platinum = isPlatinumFocus(state);
@@ -128,20 +124,17 @@ export function TrophiesView({
   }, [highlightedId, onClearHighlight]);
 
   const clearFilters = () => {
-    setSearch('');
     setGradeFilter('all');
     setCategoryFilter('All');
     setStatusFilter('all');
     setHideCompleted(false);
     setHiddenOnly(false);
-    setMissableOnly(false);
     setStoryOnly(false);
     setPostGameOnly(false);
     setSortMode(deadlineOn ? 'deadline' : platinum ? 'roadmap' : 'order');
   };
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     const gradeRank: Record<TrophyGrade, number> = { platinum: 0, gold: 1, silver: 2, bronze: 3 };
     const riskRank: Record<string, number> = {
       confirmed_missable: 0,
@@ -161,20 +154,9 @@ export function TrophiesView({
       if (statusFilter !== 'all' && status !== statusFilter) return false;
       if (hideCompleted && unlocked) return false;
       if (hiddenOnly && !t.hidden) return false;
-      if (missableOnly && t.missableRisk === 'safe_post_game') return false;
       if (storyOnly && t.category !== 'Story') return false;
       if (postGameOnly && !t.postGameAvailable) return false;
 
-      if (q) {
-        // Masked hidden trophies: search only what the row actually shows
-        // (name/category), never the spoiler text Spoiler-Free is hiding.
-        const isMasked = state.settings.spoilerFree && t.hidden && !p?.spoilerRevealed && !unlocked;
-        const hay = (isMasked
-          ? `${t.name} ${t.category}`
-          : `${t.name} ${t.officialDescription} ${t.unlockExplanation} ${t.category} ${t.walkthrough.join(' ')} ${t.relatedMissions.join(' ')} ${t.tips.join(' ')} ${t.knownBugs ?? ''}`
-        ).toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
       return true;
     });
 
@@ -193,13 +175,11 @@ export function TrophiesView({
 
     return items;
   }, [
-    search,
     gradeFilter,
     categoryFilter,
     statusFilter,
     hideCompleted,
     hiddenOnly,
-    missableOnly,
     storyOnly,
     postGameOnly,
     sortMode,
@@ -213,7 +193,6 @@ export function TrophiesView({
     (sortMode !== 'order' ? 1 : 0) +
     (hideCompleted ? 1 : 0) +
     (hiddenOnly ? 1 : 0) +
-    (missableOnly ? 1 : 0) +
     (storyOnly ? 1 : 0) +
     (postGameOnly ? 1 : 0);
 
@@ -306,23 +285,7 @@ export function TrophiesView({
         );
       })()}
 
-      {/* Compact Search + Filter Sheet Trigger */}
-      <div className="flex items-center gap-2">
-        <div className="glass-card flex-1 flex items-center gap-2.5 rounded-full px-4 py-2.5 min-h-[44px]">
-          <Search className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search trophies"
-            placeholder="Search 55 trophies…"
-            className="w-full bg-transparent text-sm outline-none placeholder:text-[var(--text-muted)]"
-          />
-          {search && (
-            <button onClick={() => setSearch('')} aria-label="Clear trophy search" className="flex h-11 w-11 shrink-0 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+      <div className="flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={() => setFiltersOpen(true)}
@@ -339,8 +302,8 @@ export function TrophiesView({
           )}
         </button>
         <ExplainInfoButton className="-mx-2" explanation={{
-          title: 'Search & Filters',
-          meaning: 'Search finds trophies by name, description, mission or tip. Filters opens category, sort order and toggles like Hidden, Missable and Post-Game Safe. The number badge is how many filters are on.',
+          title: 'Filters',
+          meaning: 'Filters opens category and sort order. Searching lives in the global search at the top; status, Hidden and Hide Done are the chips below. The badge is how many filters are on.',
           action: 'Tap Filters to narrow the list. Reset clears everything back to all 55 trophies.',
         }} />
       </div>
@@ -363,14 +326,13 @@ export function TrophiesView({
           />
         ))}
         <GlassChip active={hiddenOnly} label="Hidden" count="28" onClick={() => setHiddenOnly((v) => !v)} />
-        <GlassChip active={missableOnly} label="Missable" onClick={() => setMissableOnly((v) => !v)} />
         <GlassChip active={hideCompleted} icon={<EyeOff className="h-3.5 w-3.5" />} label="Hide Done" onClick={() => setHideCompleted((v) => !v)} />
         <ExplainInfoButton explanation={{
           title: 'Quick filter chips',
-          meaning: 'All shows every trophy. Remaining = not started, In Progress = started, Unlocked = done. Hidden = the 28 trophies PlayStation keeps secret until unlocked. Missable = can be lost if you pass a story point. Hide Done hides unlocked trophies. Reset clears all filters.',
-          action: 'Tap a chip to filter, tap it again to turn it off. Check Missable before big story missions.',
+          meaning: 'All shows every trophy. Remaining = not started, In Progress = started, Unlocked = done. Hidden = the 28 trophies PlayStation keeps secret until unlocked. Hide Done hides unlocked trophies. Missable risk is a badge on each row; full plan in Guides → Saves. Reset clears all filters.',
+          action: 'Tap a chip to filter, tap it again to turn it off.',
         }} />
-        {(activeFilterCount > 0 || gradeFilter !== 'all' || statusFilter !== 'all' || search) && (
+        {(activeFilterCount > 0 || gradeFilter !== 'all' || statusFilter !== 'all') && (
           <GlassChip icon={<RotateCcw className="h-3.5 w-3.5" />} label="Reset" onClick={clearFilters} />
         )}
       </div>
@@ -390,7 +352,7 @@ export function TrophiesView({
           <div className="glass-card p-10 text-center space-y-3">
             <Explainable className="block w-full text-sm font-medium text-[var(--text-secondary)]" explanation={{
               title: 'No trophies match',
-              meaning: 'Your search and filters together hide every trophy. Nothing is deleted — it is only the view.',
+              meaning: 'Your filters hide every trophy. Nothing is deleted — it is only the view.',
               action: 'Tap Reset Filters to see all 55 trophies again.',
             }}>
               No trophies match the current filters.
@@ -486,14 +448,11 @@ export function TrophiesView({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <GlassChip active={hiddenOnly} label="Hidden (28)" onClick={() => setHiddenOnly((v) => !v)} />
-            <GlassChip active={missableOnly} label="Missable Only" onClick={() => setMissableOnly((v) => !v)} />
             <GlassChip active={storyOnly} label="Story Only" onClick={() => setStoryOnly((v) => !v)} />
             <GlassChip active={postGameOnly} label="Post-Game Safe" onClick={() => setPostGameOnly((v) => !v)} />
-            <GlassChip active={hideCompleted} label="Hide Unlocked" onClick={() => setHideCompleted((v) => !v)} />
             <ExplainInfoButton explanation={{
               title: 'Filter toggles',
-              meaning: 'Hidden (28) = secret trophies only. Missable Only = trophies that can be lost. Story Only = story trophies. Post-Game Safe = still earnable after the story ends. Hide Unlocked removes trophies you already have.',
+              meaning: 'Story Only = story trophies. Post-Game Safe = still earnable after the story ends. Hidden, Hide Done and status are the chips on the page; missable risk shows as a badge on each row.',
               action: 'Tap toggles to combine them, then tap Show to see the result.',
             }} />
           </div>
@@ -768,16 +727,6 @@ function TrophyDetailSheet({
               {trophy.contributesTo100 && <GlassBadge tone="vice">Counts for 100%</GlassBadge>}
               {trophy.confidence !== 'confirmed' && <GlassBadge tone={confMeta.tone}>{confMeta.label}</GlassBadge>}
             </Explainable>
-
-            {trophy.missableNote && (
-              <Explainable className="block w-full rounded-2xl border border-rose-500/25 bg-rose-500/10 p-3.5 text-rose-800 dark:text-rose-200 leading-relaxed" explanation={{
-                title: 'Missable warning',
-                meaning: 'This trophy can become impossible if you pass a story point without doing it. A manual save before that point lets you replay instead of restarting.',
-                action: 'Follow the save plan in Guides and do this trophy before advancing past its point.',
-              }}>
-                <strong>Missable Warning:</strong> {trophy.missableNote}
-              </Explainable>
-            )}
 
             {trophy.knownBugs && (
               <Explainable className="flex w-full items-start gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-amber-900 dark:text-amber-200 leading-relaxed" explanation={{

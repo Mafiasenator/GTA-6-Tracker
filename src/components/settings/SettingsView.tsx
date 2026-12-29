@@ -9,13 +9,11 @@ import {
   HardDrive,
   Monitor,
   Moon,
-  Printer,
   RefreshCw,
   RotateCcw,
   Scale,
   Sun,
   Trash2,
-  Undo2,
   Upload,
   Volume2,
 } from 'lucide-react';
@@ -23,8 +21,7 @@ import type { NavSection, ThemeMode, TrackerState } from '../../types';
 import { APP_VERSION, SW_CACHE_NAME } from '../../constants/version';
 import { playSfx } from '../../utils/sfx';
 import { CHECKLIST_ITEMS } from '../../data/checklist';
-import { TROPHIES } from '../../data/trophies';
-import { formatDateTime, formatNumber } from '../../utils/format';
+import { formatDateTime } from '../../utils/format';
 import { exportStateAsJson, validateBackupJson } from '../../utils/storage';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { Explainable, ExplainInfoButton, type Explanation } from '../common/Explain';
@@ -78,8 +75,6 @@ function ExplainedToggle({ explanation, ...toggle }: {
 
 export function SettingsView({
   state,
-  canUndo,
-  onUndo,
   onUpdateSettings,
   onRunAutoSync,
   onMarkExported,
@@ -165,50 +160,6 @@ export function SettingsView({
     } finally {
       e.target.value = '';
     }
-  };
-
-  const escapeHtml = (str: string) =>
-    str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-
-  const handlePrintRemaining = () => {
-    const remainingChecklist = [...CHECKLIST_ITEMS]
-      .sort((a, b) => a.officialOrder - b.officialOrder)
-      .filter((c) => !state.checklist[c.id]?.completed);
-    const remainingTrophies = TROPHIES.filter((t) => !state.trophies[t.id]?.unlocked);
-
-    const html = `<!doctype html><html><head><title>GTA VI — Remaining Checklist</title>
-<style>
-  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #0f172a; padding: 28px; max-width: 820px; margin: 0 auto; }
-  h1 { font-size: 20px; margin-bottom: 4px; }
-  .meta { font-size: 12px; color: #64748b; margin-bottom: 18px; }
-  h2 { font-size: 14px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-top: 22px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
-  .box { display:inline-block; width:12px; height:12px; border:1px solid #64748b; border-radius:3px; vertical-align:middle; }
-</style></head><body>
-<h1>GTA VI — Remaining Completion Checklist</h1>
-<div class="meta">Generated ${new Date().toLocaleString()} · ${remainingChecklist.length} Story 100% items remaining · ${remainingTrophies.length} Trophies remaining</div>
-<h2>Remaining Story 100% (${remainingChecklist.length})</h2>
-<table><thead><tr><th></th><th>#</th><th>Requirement</th><th>Progress</th><th>Weight</th></tr></thead><tbody>
-${remainingChecklist.map((c) => `<tr><td><span class="box"></span></td><td>${c.officialOrder}</td><td>${escapeHtml(c.name)}</td><td>${formatNumber(state.checklist[c.id]?.current ?? 0, c.isCurrency)} / ${formatNumber(c.requiredCount, c.isCurrency)}</td><td>${c.weightPercent}%</td></tr>`).join('')}
-</tbody></table>
-<h2>Remaining PS5 Trophies (${remainingTrophies.length})</h2>
-<table><thead><tr><th></th><th>Grade</th><th>Trophy</th><th>How to Unlock</th></tr></thead><tbody>
-${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style="text-transform:uppercase;font-weight:600">${escapeHtml(t.grade)}</td><td><strong>${escapeHtml(t.name)}</strong></td><td>${escapeHtml(t.unlockExplanation)}</td></tr>`).join('')}
-</tbody></table>
-</body></html>`;
-
-    const win = window.open('', '_blank', 'width=900,height=720');
-    if (!win) {
-      onNotify('Popup blocked', 'Allow popups to open the printable summary.', 'warning');
-      return;
-    }
-    win.opener = null;
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
-    win.focus();
-    window.setTimeout(() => win.print(), 250);
   };
 
   const handleExport = () => {
@@ -419,18 +370,6 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               action: 'Change anything here freely — it only affects this app on this device, never your game progress.',
             }} />
           </div>
-          {canUndo && (
-            <span className="inline-flex items-center gap-1">
-              <button onClick={onUndo} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-semibold text-[var(--accent-primary-ink)]">
-                <Undo2 className="h-3.5 w-3.5" /> Undo
-              </button>
-              <ExplainInfoButton explanation={{
-                title: 'Undo',
-                meaning: 'Takes back your last change in the tracker, such as a tick, a reset or an import. It only appears when there is something to undo.',
-                action: 'Tap Undo right after a mistake. Once you make another change, the older one can no longer be undone.',
-              }} />
-            </span>
-          )}
         </div>
 
         <div className="flex items-center gap-1">
@@ -631,18 +570,18 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
         </div>
       </section>
 
-      {/* Backups, Print & Reset */}
+      {/* Backups & Reset — the one backups card */}
       <section className="glass-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <HardDrive className="h-5 w-5 text-[var(--accent-secondary-ink)]" />
             <div>
               <h2 className="text-base font-bold tracking-tight">Backups &amp; Data</h2>
-              <p className="text-xs text-[var(--text-muted)]">Export JSON snapshots, print remaining items, or reset.</p>
+              <p className="text-xs text-[var(--text-muted)]">Export, import or transfer your progress, or reset.</p>
             </div>
             <ExplainInfoButton className="-mt-2 shrink-0" explanation={{
               title: 'Backups & Data',
-              meaning: 'Your safety net: save a copy of all progress to a file, restore one, print what is left, clear the map cache, or reset sections.',
+              meaning: 'Your one safety net: save a copy of all progress to a file, restore one, use a transfer code, clear the map cache, or reset sections.',
               action: 'Export a backup before big changes or switching phones. Reset options are at the bottom of this card.',
             }} />
           </div>
@@ -706,16 +645,6 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
           </span>
           <input ref={fileRef} type="file" accept="application/json,.json" onChange={handleFileChange} className="hidden" />
           <span className="inline-flex items-center gap-1">
-            <button onClick={handlePrintRemaining} className="glass-pill inline-flex min-h-11 items-center gap-2 px-4 text-xs font-semibold">
-              <Printer className="h-3.5 w-3.5" /> Print PDF
-            </button>
-            <ExplainInfoButton explanation={{
-              title: 'Print PDF',
-              meaning: 'Opens a clean printable list of everything you still have left: remaining 100% items and trophies, with tick boxes.',
-              action: 'Tap Print PDF, then print it or save it as a PDF from the print window. Allow popups if nothing opens.',
-            }} />
-          </span>
-          <span className="inline-flex items-center gap-1">
             <button onClick={() => void handleClearTileCache()} className="glass-pill inline-flex min-h-11 items-center gap-2 px-4 text-xs font-semibold text-[var(--text-secondary)]">
               <Trash2 className="h-3.5 w-3.5" /> Clear Map Cache{tileCacheStats ? ` (${tileCacheStats.count})` : ''}
             </button>
@@ -778,7 +707,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
                   hiddenPinIds: [...new Set([...state.hiddenPinIds, ...decoded.pins])],
                   settings: { ...state.settings, currentChapter: Math.max(state.settings.currentChapter, Math.min(6, decoded.chapter)) as TrackerState['settings']['currentChapter'] },
                 });
-                onNotify('Transfer applied', 'Counts only went up — nothing was removed. Undo is available.', 'success');
+                onNotify('Transfer applied', 'Counts only went up — nothing was removed. ', 'success');
               }}>
               Apply code
             </button>
@@ -836,19 +765,19 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               <button onClick={() => setResetTarget('checklist')} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-medium hover:text-rose-500">
                 <RotateCcw className="h-3.5 w-3.5" /> Story 100%
               </button>
-              <ExplainInfoButton explanation={{ title: 'Reset Story 100%', meaning: 'Clears every Story 100% checklist tick and count, back to zero. Trophies, journal and map pins stay as they are.', action: 'Tap Story 100% only if you are starting the checklist over. You will be asked to confirm, and Undo works right after.' }} />
+              <ExplainInfoButton explanation={{ title: 'Reset Story 100%', meaning: 'Clears every Story 100% checklist tick and count, back to zero. Trophies, journal and map pins stay as they are.', action: 'Tap Story 100% only if you are starting the checklist over. You will be asked to confirm.' }} />
             </span>
             <span className="inline-flex items-center gap-1">
               <button onClick={() => setResetTarget('trophies')} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-medium hover:text-rose-500">
                 <RotateCcw className="h-3.5 w-3.5" /> Trophies
               </button>
-              <ExplainInfoButton explanation={{ title: 'Reset Trophies', meaning: 'Marks every trophy as not earned again. Your checklist, journal and map pins stay as they are.', action: 'Tap Trophies only if you are starting the trophy hunt over. You will be asked to confirm, and Undo works right after.' }} />
+              <ExplainInfoButton explanation={{ title: 'Reset Trophies', meaning: 'Marks every trophy as not earned again. Your checklist, journal and map pins stay as they are.', action: 'Tap Trophies only if you are starting the trophy hunt over. You will be asked to confirm.' }} />
             </span>
             <span className="inline-flex items-center gap-1">
               <button onClick={() => setResetTarget('journal')} className="glass-pill inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs font-medium hover:text-rose-500">
                 <RotateCcw className="h-3.5 w-3.5" /> Journal
               </button>
-              <ExplainInfoButton explanation={{ title: 'Reset Journal', meaning: 'Deletes all your journal entries and notes. Checklist, trophies and map pins stay as they are.', action: 'Tap Journal only if you want a clean notebook. You will be asked to confirm, and Undo works right after.' }} />
+              <ExplainInfoButton explanation={{ title: 'Reset Journal', meaning: 'Deletes all your journal entries and notes. Checklist, trophies and map pins stay as they are.', action: 'Tap Journal only if you want a clean notebook. You will be asked to confirm.' }} />
             </span>
             <span className="inline-flex items-center gap-1">
               <button
@@ -860,7 +789,7 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
               <ExplainInfoButton explanation={{
                 title: 'Reset Everything',
                 meaning: 'Clears the whole tracker: Story 100% progress, trophy unlocks, notes, bookmarks, history and journal entries. Your actual game save is not affected.',
-                action: 'Export a backup first. Tap it only for a completely fresh start — you will be asked to confirm, and Undo works right after.',
+                action: 'Export a backup first. Tap it only for a completely fresh start — you will be asked to confirm.',
               }} />
             </span>
           </div>
@@ -890,8 +819,8 @@ ${remainingTrophies.map((t) => `<tr><td><span class="box"></span></td><td style=
         title={resetTarget === 'all' ? 'Reset entire tracker?' : `Reset ${resetTarget ?? ''}?`}
         message={
           resetTarget === 'all'
-            ? 'This clears all Story 100% progress, Trophy unlocks, notes, bookmarks, history, and journal entries. You can click Undo right after.'
-            : `This clears all progress in your ${resetTarget} section. You can click Undo right after.`
+            ? 'This clears all Story 100% progress, Trophy unlocks, notes, bookmarks, history, and journal entries. '
+            : `This clears all progress in your ${resetTarget} section. `
         }
         confirmLabel="Yes, Reset"
         onConfirm={() => {

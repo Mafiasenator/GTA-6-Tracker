@@ -18,7 +18,7 @@ import { createInitialState } from '../../src/utils/storage';
 
 /* QA Area C (3/3): GuidesView, JournalView, MissablesView,
  * SettingsView + CloudSyncCard. Only browser APIs are mocked
- * (localStorage, clipboard, window.open, caches, serviceWorker,
+ * (localStorage, clipboard, caches, serviceWorker,
  * URL.createObjectURL, Image/canvas, timers). */
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -64,8 +64,6 @@ function missablesProps(state: TrackerState, over: Record<string, unknown> = {})
 function settingsProps(state: TrackerState, over: Record<string, unknown> = {}) {
   return {
     state,
-    canUndo: false,
-    onUndo: vi.fn(),
     onUpdateSettings: vi.fn(),
     onRunAutoSync: vi.fn(),
     onMarkExported: vi.fn(),
@@ -110,6 +108,9 @@ describe('GuidesView', () => {
     for (const s of STORY_100_GUIDE) {
       expect(screen.getByRole('heading', { name: s.title })).toBeInTheDocument();
     }
+    // Phase-order list: cards label the phase, not a step count.
+    expect(screen.getAllByText('Phase order')).toHaveLength(STORY_100_GUIDE.length);
+    expect(screen.queryByText(/^\d+ steps$/)).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Bookmark guide' })).toHaveLength(STORY_100_GUIDE.length);
     fireEvent.click(screen.getAllByRole('button', { name: 'Bookmark guide' })[0]);
     expect(props.onToggleBookmark).toHaveBeenCalledWith(STORY_100_GUIDE[0].id, STORY_100_GUIDE[0].title);
@@ -153,7 +154,7 @@ describe('GuidesView', () => {
     expect(screen.getByRole('heading', { name: STORY_100_GUIDE[0].title })).toBeInTheDocument();
   });
 
-  it('guide reader: steps/warnings/tips, bookmark in sheet, related checklist & trophy jumps close sheet', () => {
+  it('guide reader: phase-order summary + linked items only (no steps/warnings/tips), bookmark, jumps close sheet', () => {
     const guide = [...STORY_100_GUIDE, ...PLATINUM_GUIDE].find(
       (g) => g.warnings?.length && g.tips?.length
         && g.relatedChecklistIds?.length && g.relatedTrophyIds?.length,
@@ -165,15 +166,20 @@ describe('GuidesView', () => {
     render(<GuidesView {...props} />);
     clickGuideCard(guide.title);
     const dialog = screen.getByRole('dialog', { name: guide.title });
-    expect(within(dialog).getByText('Steps')).toBeInTheDocument();
+    // Summary + phase label remain; per-item steps live on the linked
+    // checklist/trophy details, so steps/warnings/tips are not repeated here.
+    expect(within(dialog).getByText(guide.summary)).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(guide.phaseLabel);
+    expect(within(dialog).queryByText('Steps')).not.toBeInTheDocument();
     for (const step of guide.steps) {
-      expect(within(dialog).getByText(step)).toBeInTheDocument();
+      expect(within(dialog).queryByText(step)).not.toBeInTheDocument();
     }
     if (guide.warnings?.length) {
-      expect(within(dialog).getByText(guide.warnings[0])).toBeInTheDocument();
+      expect(within(dialog).queryByText(guide.warnings[0])).not.toBeInTheDocument();
     }
     if (guide.tips?.length) {
-      expect(within(dialog).getByText('Tips')).toBeInTheDocument();
+      expect(within(dialog).queryByText('Tips')).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(new RegExp(guide.tips[0].slice(0, 24).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).not.toBeInTheDocument();
     }
     fireEvent.click(within(dialog).getByRole('button', { name: 'Toggle bookmark' }));
     expect(props.onToggleBookmark).toHaveBeenCalledWith(guide.id, guide.title);
@@ -215,15 +221,19 @@ describe('GuidesView', () => {
 });
 
 describe('JournalView', () => {
-  it('empty journal/history/bookmarks states across tabs', () => {
+  it('empty journal: free-entry form + photo attach only, no history/dual/bookmarks tabs', () => {
     render(<JournalView {...journalProps(createInitialState())} />);
     expect(screen.getByText(/No journal entries yet/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'History' }));
-    expect(screen.getByText(/No activity yet/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Saved' }));
-    expect(screen.getByText(/No saved guides yet/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Dual' }));
-    expect(screen.getAllByRole('button').length).toBeGreaterThan(5);
+    // Photos/free notes are the whole Journal now.
+    expect(screen.getByLabelText('Journal entry title')).toBeInTheDocument();
+    expect(screen.getByLabelText('Journal entry notes')).toBeInTheDocument();
+    expect(screen.getByLabelText('Attach photo proof')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Entry' })).toBeInTheDocument();
+    for (const tab of ['Journal', 'History', 'Dual', 'Saved']) {
+      expect(screen.queryByRole('tab', { name: tab })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText(/No activity yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No saved guides yet/)).not.toBeInTheDocument();
   });
 
   it('submit trims, parses tags, uses chosen chapter, clears form; whitespace-only is rejected', () => {
@@ -274,36 +284,35 @@ describe('JournalView', () => {
     expect(props.onDeleteJournal).toHaveBeenCalledWith('j2');
   });
 
-  it('history tab renders every event type; dual tab jumps; saved tab jumps to guide', () => {
+  it('history/bookmarks in state render no tabs or rows; free entries still show', () => {
     const st = createInitialState();
     st.history = (['trophy', 'checklist', 'journal', 'milestone'] as const).map((type, i) => ({
       id: `h${i}`, timestamp: '2026-12-20T10:00:00.000Z', type,
       title: `${type} event`, detail: `${type} detail`,
     }));
     st.bookmarkedGuideIds = [STORY_100_GUIDE[0].id, PLATINUM_GUIDE[0].id];
+    st.journal = [{
+      id: 'j1', createdAt: '2026-12-20T10:00:00.000Z', chapter: 1,
+      title: 'Free note', body: 'slot 4 saved', tags: [],
+      imageDataUrl: 'data:image/jpeg;base64,AAAA',
+    }];
     const props = journalProps(st);
     render(<JournalView {...props} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'History' }));
-    for (const type of ['trophy', 'checklist', 'journal', 'milestone']) {
-      expect(screen.getByText(`${type} event`)).toBeInTheDocument();
-      expect(screen.getByText(type)).toBeInTheDocument();
+    // The free entry (with its photo) is the Journal; history/dual/saved
+    // surfaces were merged out, so their data renders nothing here.
+    expect(screen.getByText('Free note')).toBeInTheDocument();
+    expect(screen.getByAltText('Photo proof for Free note')).toBeInTheDocument();
+    for (const tab of ['History', 'Dual', 'Saved']) {
+      expect(screen.queryByRole('tab', { name: tab })).not.toBeInTheDocument();
     }
-    fireEvent.click(screen.getByRole('tab', { name: 'Dual' }));
-    const dual = CHECKLIST_ITEMS.find(
-      (c) => c.relatedTrophyIds.some((id) => id !== 'a-long-road'),
-    )!;
-    fireEvent.click(screen.getByRole('button', { name: dual.name }));
-    expect(props.onJumpToChecklist).toHaveBeenCalledWith(dual.id);
-    const trophyId = dual.relatedTrophyIds.find((id) => id !== 'a-long-road')!;
-    const trophyName = TROPHIES.find((t) => t.id === trophyId)!.name;
-    fireEvent.click(screen.getByRole('button', { name: trophyName }));
-    expect(props.onJumpToTrophy).toHaveBeenCalledWith(trophyId);
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Saved' }));
-    clickGuideCard(STORY_100_GUIDE[0].title);
-    expect(props.onJumpToGuide).toHaveBeenCalledWith(STORY_100_GUIDE[0].id, 'story_100');
-    clickGuideCard(PLATINUM_GUIDE[0].title);
-    expect(props.onJumpToGuide).toHaveBeenCalledWith(PLATINUM_GUIDE[0].id, 'platinum');
+    for (const type of ['trophy', 'checklist', 'journal', 'milestone']) {
+      expect(screen.queryByText(`${type} event`)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText(STORY_100_GUIDE[0].title)).not.toBeInTheDocument();
+    expect(screen.queryByText(PLATINUM_GUIDE[0].title)).not.toBeInTheDocument();
+    expect(props.onJumpToChecklist).not.toHaveBeenCalled();
+    expect(props.onJumpToTrophy).not.toHaveBeenCalled();
+    expect(props.onJumpToGuide).not.toHaveBeenCalled();
   });
 
   it('photo proof attach (Image/canvas mocked) previews and is included on submit; non-image ignored', async () => {
@@ -594,13 +603,13 @@ describe('SettingsView — focus/coach/deadline/appearance', () => {
     expect(props.onUpdateSettings).not.toHaveBeenCalledWith({ deadlineHoursPerDay: 7 });
   });
 
-  it('help replay, theme segmented, accent radios, text size, legal/test-sound/sync actions, undo', () => {
-    const props = settingsProps(createInitialState(), { canUndo: true });
+  it('help replay, theme segmented, accent radios, text size, legal/test-sound/sync actions, no undo', () => {
+    const props = settingsProps(createInitialState());
     render(<SettingsView {...props} />);
     fireEvent.click(screen.getByRole('button', { name: 'Replay app tour' }));
     expect(props.onReplayTour).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(props.onUndo).toHaveBeenCalledTimes(1);
+    // Undo was merged out of Settings.
+    expect(screen.queryByRole('button', { name: /Undo/ })).not.toBeInTheDocument();
 
     for (const [label, value] of [['Light', 'light'], ['Dark', 'dark'], ['System', 'system']] as const) {
       fireEvent.click(screen.getByRole('tab', { name: new RegExp(label) }));
@@ -662,7 +671,7 @@ describe('SettingsView — focus/coach/deadline/appearance', () => {
   });
 });
 
-describe('SettingsView — backups, import/export, print, cache', () => {
+describe('SettingsView — backups, import/export, cache (no print)', () => {
   const mockDownload = () => {
     URL.createObjectURL = vi.fn(() => 'blob:backup');
     URL.revokeObjectURL = vi.fn();
@@ -761,32 +770,18 @@ describe('SettingsView — backups, import/export, print, cache', () => {
     expect(props.onImportState).toHaveBeenCalledTimes(1);
   });
 
-  it('print remaining: popup document written + printed; popup blocked notifies', () => {
-    vi.useFakeTimers();
-    const write = vi.fn();
-    const fakeWin = {
-      opener: {} as unknown,
-      document: { open: vi.fn(), write, close: vi.fn() },
-      focus: vi.fn(), print: vi.fn(),
-    };
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue(fakeWin as never);
+  it('no Print PDF / Undo: backups card offers export/import/transfer instead', () => {
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
     const st = createInitialState();
     st.checklist[CHECKLIST_ITEMS[0].id].completed = true;
-    const props = settingsProps(st);
-    render(<SettingsView {...props} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Print PDF' }));
-    expect(openSpy).toHaveBeenCalled();
-    expect(fakeWin.opener).toBeNull();
-    const html = write.mock.calls[0][0] as string;
-    expect(html).toContain('Remaining Completion Checklist');
-    expect(html).toContain(`${CHECKLIST_ITEMS.length - 1} Story 100% items remaining`);
-    expect(html).not.toContain(`<td>${CHECKLIST_ITEMS[0].name}</td>`);
-    act(() => { vi.advanceTimersByTime(250); });
-    expect(fakeWin.print).toHaveBeenCalledTimes(1);
-
-    openSpy.mockReturnValue(null);
-    fireEvent.click(screen.getByRole('button', { name: 'Print PDF' }));
-    expect(props.onNotify).toHaveBeenCalledWith('Popup blocked', expect.any(String), 'warning');
+    render(<SettingsView {...settingsProps(st)} />);
+    expect(screen.getByText('Export, import or transfer your progress, or reset.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Print PDF' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Undo/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export JSON' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import JSON' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy my code' })).toBeInTheDocument();
+    expect(openSpy).not.toHaveBeenCalled();
   });
 
   it('clear map cache without SW (caches API) and failure path', async () => {

@@ -8,7 +8,7 @@ export const TOUR_SEEN_KEY = 'gta6-tour-seen-v1';
 const STEPS: { section: NavSection; icon: typeof Home; title: string; body: string }[] = [
   {
     section: 'dashboard', icon: Home, title: 'Home — where you stand',
-    body: 'Your 100% and Platinum progress, Coach advice, and a “What do I do now?” button. No sign-in needed — progress saves on this device.',
+    body: 'Your 100% and Platinum progress, one “Do this next” card and pacing. No sign-in needed — progress saves on this device.',
   },
   {
     section: 'fast', icon: Zap, title: 'Fast — one task at a time',

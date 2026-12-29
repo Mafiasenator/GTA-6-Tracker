@@ -12,7 +12,7 @@ import { computeAnalytics, PLATINUM_TROPHY_ID } from '../../src/utils/progress';
 import { createInitialState } from '../../src/utils/storage';
 
 /* QA Area C (2/3): TrophiesView + Fast100View extra branches.
- * Only browser APIs are mocked (localStorage, wakeLock, SpeechRecognition,
+ * Only browser APIs are mocked (localStorage, wakeLock,
  * navigator.share/clipboard, scrollIntoView, timers). */
 
 function completeState(): TrackerState {
@@ -140,23 +140,20 @@ describe('TrophiesView — empty / banners / grade & chip filters', () => {
     }
   });
 
-  it('search narrows, clear button restores, no-match empties and Reset Filters restores', () => {
+  it('no local search or missable chip; empty filter shows no-match and Reset Filters restores', () => {
     render(<TrophiesView {...trophiesProps(createInitialState())} />);
-    const target = TROPHIES[10];
-    const input = screen.getByLabelText('Search trophies');
-    fireEvent.change(input, { target: { value: target.name } });
-    expect(screen.getByRole('button', { name: `Toggle ${target.name}` })).toBeInTheDocument();
-    expect(trophyRows().length).toBeLessThan(TROPHIES.length);
-    fireEvent.click(screen.getByRole('button', { name: 'Clear trophy search' }));
-    expect(input).toHaveValue('');
+    // Searching lives in global search; missable risk is a row badge only.
+    expect(screen.queryByLabelText('Search trophies')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Search .* trophies/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Missable', exact: true })).not.toBeInTheDocument();
     expect(trophyRows()).toHaveLength(TROPHIES.length);
-    fireEvent.change(input, { target: { value: 'zzz-no-trophy-zzz' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Unlocked' }));
     expect(screen.getByText('No trophies match the current filters.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reset Filters' }));
     expect(trophyRows()).toHaveLength(TROPHIES.length);
   });
 
-  it('status/hidden/missable/hide-done chips with partial state, then Reset chip', () => {
+  it('status/hidden/hide-done chips with partial state, then Reset chip', () => {
     const st = createInitialState();
     const unlocked = TROPHIES.filter((t) => t.id !== PLATINUM_TROPHY_ID).slice(0, 3);
     for (const t of unlocked) {
@@ -181,10 +178,7 @@ describe('TrophiesView — empty / banners / grade & chip filters', () => {
     expect(trophyRows()).toHaveLength(hiddenCount);
     fireEvent.click(screen.getByRole('button', { name: /^Hidden/ }));
 
-    const missable = TROPHIES.filter((t) => t.missableRisk !== 'safe_post_game').length;
-    fireEvent.click(screen.getByRole('button', { name: 'Missable' }));
-    expect(trophyRows()).toHaveLength(missable);
-    fireEvent.click(screen.getByRole('button', { name: 'Missable' }));
+    expect(screen.queryByRole('button', { name: 'Missable', exact: true })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Hide Done/ }));
     expect(trophyRows()).toHaveLength(TROPHIES.length - 3);
@@ -197,7 +191,6 @@ describe('TrophiesView — empty / banners / grade & chip filters', () => {
     const t = TROPHIES.find((x) => x.id !== PLATINUM_TROPHY_ID)!;
     const props = trophiesProps(st);
     const { rerender } = render(<TrophiesView {...props} />);
-    fireEvent.change(screen.getByLabelText('Search trophies'), { target: { value: t.name } });
     fireEvent.click(screen.getByRole('button', { name: `Toggle ${t.name}` }));
     expect(props.onSetUnlocked).toHaveBeenCalledWith(t.id, true);
 
@@ -220,24 +213,25 @@ describe('TrophiesView — empty / banners / grade & chip filters', () => {
     const hidden = TROPHIES.find((t) => t.hidden && t.id !== PLATINUM_TROPHY_ID)!;
     const st = createInitialState();
     const { rerender } = render(<TrophiesView {...trophiesProps(st)} />);
-    fireEvent.change(screen.getByLabelText('Search trophies'), { target: { value: hidden.name } });
-    expect(screen.getByText('Hidden description — tap to reveal')).toBeInTheDocument();
-    expect(screen.getAllByText('Hidden').length).toBeGreaterThan(0);
+    const row = () => screen.getByRole('button', { name: `Toggle ${hidden.name}` }).parentElement!;
+    expect(within(row()).getByText('Hidden description — tap to reveal')).toBeInTheDocument();
+    expect(within(row()).getAllByText('Hidden').length).toBeGreaterThan(0);
+    expect(within(row()).queryByText(hidden.officialDescription)).not.toBeInTheDocument();
 
     st.trophies[hidden.id].spoilerRevealed = true;
     rerender(<TrophiesView {...trophiesProps(st)} />);
-    expect(screen.queryByText('Hidden description — tap to reveal')).not.toBeInTheDocument();
-    expect(screen.getByText(hidden.officialDescription)).toBeInTheDocument();
+    expect(within(row()).queryByText('Hidden description — tap to reveal')).not.toBeInTheDocument();
+    expect(within(row()).getByText(hidden.officialDescription)).toBeInTheDocument();
 
     st.settings.compactMode = true;
     rerender(<TrophiesView {...trophiesProps(st)} />);
-    expect(screen.queryByText(hidden.officialDescription)).not.toBeInTheDocument();
+    expect(within(row()).queryByText(hidden.officialDescription)).not.toBeInTheDocument();
 
     st.settings.compactMode = false;
     st.trophies[hidden.id].unlocked = true;
     st.trophies[hidden.id].status = 'completed';
     rerender(<TrophiesView {...trophiesProps(st)} />);
-    expect(screen.getByText(hidden.officialDescription)).toBeInTheDocument();
+    expect(within(row()).getByText(hidden.officialDescription)).toBeInTheDocument();
   });
 
   it('target-count progress shows plain and currency formats only when started and locked', () => {
@@ -247,31 +241,28 @@ describe('TrophiesView — empty / banners / grade & chip filters', () => {
     st.trophies[plain.id].currentCount = 1;
     if (money) st.trophies[money.id].currentCount = 1000;
     render(<TrophiesView {...trophiesProps(st)} />);
-    fireEvent.change(screen.getByLabelText('Search trophies'), { target: { value: plain.name } });
-    expect(screen.getByText(new RegExp(`1 / ${plain.targetCount}`))).toBeInTheDocument();
+    const rowFor = (name: string) =>
+      screen.getByRole('button', { name: `Toggle ${name}` }).parentElement!;
+    expect(within(rowFor(plain.name)).getByText(new RegExp(`1 / ${plain.targetCount}`))).toBeInTheDocument();
     if (money) {
-      fireEvent.change(screen.getByLabelText('Search trophies'), { target: { value: money.name } });
-      expect(screen.getByText(/\$1,000 \//)).toBeInTheDocument();
+      expect(within(rowFor(money.name)).getByText(/\$1,000 \//)).toBeInTheDocument();
     }
   });
 
-  // BUG (spoiler leak): search matches officialDescription/unlockExplanation/
-  // walkthrough/tips even for hidden trophies masked by Spoiler-Free mode,
-  // so searching a spoiler phrase reveals which hidden trophy it belongs to.
-  it('spoiler-free search does not match hidden trophy spoiler text', () => {
+  it('no local search to leak hidden trophy spoiler text; description stays masked', () => {
     const hidden = TROPHIES.find(
       (t) => t.hidden && t.id !== PLATINUM_TROPHY_ID && t.unlockExplanation.length > 20,
     )!;
     render(<TrophiesView {...trophiesProps(createInitialState())} />);
-    fireEvent.change(screen.getByLabelText('Search trophies'), {
-      target: { value: hidden.unlockExplanation },
-    });
-    expect(screen.queryByRole('button', { name: `Toggle ${hidden.name}` })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Search trophies')).not.toBeInTheDocument();
+    const row = screen.getByRole('button', { name: `Toggle ${hidden.name}` }).parentElement!;
+    expect(within(row).getByText('Hidden description — tap to reveal')).toBeInTheDocument();
+    expect(screen.queryByText(hidden.officialDescription)).not.toBeInTheDocument();
   });
 });
 
 describe('TrophiesView — filter sheet & sorts', () => {
-  it('category select, story/post-game/hidden/missable/hide toggles, Show, header Reset', () => {
+  it('category select, sort, story/post-game-only toggles, Show, header Reset', () => {
     const st = createInitialState();
     st.settings.deadlinePlanEnabled = false;
     render(<TrophiesView {...trophiesProps(st)} />);
@@ -283,12 +274,15 @@ describe('TrophiesView — filter sheet & sorts', () => {
     expect(within(dialog).getByRole('button', { name: `Show ${story} Trophies` })).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText('Trophy category'), { target: { value: 'All' } });
 
+    // Sheet is category/sort + Story/Post-Game only: Hidden, Hide Done and
+    // status are page chips; there is no missable toggle anywhere.
+    expect(within(dialog).getByLabelText('Sort trophies')).toBeInTheDocument();
+    for (const gone of ['Hidden (28)', 'Missable Only', 'Hide Unlocked']) {
+      expect(within(dialog).queryByRole('button', { name: gone, exact: true })).not.toBeInTheDocument();
+    }
     const toggles: [string, number][] = [
       ['Story Only', story],
       ['Post-Game Safe', TROPHIES.filter((t) => t.postGameAvailable).length],
-      ['Hidden (28)', TROPHIES.filter((t) => t.hidden).length],
-      ['Missable Only', TROPHIES.filter((t) => t.missableRisk !== 'safe_post_game').length],
-      ['Hide Unlocked', TROPHIES.length],
     ];
     for (const [label, count] of toggles) {
       fireEvent.click(within(dialog).getByRole('button', { name: label }));
@@ -361,7 +355,7 @@ describe('TrophiesView — filter sheet & sorts', () => {
     st.settings.focusMode = 'platinum';
     st.settings.deadlinePlanEnabled = false;
     render(<TrophiesView {...trophiesProps(st)} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Missable' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Hidden/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     fireEvent.click(screen.getByRole('button', { name: /^Filters ?\d*$/ }));
     expect(within(screen.getByRole('dialog')).getByLabelText('Sort trophies')).toHaveValue('roadmap');
@@ -428,7 +422,7 @@ describe('TrophiesView — detail sheet', () => {
     }
   });
 
-  it('earned date, missable warning, known bug, counts-for-100% and confidence badges', () => {
+  it('earned date, no missable warning, known bug, counts-for-100% and confidence badges', () => {
     const st = createInitialState();
     st.settings.spoilerFree = false;
     const candidates = [
@@ -445,7 +439,10 @@ describe('TrophiesView — detail sheet', () => {
       const { unmount } = render(<TrophiesView {...trophiesProps(st, { highlightedId: t!.id })} />);
       const dialog = screen.getByRole('dialog', { name: t!.name });
       expect(within(dialog).getByText(/Earned Dec 20/)).toBeInTheDocument();
-      if (t!.missableNote) expect(within(dialog).getByText(/Missable Warning:/)).toBeInTheDocument();
+      if (t!.missableNote) {
+        expect(within(dialog).queryByText(/Missable Warning:/)).not.toBeInTheDocument();
+        expect(within(dialog).queryByText(t!.missableNote)).not.toBeInTheDocument();
+      }
       if (t!.knownBugs) expect(within(dialog).getByText(/Known Bug:/)).toBeInTheDocument();
       if (t!.contributesTo100) expect(within(dialog).getByText('Counts for 100%')).toBeInTheDocument();
       expect(within(dialog).getByText(t!.postGameAvailable ? 'Post-game safe' : 'Story progression')).toBeInTheDocument();
@@ -505,7 +502,7 @@ describe('TrophiesView — detail sheet', () => {
 });
 
 describe('Fast100View — core extra branches', () => {
-  it('default: session/mix/burnout/deadline/coach, mood change, shuffle, region, title & map jumps', () => {
+  it('default: session/mix/burnout/deadline, no Coach card/voice/reshuffle, mood, shuffle, region, jumps', () => {
     const props = fastProps(createInitialState());
     render(<Fast100View {...props} />);
     expect(screen.getByText(/DO THIS NEXT/)).toBeInTheDocument();
@@ -513,13 +510,17 @@ describe('Fast100View — core extra branches', () => {
     expect(screen.getByText(/Mix:/)).toBeInTheDocument();
     expect(screen.getAllByText(/Deadline Plan/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Undo last action' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Coach')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Voice check-off/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reshuffle session mix' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Not .* today$/ })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /I'm stuck/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Chill' }));
     expect(screen.getByRole('tab', { name: 'Chill' })).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(screen.getByRole('tab', { name: 'Grind' }));
     expect(screen.getByRole('tab', { name: 'Grind' })).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Shuffle next task' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reshuffle session mix' }));
 
     fireEvent.change(screen.getByLabelText('Current region'), { target: { value: 'Vice City' } });
     expect(props.onSetCurrentRegion).toHaveBeenCalledWith('Vice City');
@@ -541,7 +542,7 @@ describe('Fast100View — core extra branches', () => {
     }
   });
 
-  it('Done writes checklist value and increments session; undo appears only when canUndo', () => {
+  it('Done writes checklist value and increments session; one bottom undo only when canUndo', () => {
     const props = fastProps(createInitialState(), { canUndo: true });
     render(<Fast100View {...props} />);
     expect(screen.getAllByText(/0 chunks/).length).toBeGreaterThan(0);
@@ -551,10 +552,11 @@ describe('Fast100View — core extra branches', () => {
     expect(CHECKLIST_ITEMS.some((i) => i.id === id)).toBe(true);
     expect(value).toBeGreaterThan(0);
     expect(screen.getAllByText(/1 chunks/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Undo last action' }));
-    expect(props.onUndo).toHaveBeenCalledTimes(1);
+    // No top undo: the single bottom Undo is the only one.
+    expect(screen.queryByRole('button', { name: 'Undo last action' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Undo (Done|Partial|last)$/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /^Undo (Done|Partial|last)$/ }));
-    expect(props.onUndo).toHaveBeenCalledTimes(2);
+    expect(props.onUndo).toHaveBeenCalledTimes(1);
   });
 
   it('partial steppers clamp to [0, chunk] and save writes the partial amount', () => {
@@ -610,53 +612,57 @@ describe('Fast100View — core extra branches', () => {
     expect(screen.getByRole('button', { name: /Save partial & next/ })).toBeInTheDocument();
   });
 
-  it('Skip, stuck-category park/restore, mute-type-today/restore', () => {
+  it('Skip, then the one Not-today parks the category for today and Restore clears it', () => {
     const props = fastProps(createInitialState());
     render(<Fast100View {...props} />);
     fireEvent.click(skipButton());
     expect(props.onSetValue).not.toHaveBeenCalled();
     expect(screen.getByText(/DO THIS NEXT/)).toBeInTheDocument();
 
-    const stuckBtn = screen.getByRole('button', { name: /I'm stuck — skip .* this session/ });
-    const category = stuckBtn.textContent!.match(/skip (.+) this session/)![1];
-    fireEvent.click(stuckBtn);
-    expect(screen.getByText(new RegExp(`Parked this session: ${category}`))).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(`Parked ${category} for this session`))).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: /Restore/ })[0]);
-    expect(screen.queryByText(/Parked this session:/)).not.toBeInTheDocument();
-
-    const muteBtn = screen.getByRole('button', { name: /^Not .* today$/ });
-    const muteCat = muteBtn.textContent!.match(/Not (.+) today/)![1];
-    fireEvent.click(muteBtn);
-    expect(screen.getByText(new RegExp(`Not today: ${muteCat}`))).toBeInTheDocument();
+    // Merged avoidance: no stuck/mute pair, exactly one Not-today.
+    expect(screen.queryByRole('button', { name: /I'm stuck/ })).not.toBeInTheDocument();
+    const notToday = screen.getAllByRole('button', { name: /^Not .* today$/ });
+    expect(notToday).toHaveLength(1);
+    const category = notToday[0].textContent!.match(/Not (.+) today/)![1];
+    fireEvent.click(notToday[0]);
+    expect(screen.getByText(new RegExp(`Not today: ${category}`))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`No ${category} today — Fast will mix other types`))).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: /Restore/ })[0]);
     expect(screen.queryByText(/Not today:/)).not.toBeInTheDocument();
   });
 
-  it('filters sheet: chunk size + every exclusion toggle persists to localStorage coach state', () => {
+  it('exclusions-only sheet: no chunk-size/mood inside, every toggle persists to coach state', () => {
     render(<Fast100View {...fastProps(createInitialState())} />);
     fireEvent.click(screen.getByRole('button', { name: 'Filters', exact: true }));
-    const dialog = screen.getByRole('dialog', { name: 'Fast 100% Filters' });
-    fireEvent.click(within(dialog).getByRole('tab', { name: 'Chill' }));
-    for (const label of [
+    const dialog = screen.getByRole('dialog', { name: 'Fast Exclusions' });
+    // Mood/chunk size lives above the chunk, not in this sheet.
+    expect(within(dialog).queryByText(/Chunk size/)).not.toBeInTheDocument();
+    for (const mood of ['Chill', 'Mixed', 'Grind']) {
+      expect(within(dialog).queryByRole('tab', { name: mood })).not.toBeInTheDocument();
+    }
+    const labels = [
       'Exclude cars & races',
       'Exclude hunting & wildlife',
       'Exclude weapons & robberies',
       'Exclude main story',
       'Nearby only (From county)',
       'Finish-it hunt (nearly done first)',
-    ]) {
+    ];
+    labels.forEach((label, i) => {
       const sw = within(dialog).getByRole('switch', { name: label });
       expect(sw).toHaveAttribute('aria-checked', 'false');
       fireEvent.click(sw);
       expect(sw).toHaveAttribute('aria-checked', 'true');
-      fireEvent.click(sw);
-      expect(sw).toHaveAttribute('aria-checked', 'false');
-    }
+      if (i > 0) {
+        fireEvent.click(sw);
+        expect(sw).toHaveAttribute('aria-checked', 'false');
+      }
+    });
     const saved = JSON.parse(window.localStorage.getItem('fast-coach-v1')!);
-    expect(saved.intensity).toBe('chill');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close Fast 100% Filters' }));
-    expect(screen.queryByRole('dialog', { name: 'Fast 100% Filters' })).not.toBeInTheDocument();
+    expect(saved.excludeCars).toBe(true);
+    expect(saved.intensity).toBe('balanced');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close Fast Exclusions' }));
+    expect(screen.queryByRole('dialog', { name: 'Fast Exclusions' })).not.toBeInTheDocument();
   });
 
   it('queue clear when complete and when everything snoozed; snoozed restore banner', () => {
@@ -736,7 +742,7 @@ describe('Fast100View — core extra branches', () => {
   });
 });
 
-describe('Fast100View — wake lock, voice, share (browser APIs)', () => {
+describe('Fast100View — wake lock, no voice, ShareSheet (browser APIs)', () => {
   it('wake lock supported: request on Wake, release on Awake', async () => {
     const release = vi.fn(async () => undefined);
     const request = vi.fn(async () => ({ release }));
@@ -777,90 +783,49 @@ describe('Fast100View — wake lock, voice, share (browser APIs)', () => {
     expect(screen.getByRole('button', { name: /^Wake$/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('voice unavailable in this browser shows guidance note', () => {
+  it('no voice check-off, even when SpeechRecognition exists', () => {
+    (window as unknown as Record<string, unknown>).SpeechRecognition = class {};
     render(<Fast100View {...fastProps(createInitialState())} />);
-    fireEvent.click(screen.getByRole('button', { name: /Voice check-off/ }));
-    expect(screen.getByText(/Voice is not available in this browser/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Voice check-off/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Done — next task/ })).toBeInTheDocument();
   });
 
-  it('voice commands: done / partial / skip / unknown / error / start-throws', () => {
-    const instances: Record<string, unknown>[] = [];
-    class FakeRecognition {
-      lang = ''; interimResults = false; maxAlternatives = 0;
-      onresult: ((e: unknown) => void) | null = null;
-      onerror: (() => void) | null = null;
-      start = vi.fn();
-      constructor() { instances.push(this as unknown as Record<string, unknown>); }
-    }
-    (window as unknown as Record<string, unknown>).SpeechRecognition = FakeRecognition;
-    const props = fastProps(createInitialState(), { canUndo: true });
-    render(<Fast100View {...props} />);
-    const speak = (transcript: string) => {
-      fireEvent.click(screen.getByRole('button', { name: /Voice check-off/ }));
-      const rec = instances.at(-1)!;
-      expect(rec.lang).toBe('en-IN');
-      act(() => {
-        (rec.onresult as (e: unknown) => void)({
-          results: [[{ transcript }]],
-        });
-      });
-    };
-    speak('done');
-    expect(props.onSetValue).toHaveBeenCalledTimes(1);
-    speak('blah blah');
-    expect(screen.getByText(/try done, partial, skip or map/)).toBeInTheDocument();
-    speak('skip');
-    expect(screen.getByText(/DO THIS NEXT/)).toBeInTheDocument();
-    // partial only opens the stepper when the chunk is multi-count; either way no crash.
-    speak('partial');
-    speak('undo');
-    expect(props.onUndo).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /Voice check-off/ }));
-    act(() => { (instances.at(-1)!.onerror as () => void)(); });
-    expect(screen.getByText(/Did not catch that/)).toBeInTheDocument();
-  });
-
-  it('voice recognition constructor/start failure is reported', () => {
-    class ThrowingRecognition {
-      lang = ''; interimResults = false; maxAlternatives = 0;
-      onresult = null; onerror = null;
-      start() { throw new Error('no mic'); }
-    }
-    (window as unknown as Record<string, unknown>).webkitSpeechRecognition = ThrowingRecognition;
-    render(<Fast100View {...fastProps(createInitialState())} />);
-    fireEvent.click(screen.getByRole('button', { name: /Voice check-off/ }));
-    expect(screen.getByText(/Voice could not start/)).toBeInTheDocument();
-  });
-
-  it('share recap via navigator.share and via clipboard fallback', async () => {
+  it('Share opens ShareSheet; session recap via navigator.share and via clipboard fallback', async () => {
     const share = vi.fn(async () => undefined);
     Object.defineProperty(navigator, 'share', { configurable: true, value: share });
     const { unmount } = render(<Fast100View {...fastProps(createInitialState())} />);
-    fireEvent.click(screen.getByRole('button', { name: /Session recap/ }));
+    // No direct Session recap button: Share opens the one share sheet.
+    expect(screen.queryByRole('button', { name: 'Session recap', exact: true })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Share', exact: true }));
+    const dialog = screen.getByRole('dialog', { name: 'Share' });
+    expect(within(dialog).getByRole('button', { name: 'Share progress card', exact: true })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Share session recap', exact: true }));
     await waitFor(() => expect(share).toHaveBeenCalled());
     expect(share.mock.calls[0][0].text).toMatch(/GTA 6 Tracker session: 0 chunks/);
-    expect(await screen.findByText('Session recap ready to share.')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Session recap ready to share.')).toBeInTheDocument();
     unmount();
     delete (navigator as unknown as Record<string, unknown>).share;
 
     const writeText = vi.fn(async () => undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     render(<Fast100View {...fastProps(createInitialState())} />);
-    fireEvent.click(screen.getByRole('button', { name: /Session recap/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share', exact: true }));
+    const dialog2 = screen.getByRole('dialog', { name: 'Share' });
+    fireEvent.click(within(dialog2).getByRole('button', { name: 'Share session recap', exact: true }));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
-    expect(await screen.findByText('Session recap ready to share.')).toBeInTheDocument();
+    expect(await within(dialog2).findByText('Session recap ready to share.')).toBeInTheDocument();
   });
 
-  // BUG: shareRecap swallows clipboard/share failures with no feedback at
-  // all — tapping Session recap appears to do nothing.
-  it('share recap failure tells the user something went wrong', async () => {
+  it('ShareSheet session recap failure tells the user something went wrong', async () => {
     delete (navigator as unknown as Record<string, unknown>).share;
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: vi.fn(async () => { throw new Error('denied'); }) },
     });
     render(<Fast100View {...fastProps(createInitialState())} />);
-    fireEvent.click(screen.getByRole('button', { name: /Session recap/ }));
-    expect(await screen.findByText(/could not|failed|try again/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Share', exact: true }));
+    const dialog = screen.getByRole('dialog', { name: 'Share' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Share session recap', exact: true }));
+    expect(await within(dialog).findByText(/could not|failed|try again/i)).toBeInTheDocument();
   });
 });
