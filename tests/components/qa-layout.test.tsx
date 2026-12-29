@@ -65,7 +65,7 @@ describe('AppShell chrome', () => {
   it('renders large title, subtitle, children, guest notice and footer for dashboard', () => {
     renderShell();
     expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
-    expect(screen.getByText('Progress & daily highlights')).toBeInTheDocument();
+    expect(screen.getByText('Progress & what to do next')).toBeInTheDocument();
     expect(screen.getByText('Section body')).toBeInTheDocument();
     expect(screen.getByText('Saved on this device. Sign in to sync.')).toBeInTheDocument();
     expect(screen.getByText(/Unofficial fan-made companion/)).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe('AppShell chrome', () => {
   });
 
   it.each([
-    ['dashboard', 'Overview', 'Progress & daily highlights'],
+    ['dashboard', 'Overview', 'Progress & what to do next'],
     ['fast', 'Fast 100%', 'One chunk at a time'],
     ['checklist', 'Story 100%', '35 weighted completion goals'],
     ['trophies', 'Trophies', 'All 55 PS5 trophies'],
